@@ -1,0 +1,21 @@
+# Environments
+backend/venv/
+backend/env/
+.env
+
+# Python Cache (Global)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ViDocX Temp & Audio Artifacts
+# Protects the repo from massive PDFs and generated WAV files
+backend/data/temp/
+backend/data/audio/
+
+# IDEs and OS files
+.vscode/
+.DS_Store
+Thumbs.db
