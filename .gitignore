@@ -1,0 +1,12 @@
+# Environments
+venv/
+env/
+
+# Cache and compiled files
+__pycache__/
+*.pyc
+
+# Generated Audio/Data artifacts
+*.wav
+backend/data/audio/
+backend/data/temp/
