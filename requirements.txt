@@ -1,0 +1,19 @@
+# --- Core API ---
+fastapi==0.110.0
+uvicorn[standard]==0.27.1
+python-multipart==0.0.9  # Required by FastAPI for handling PDF file uploads
+
+# --- PDF Ingestion & Vision ---
+PyMuPDF==1.23.26         # For extracting text, images, and bounding boxes
+Pillow==10.2.0           # For image processing
+
+# --- Document AI (The Artificial Retina) ---
+torch==2.2.1             # PyTorch (Core ML framework)
+transformers==4.38.2     # Hugging Face (For LayoutLMv3)
+
+# --- Spatial Audio Engine (The Virtual Display) ---
+pydub==0.25.1            # For spatial mapping and audio manipulation
+gTTS==2.5.1              # Google Text-to-Speech
+
+# --- Utilities ---
+python-dotenv==1.0.1     # For managing environment variables
