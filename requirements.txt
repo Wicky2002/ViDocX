@@ -17,3 +17,5 @@ gTTS==2.5.1              # Google Text-to-Speech
 
 # --- Utilities ---
 python-dotenv==1.0.1     # For managing environment variables
+
+neo4j==5.18.0
