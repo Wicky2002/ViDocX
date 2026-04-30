@@ -2,6 +2,9 @@
 venv/
 env/
 
+# Environments & Secrets
+.env
+
 # Cache and compiled files
 __pycache__/
 *.pyc
