@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, UploadFile, File, HTTPException
 import shutil
 import os
@@ -17,8 +18,21 @@ from modules.artificial_retina.ingestion import parse_pdf
 from modules.artificial_retina.semantic_classifier import DocumentSemanticClassifier
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules.cognitive_engine.engine import CognitiveEngine  # <-- The Brain
+from modules.cognitive_engine.graph_db import graph_db       # <-- NEW: The Graph Memory
 
-app = FastAPI(title="ViDocX Core API", version="1.0")
+# --- NEW: Lifespan Manager for Database Connections ---
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Connect to Neo4j Knowledge Graph
+    logger.info("Initializing Neo4j Graph Database connection...")
+    graph_db.connect()
+    yield
+    # Shutdown: Safely close the Neo4j connection
+    logger.info("Shutting down Neo4j Graph Database connection...")
+    graph_db.close()
+
+# Pass the lifespan context manager into the FastAPI app
+app = FastAPI(title="ViDocX Core API", version="1.1", lifespan=lifespan)
 
 TEMP_DIR = Path("data/temp")
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -50,7 +64,8 @@ except Exception as e:
 def read_root():
     return {
         "status": "ViDocX Backend is active",
-        "version": "1.0",
+        "version": "1.1",
+        "neo4j_status": "Connected" if graph_db.driver else "Disconnected", # <-- NEW: Live Status
         "endpoints": {
             "process": "/api/v1/document/process"
         }
@@ -60,6 +75,7 @@ def read_root():
 async def process_document(file: UploadFile = File(...)):
     safe_filename = file.filename if file.filename else "temp_upload.pdf"
     temp_file_path = TEMP_DIR / safe_filename
+    doc_id = Path(safe_filename).stem.replace(" ", "_") # Unique ID for the graph
     
     logger.info(f"Processing document: {safe_filename}")
     
@@ -68,6 +84,11 @@ async def process_document(file: UploadFile = File(...)):
         with open(temp_file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
         logger.info(f"File saved to: {temp_file_path}")
+        
+        # --- NEW: Initialize Document Node in Neo4j ---
+        if graph_db.driver:
+            graph_db.create_document_node(doc_id=doc_id, title=safe_filename)
+            logger.info(f"Graph DB: Created root node for Document '{doc_id}'")
         
         # 1. Ingestion (Images & Text)
         logger.info("Starting PDF ingestion...")
@@ -84,7 +105,7 @@ async def process_document(file: UploadFile = File(...)):
                 ai_results = classifier.process_page(page["image_path"], page["text_blocks"])
                 page["ai_analysis"] = ai_results
                 page["audio_files"] = []
-                page["cognitive_descriptions"] = []  # <-- New array for LLM outputs
+                page["cognitive_descriptions"] = []  # <-- Array for LLM outputs
                 logger.info(f"Page {page_idx + 1} classified: {len(ai_results.get('words', []))} words detected")
             except Exception as e:
                 logger.error(f"Failed to classify page {page_idx}: {e}")
@@ -96,7 +117,7 @@ async def process_document(file: UploadFile = File(...)):
             # 3. Pipeline Testing Mode (Generate Audio Once Per Document)
             if not audio_generated and ai_results.get("words") and not ai_results.get("error"):
                 
-                # --- TEST THE COGNITIVE ENGINE ---
+                # --- TEST THE COGNITIVE ENGINE & GRAPH INGESTION ---
                 logger.info("Generating Contextual Description via Cognitive Engine...")
                 try:
                     simulated_context = " ".join(ai_results["words"][:10])
@@ -104,6 +125,17 @@ async def process_document(file: UploadFile = File(...)):
                         element_type="Figure", 
                         context_text=simulated_context
                     )
+                    
+                    # --- NEW: Save concept to Knowledge Graph ---
+                    if graph_db.driver:
+                        graph_db.create_concept_relationship(
+                            doc_id=doc_id, 
+                            concept_name=f"Figure_Page_{page_idx+1}", 
+                            definition=description
+                        )
+                        logger.info("Graph DB: Concept linked to document.")
+                    # ------------------------------------------
+
                     page["cognitive_descriptions"].append({
                         "element": "Figure_Test",
                         "description_script": description
@@ -117,7 +149,7 @@ async def process_document(file: UploadFile = File(...)):
                 logger.info(f"Generating Spatial Audio for page {page_idx}...")
                 
                 # Create document-specific prefix to prevent audio file collisions
-                doc_prefix = Path(safe_filename).stem.replace(" ", "_")
+                doc_prefix = doc_id
                 
                 # FILTER: Strip empty words to prevent gTTS crashes
                 valid_words = [(w, b) for w, b in zip(ai_results["words"], ai_results["normalized_boxes"]) if w.strip()]
@@ -169,7 +201,7 @@ async def process_document(file: UploadFile = File(...)):
         logger.info(f"Document processing complete: {safe_filename}")
         return {
             "filename": safe_filename,
-            "status": "Successfully parsed, classified, optimized, and spatialized",
+            "status": "Successfully parsed, classified, optimized, mapped to Graph, and spatialized",
             "data": extracted_data
         }
         
