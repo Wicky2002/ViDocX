@@ -1,0 +1,65 @@
+import sys
+from pathlib import Path
+
+# `backend/` is the package root (main.py does `from modules...`) -- make
+# sure it's importable regardless of where pytest's rootdir ends up.
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+import fitz  # noqa: E402
+import pytest  # noqa: E402
+
+
+def _build_sample_pdf(path: Path) -> Path:
+    """
+    A synthetic one-page PDF exercising every element kind the pipeline
+    handles: a large title (header), a mid-size subheading, a body
+    paragraph, a ruled 3x2 table, and a synthetic figure (rasterized
+    rectangle re-inserted as an image block).
+    """
+    doc = fitz.open()
+    page = doc.new_page()
+
+    page.insert_text((72, 80), "ViDocX Smoke Test Document", fontsize=20, fontname="helv")
+    page.insert_text((72, 130), "Introduction", fontsize=16, fontname="helv")
+    body = (
+        "This is a body paragraph used to verify that the narration pipeline reads "
+        "ordinary text verbatim instead of generating an AI description for it. "
+        "It also serves as context for the figure below, which discusses spatial audio."
+    )
+    page.insert_textbox(fitz.Rect(72, 150, 500, 220), body, fontsize=11, fontname="helv")
+
+    # A ruled table -- gridlines give PyMuPDF's table finder its best chance
+    # of detecting it. Detection success isn't hard-required by the tests
+    # below (it depends on PyMuPDF's own algorithm); they check that
+    # whatever comes out is internally consistent instead.
+    origin = (72, 240)
+    col_widths = [80, 80]
+    row_height = 20
+    rows, cols = 3, 2
+    for r in range(rows + 1):
+        y = origin[1] + r * row_height
+        page.draw_line((origin[0], y), (origin[0] + sum(col_widths), y))
+    for c in range(cols + 1):
+        x = origin[0] + sum(col_widths[:c])
+        page.draw_line((x, origin[1]), (x, origin[1] + rows * row_height))
+    for r in range(rows):
+        for c in range(cols):
+            x = origin[0] + sum(col_widths[:c]) + 5
+            y = origin[1] + r * row_height + 14
+            page.insert_text((x, y), f"R{r}C{c}", fontsize=9, fontname="helv")
+
+    img_rect = fitz.Rect(72, 340, 300, 460)
+    page.draw_rect(img_rect, color=(0, 0, 0), fill=(0.8, 0.8, 0.9))
+    pix = page.get_pixmap(clip=img_rect)
+    page.insert_image(img_rect, stream=pix.tobytes("png"))
+
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+@pytest.fixture
+def sample_pdf(tmp_path) -> Path:
+    return _build_sample_pdf(tmp_path / "sample.pdf")

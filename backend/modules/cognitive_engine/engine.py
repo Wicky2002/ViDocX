@@ -1,41 +1,65 @@
+"""
+Cognitive Engine: generates spoken descriptions for non-text elements
+(figures/tables) encountered while narrating a document.
+
+Two tiers:
+  Tier 1 (default, always available): a deterministic, graph-aware
+    template engine (template_engine.py). Cannot hallucinate.
+  Tier 2 (optional, env-gated via USE_LLM_TIER=true): a small locally-run
+    generative model (local_llm.py) that produces richer prose. Its
+    output is validated before use; anything that fails validation, or
+    any error loading/running the model, silently falls back to Tier 1
+    so a bad generation never reaches the user.
+"""
 import os
+import logging
+
+from . import template_engine
+
+logger = logging.getLogger(__name__)
+
+USE_LLM_TIER = os.getenv("USE_LLM_TIER", "false").lower() == "true"
+
+_local_llm = None
+if USE_LLM_TIER:
+    try:
+        from . import local_llm as _local_llm
+    except Exception as e:
+        logger.warning(f"Tier 2 local LLM module unavailable, staying on Tier 1 templates only: {e}")
+        _local_llm = None
+
 
 class CognitiveEngine:
-    def __init__(self, api_key: str | None = None):
-        self.api_key = api_key
-        print("Cognitive Engine Initialized (Simulation Mode).")
+    def __init__(self):
+        mode = "Tier 1 + Tier 2 (validated, auto-fallback)" if _local_llm else "Tier 1 only"
+        logger.info(f"Cognitive Engine initialized ({mode}).")
 
-    def generate_description(self, element_type: str, context_text: str = "") -> str:
-        """
-        Takes a complex document element (Figure, Table, Equation) and generates
-        a cognitive-load-optimized script for the visually impaired user.
-        """
-        
-        # This is the exact prompt engineering you will use for your thesis!
-        # Notice how it is specifically designed to reduce cognitive overload.
-        prompt = f"""
-        You are an accessibility assistant for visually impaired university students.
-        Analyze this {element_type}.
-        Context from the surrounding document: "{context_text}"
+    def generate_description(
+        self,
+        element_type: str,
+        context_text: str = "",
+        concepts: list | None = None,
+        table_shape: tuple | None = None,
+    ) -> str:
+        concepts = concepts or []
+        baseline = template_engine.generate_description(element_type, context_text, concepts)
 
-        Provide a concise, highly structured description optimized for text-to-speech.
-        Rule 1: Do not describe purely visual aesthetics (e.g., "blue lines", "red dots").
-        Rule 2: Focus strictly on the data trend, the core meaning, and the conclusion.
-        Rule 3: Keep it under 3 sentences to prevent cognitive overload.
-        """
+        description = baseline
+        if _local_llm:
+            try:
+                candidate = _local_llm.generate(element_type, context_text, baseline)
+                if _local_llm.is_valid(candidate):
+                    description = candidate
+                else:
+                    logger.info("Tier 2 output failed validation, falling back to Tier 1 template.")
+            except Exception as e:
+                logger.warning(f"Tier 2 generation failed, falling back to Tier 1 template: {e}")
 
-        # ---------------------------------------------------------
-        # AI API CALL GOES HERE (e.g., OpenAI, Gemini, Claude)
-        # ---------------------------------------------------------
-        
-        if not self.api_key:
-            # SIMULATION MODE: Returns a fake LLM response for testing the pipeline
-            simulated_response = f"This is an AI-generated summary of the {element_type}. " \
-                                 f"Based on the surrounding context, the primary data shows a positive trend. " \
-                                 f"The key takeaway is clearly conveyed without overwhelming the listener."
-            return simulated_response
+        # Applied regardless of which tier produced `description`, so the
+        # row/column count from PyMuPDF's table finder never silently
+        # disappears if Tier 2 is enabled and its output wins.
+        if element_type == "table" and table_shape and all(table_shape):
+            rows, cols = table_shape
+            description += f" It has {rows} rows and {cols} columns."
 
-        # Future Live Implementation Example:
-        # response = llm_client.generate(prompt=prompt, image=image_path)
-        # return response.text
-        return "Live LLM response placeholder."
+        return description

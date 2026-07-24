@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ViDocX — Prototype Demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  h1 { font-size: 1.4rem; }
+  #status[aria-busy="true"]::after { content: " …working"; }
+  .element { border: 1px solid #ccc; border-radius: 8px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+  .element.header { border-left: 6px solid #2b6cb0; }
+  .element.body { border-left: 6px solid #718096; }
+  .element.figure { border-left: 6px solid #b7791f; }
+  .badge { display: inline-block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;
+           background: #edf2f7; padding: 0.1rem 0.5rem; border-radius: 4px; margin-bottom: 0.35rem; }
+  audio { width: 100%; margin-top: 0.35rem; }
+  button { font-size: 1rem; padding: 0.5rem 1rem; cursor: pointer; }
+  #playAllBtn { margin-left: 0.5rem; }
+</style>
+</head>
+<body>
+<h1>ViDocX — Spatially Aware PDF Accessibility (Prototype Demo)</h1>
+<p>Upload an academic PDF. Headers and body text are read verbatim; figures get an AI-generated description. Audio is panned left/right and faded by where the element sits on the page.</p>
+
+<form id="uploadForm">
+  <label for="pdfFile">PDF document</label><br>
+  <input type="file" id="pdfFile" name="file" accept="application/pdf" required>
+  <button type="submit">Process Document</button>
+  <button type="button" id="playAllBtn" disabled>Play Document in Order</button>
+</form>
+
+<p id="status" role="status" aria-live="polite"></p>
+<div id="results"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

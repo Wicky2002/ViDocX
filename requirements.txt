@@ -15,7 +15,18 @@ transformers==4.38.2     # Hugging Face (For LayoutLMv3)
 pydub==0.25.1            # For spatial mapping and audio manipulation
 gTTS==2.5.1              # Google Text-to-Speech
 
+# --- Cognitive Engine (Tier 1: graph-aware templating) ---
+scikit-learn==1.8.0       # TF-IDF concept matching for template_engine.py
+
+# --- Cognitive Engine (Tier 2, optional: local generative model) ---
+# Only needed if USE_LLM_TIER=true
+sentencepiece==0.2.0      # Required by the Flan-T5 tokenizer
+accelerate==0.34.2        # Speeds up local model loading/inference
+
 # --- Utilities ---
 python-dotenv==1.0.1     # For managing environment variables
 
 neo4j==5.18.0
+
+# --- Testing ---
+pytest==8.3.3
