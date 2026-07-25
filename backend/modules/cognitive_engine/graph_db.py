@@ -19,6 +19,11 @@ class Neo4jClient:
 
     def connect(self):
         """Establish the connection to the Neo4j database."""
+        if GraphDatabase is None:
+            logger.error("neo4j package not installed -- cannot connect. Install it with: pip install neo4j")
+            self.driver = None
+            return
+
         try:
             driver = GraphDatabase.driver(self.uri, auth=(self.user, self.password))
             driver.verify_connectivity()
