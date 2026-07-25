@@ -14,6 +14,8 @@ transformers==4.38.2     # Hugging Face (For LayoutLMv3)
 # --- Spatial Audio Engine (The Virtual Display) ---
 pydub==0.25.1            # For spatial mapping and audio manipulation
 gTTS==2.5.1              # Google Text-to-Speech
+numpy==2.4.4             # Sample-level array manipulation for binaural rendering
+scipy==1.17.1            # Head-shadow low-pass filter (butter/lfilter) for binaural rendering
 
 # --- Cognitive Engine (Tier 1: graph-aware templating) ---
 scikit-learn==1.8.0       # TF-IDF concept matching for template_engine.py
@@ -23,8 +25,11 @@ scikit-learn==1.8.0       # TF-IDF concept matching for template_engine.py
 sentencepiece==0.2.0      # Required by the Flan-T5 tokenizer
 accelerate==0.34.2        # Speeds up local model loading/inference
 
+# --- Cognitive Engine (Q&A voice input) ---
+faster-whisper==1.2.1     # Local speech-to-text for the /ask endpoint -- no external API
+
 # --- Utilities ---
-python-dotenv==1.0.1     # For managing environment variables
+python-dotenv==1.2.2     # For managing environment variables -- main.py must call load_dotenv() before any module reads os.getenv()
 
 neo4j==5.18.0
 

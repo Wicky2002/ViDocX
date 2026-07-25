@@ -1,0 +1,227 @@
+[
+  {
+    "element_type": "figure",
+    "context_text": "Neural networks learn by adjusting weights through backpropagation, which computes the gradient of the loss function with respect to each parameter.",
+    "target": "This figure shows a neural network architecture with an input layer, two hidden layers, and an output layer, connected by weighted edges. It illustrates how information flows forward through the network during a prediction."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The water cycle describes the continuous movement of water through evaporation, condensation, and precipitation.",
+    "target": "This figure traces the path of water through evaporation from oceans, condensation into clouds, and precipitation back to land. Arrows indicate the direction of movement between each stage."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "",
+    "target": "This figure accompanies the surrounding discussion. No additional context was available, so refer to the nearby text for details on what it depicts."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "Photosynthesis converts light energy into chemical energy stored in glucose, using carbon dioxide and water as inputs.",
+    "target": "This figure diagrams the photosynthesis process inside a plant cell, showing carbon dioxide and water entering the chloroplast and glucose and oxygen produced as outputs."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A supply and demand curve models how price and quantity reach equilibrium in a competitive market.",
+    "target": "This figure plots supply and demand curves against price and quantity axes, with the equilibrium point marked where the two curves intersect."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "Sorting algorithms like quicksort and mergesort differ in their average and worst-case time complexity.",
+    "target": "This figure compares the time complexity growth of several sorting algorithms as input size increases. Quicksort and mergesort scale similarly, while bubble sort grows much faster."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A basic electrical circuit consists of a power source, a resistor, and a closed loop of conducting wire.",
+    "target": "This figure depicts a simple series circuit with a battery, a resistor, and connecting wires forming a closed loop. Current flows in one direction around the loop."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "Tectonic plates move slowly over geological time, causing earthquakes and mountain formation at their boundaries.",
+    "target": "This figure shows the major tectonic plates and their boundaries, with arrows indicating the direction each plate is moving relative to its neighbors."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The French Revolution unfolded across several distinct phases between 1789 and 1799.",
+    "target": "This figure presents a timeline of the French Revolution, marking key events in sequence from the storming of the Bastille to the rise of Napoleon."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "In object-oriented programming, class inheritance allows a subclass to reuse and extend the behavior of a parent class.",
+    "target": "This figure shows a class hierarchy diagram with a base class at the top and two subclasses inheriting from it. Arrows point from each subclass up to the parent class."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The human respiratory system moves oxygen into the blood and removes carbon dioxide through the lungs.",
+    "target": "This figure traces the path of air from the nose and mouth through the trachea into the lungs, where oxygen and carbon dioxide are exchanged with the bloodstream."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A binary search tree maintains an ordering property that enables efficient lookup, insertion, and deletion.",
+    "target": "This figure shows a binary search tree with each node's left child holding a smaller value and its right child holding a larger value, illustrating the tree's ordering property."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "Population growth can follow an exponential or logistic pattern depending on resource availability.",
+    "target": "This figure plots population size over time, showing an initial exponential rise that levels off into a logistic curve as the population approaches its carrying capacity."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The scientific method proceeds through observation, hypothesis, experimentation, and conclusion.",
+    "target": "This figure presents the scientific method as a four-step cycle: observation leads to a hypothesis, which is tested through experimentation, producing a conclusion that can prompt further observation."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "Sound waves travel as longitudinal waves, alternating between regions of compression and rarefaction.",
+    "target": "This figure shows a sound wave as a series of compressions and rarefactions travelling through air, with wavelength marked as the distance between two consecutive compressions."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "Sri Lanka's central highlands receive significantly more rainfall than the northern lowlands due to the monsoon pattern.",
+    "target": "This figure is a rainfall distribution map of Sri Lanka, showing higher rainfall concentrated over the central highlands and progressively lower rainfall toward the northern lowlands."
+  },
+  {
+    "element_type": "table",
+    "context_text": "The experiment measured reaction time under three lighting conditions: bright, dim, and dark.",
+    "target": "This table compares average reaction time in milliseconds across the three lighting conditions. Reaction time increased as lighting decreased, with the slowest response recorded in the dark condition."
+  },
+  {
+    "element_type": "table",
+    "context_text": "",
+    "target": "This table presents structured data related to the surrounding discussion. Refer to the nearby text for details on what each column represents."
+  },
+  {
+    "element_type": "table",
+    "context_text": "Four algorithms were benchmarked on the same dataset for accuracy, training time, and memory usage.",
+    "target": "This table lists four algorithms alongside their accuracy, training time, and memory usage. One algorithm achieved the highest accuracy but also required the most memory."
+  },
+  {
+    "element_type": "table",
+    "context_text": "A survey collected responses from students about their preferred study methods across three age groups.",
+    "target": "This table breaks down preferred study methods by age group. Younger students favored group study, while older students more often reported studying alone."
+  },
+  {
+    "element_type": "table",
+    "context_text": "The chemistry experiment recorded reaction yield at five different temperatures.",
+    "target": "This table lists reaction yield at five temperature settings, showing yield increasing steadily up to a peak temperature before declining at the highest setting."
+  },
+  {
+    "element_type": "table",
+    "context_text": "GDP growth rates were compared across four countries over a five-year period.",
+    "target": "This table compares annual GDP growth rates for four countries across five years. One country shows consistent growth, while another shows a decline in the final two years."
+  },
+  {
+    "element_type": "table",
+    "context_text": "Three database systems were evaluated on read speed, write speed, and consistency guarantees.",
+    "target": "This table compares three database systems across read speed, write speed, and consistency guarantees. The system optimized for write speed offers weaker consistency guarantees than the others."
+  },
+  {
+    "element_type": "table",
+    "context_text": "Exam scores were grouped into grade bands to summarize the class's overall performance.",
+    "target": "This table summarizes exam scores by grade band, showing how many students fall into each category. Most students scored in the middle grade bands."
+  },
+  {
+    "element_type": "table",
+    "context_text": "A clinical trial tracked patient recovery time across a control group and two treatment groups.",
+    "target": "This table compares average recovery time between the control group and two treatment groups. Both treatment groups recovered faster than the control group, with one showing the shortest recovery time overall."
+  },
+  {
+    "element_type": "table",
+    "context_text": "The properties of the first ten elements of the periodic table were tabulated for a chemistry assignment.",
+    "target": "This table lists the first ten elements alongside their atomic number, atomic mass, and common state at room temperature. Atomic mass increases steadily across the listed elements."
+  },
+  {
+    "element_type": "table",
+    "context_text": "Rainfall was recorded monthly across two regions of Sri Lanka to compare seasonal patterns.",
+    "target": "This table compares monthly rainfall between two regions of Sri Lanka. One region shows a sharp peak during the monsoon months, while the other remains more consistent year-round."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A flowchart outlines the steps a user follows when submitting a support ticket through a helpdesk system.",
+    "target": "This figure is a flowchart showing the support ticket process, starting from ticket submission, through assignment to a support agent, to final resolution and user confirmation."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The layers of Earth's atmosphere differ in temperature, density, and composition.",
+    "target": "This figure shows the layered structure of Earth's atmosphere, from the troposphere near the surface up through the stratosphere, mesosphere, and thermosphere."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A simple recurrent neural network passes information from one time step to the next through a hidden state.",
+    "target": "This figure shows a recurrent neural network unfolded across three time steps, with the hidden state passed forward from each step to the next."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The stages of mitosis divide a single cell into two genetically identical daughter cells.",
+    "target": "This figure shows the five stages of mitosis in sequence, from the condensing of chromosomes through their separation into two new daughter cells."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A pie chart summarizes how a household's monthly budget is allocated across categories.",
+    "target": "This figure shows a household's monthly budget broken into categories, with housing taking up the largest share, followed by food and transportation."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The layers of the OSI networking model each handle a distinct responsibility in data transmission.",
+    "target": "This figure lists the seven layers of the OSI model from the physical layer at the bottom to the application layer at the top, each responsible for a different part of network communication."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A bar chart compares literacy rates across five provinces surveyed in a national census.",
+    "target": "This figure compares literacy rates across five provinces, with the highest rate recorded in the province with greatest access to schools and the lowest in the most rural province."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The stages of the software development lifecycle guide a project from planning through deployment.",
+    "target": "This figure shows the software development lifecycle as a sequence of stages: planning, design, implementation, testing, and deployment, each feeding into the next."
+  },
+  {
+    "element_type": "table",
+    "context_text": "Three programming languages were compared on execution speed, ease of learning, and community support.",
+    "target": "This table rates three programming languages on execution speed, ease of learning, and community support. The fastest language scored lowest on ease of learning."
+  },
+  {
+    "element_type": "table",
+    "context_text": "A nutrition study tabulated calorie and protein content across five common food items.",
+    "target": "This table lists calorie and protein content for five food items. The item with the highest protein content also has a moderate calorie count compared to the others."
+  },
+  {
+    "element_type": "table",
+    "context_text": "Test scores before and after a new teaching method were recorded for the same group of students.",
+    "target": "This table compares each student's test score before and after the new teaching method was introduced. Most students improved, with a few showing no change."
+  },
+  {
+    "element_type": "table",
+    "context_text": "A comparison of renewable energy sources tabulates cost, efficiency, and typical lifespan.",
+    "target": "This table compares renewable energy sources on cost, efficiency, and lifespan. Solar has the lowest cost but a shorter typical lifespan than wind."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A diagram illustrates the relationship between predator and prey populations over time in an ecosystem.",
+    "target": "This figure plots predator and prey population sizes over time, showing the two curves rising and falling in a repeating cycle offset from each other."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "The structure of DNA consists of two strands wound into a double helix, connected by base pairs.",
+    "target": "This figure shows the double helix structure of DNA, with two strands connected by paired bases running along the length of the molecule."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A map highlights major trade routes connecting Sri Lanka to its historical trading partners.",
+    "target": "This figure is a map showing major historical trade routes departing from Sri Lankan ports and connecting to trading partners across the Indian Ocean region."
+  },
+  {
+    "element_type": "figure",
+    "context_text": "A scatter plot examines the relationship between hours studied and exam performance for a group of students.",
+    "target": "This figure is a scatter plot relating hours studied to exam scores, showing a general upward trend where more study time is associated with higher scores."
+  },
+  {
+    "element_type": "table",
+    "context_text": "A comparison of screen reader tools tabulates their cost, supported platforms, and update frequency.",
+    "target": "This table compares screen reader tools by cost, supported platforms, and how often they receive updates. The free tool supports the fewest platforms but is updated most frequently."
+  },
+  {
+    "element_type": "table",
+    "context_text": "Accessibility features were compared across three document formats used in academic publishing.",
+    "target": "This table compares accessibility support across three document formats. One format offers the strongest screen-reader compatibility, while another lacks structured heading support."
+  }
+]

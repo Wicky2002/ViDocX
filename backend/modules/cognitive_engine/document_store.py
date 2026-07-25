@@ -1,0 +1,82 @@
+"""
+In-memory per-document retrieval registry for the Q&A feature ("stop
+anywhere and ask a question about a part you didn't understand").
+Populated during /api/v1/document/process, queried by
+/api/v1/document/{doc_id}/ask.
+
+Reuses the exact TF-IDF cosine-similarity approach already used for
+concept matching in template_engine.py, just applied to retrieval over
+the whole document instead of a small concept list.
+
+In-memory and process-lifetime only -- acceptable for a live demo (a
+server restart just means re-processing the PDF again), not intended as
+a persistence layer.
+"""
+import logging
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+logger = logging.getLogger(__name__)
+
+_STORE: dict = {}
+
+
+def register_document(doc_id: str, blocks: list, doc_language: str = "en") -> None:
+    """
+    blocks: [{"text": str, "bbox": [...], "page": int, "type": str}, ...] --
+    every header/body element narrated for this document, the retrievable
+    knowledge base for /ask.
+    """
+    texts = [b["text"] for b in blocks]
+    vectorizer = None
+    matrix = None
+
+    if texts:
+        stop_words = "english" if doc_language == "en" else None
+        vectorizer = TfidfVectorizer(stop_words=stop_words)
+        try:
+            matrix = vectorizer.fit_transform(texts)
+        except ValueError:
+            # e.g. every block was only stopwords -- no usable signal
+            vectorizer, matrix = None, None
+
+    _STORE[doc_id] = {
+        "blocks": blocks,
+        "vectorizer": vectorizer,
+        "matrix": matrix,
+        "doc_language": doc_language,
+    }
+    logger.info(f"Registered {len(blocks)} retrievable blocks for doc_id '{doc_id}' (language={doc_language})")
+
+
+def is_registered(doc_id: str) -> bool:
+    return doc_id in _STORE
+
+
+def get_document_language(doc_id: str) -> str:
+    return _STORE.get(doc_id, {}).get("doc_language", "en")
+
+
+def find_relevant_block(doc_id: str, question: str):
+    """
+    Returns the single most relevant block dict for `question`, or None if
+    the document isn't registered, has no blocks, or nothing matches well
+    enough to be useful -- callers must treat None as "no good match", not
+    an error, and fall back to a "couldn't find anything relevant" answer
+    rather than returning an arbitrary block.
+    """
+    entry = _STORE.get(doc_id)
+    if not entry or not entry["blocks"] or entry["vectorizer"] is None:
+        return None
+
+    try:
+        question_vector = entry["vectorizer"].transform([question])
+    except ValueError:
+        return None
+
+    similarities = cosine_similarity(question_vector, entry["matrix"]).flatten()
+    best_idx = int(similarities.argmax())
+    if similarities[best_idx] <= 0:
+        return None
+    return entry["blocks"][best_idx]

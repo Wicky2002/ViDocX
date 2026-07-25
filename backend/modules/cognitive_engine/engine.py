@@ -40,12 +40,16 @@ class CognitiveEngine:
         context_text: str = "",
         concepts: list | None = None,
         table_shape: tuple | None = None,
+        doc_language: str = "en",
     ) -> str:
         concepts = concepts or []
-        baseline = template_engine.generate_description(element_type, context_text, concepts)
+        baseline = template_engine.generate_description(element_type, context_text, concepts, doc_language=doc_language)
 
+        # Tier 2 (flan-t5-small) has no meaningful Sinhala capability -- only
+        # attempt it for English documents, otherwise stay on the Tier 1
+        # Sinhala templates.
         description = baseline
-        if _local_llm:
+        if _local_llm and doc_language == "en":
             try:
                 candidate = _local_llm.generate(element_type, context_text, baseline)
                 if _local_llm.is_valid(candidate):
@@ -60,6 +64,33 @@ class CognitiveEngine:
         # disappears if Tier 2 is enabled and its output wins.
         if element_type == "table" and table_shape and all(table_shape):
             rows, cols = table_shape
-            description += f" It has {rows} rows and {cols} columns."
+            if doc_language == "si":
+                description += f" මෙහි පේළි {rows} ක් සහ තීරු {cols} ක් ඇත."
+            else:
+                description += f" It has {rows} rows and {cols} columns."
 
         return description
+
+    def generate_answer(self, question: str, retrieved_text: str, doc_language: str = "en") -> str:
+        """
+        Tier 1 (default): reads back the retrieved passage directly --
+        100% grounded in the source document, zero hallucination risk.
+        Tier 2 (optional, English only -- flan-t5-small has no meaningful
+        Sinhala capability): the local model paraphrases a short answer
+        grounded in that passage, validated the same way as figure/table
+        descriptions, falling back to Tier 1 on any failure.
+        """
+        baseline = retrieved_text
+
+        answer = baseline
+        if _local_llm and doc_language == "en":
+            try:
+                candidate = _local_llm.generate_answer(question, retrieved_text)
+                if _local_llm.is_valid(candidate):
+                    answer = candidate
+                else:
+                    logger.info("Tier 2 answer failed validation, falling back to the retrieved passage.")
+            except Exception as e:
+                logger.warning(f"Tier 2 answer generation failed, falling back to the retrieved passage: {e}")
+
+        return answer

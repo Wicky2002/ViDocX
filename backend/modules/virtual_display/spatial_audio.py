@@ -2,7 +2,10 @@ from pydub import AudioSegment
 from gtts import gTTS
 import os
 import time
+import math
 import logging
+import numpy as np
+from scipy.signal import butter, lfilter
 from pathlib import Path
 
 # Setup logging
@@ -17,6 +20,36 @@ AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 # Example: AudioSegment.converter = r"C:\ffmpeg\bin\ffmpeg.exe"
 # Example: AudioSegment.ffmpeg = r"C:\ffmpeg\bin\ffmpeg.exe"
 # AudioSegment.ffprobe = r"C:\ffmpeg\bin\ffprobe.exe"
+
+# --- Binaural rendering constants ---
+# A physically-motivated ITD/ILD/head-shadow model (Woodworth's formula),
+# not measured HRTF convolution -- no external impulse-response dataset is
+# used, so there's no download/licensing dependency for a live demo. This
+# is a legitimate, citable psychoacoustic approximation, described exactly
+# that way rather than oversold as "real HRTF".
+HEAD_RADIUS_M = 0.0875          # average adult head radius
+SPEED_OF_SOUND_MPS = 343.0
+MAX_ILD_DB = 6.0                 # extra level difference at the ear farthest from the source, on top of calculate_volume's depth attenuation
+MAX_HEAD_SHADOW_CUTOFF_HZ = 9000.0  # low-pass cutoff on the far ear at azimuth 0 (no shadowing)
+MIN_HEAD_SHADOW_CUTOFF_HZ = 4000.0  # low-pass cutoff on the far ear at azimuth +-90 (maximum shadowing)
+
+
+def compute_itd_seconds(azimuth_deg: float) -> float:
+    """Woodworth's interaural time difference formula. azimuth_deg: -90 (left) .. +90 (right)."""
+    azimuth_rad = math.radians(abs(azimuth_deg))
+    return (HEAD_RADIUS_M / SPEED_OF_SOUND_MPS) * (azimuth_rad + math.sin(azimuth_rad))
+
+
+def compute_ild_db(azimuth_deg: float) -> float:
+    """Extra attenuation (dB) applied to the ear farthest from the source."""
+    return MAX_ILD_DB * (min(abs(azimuth_deg), 90.0) / 90.0)
+
+
+def compute_head_shadow_cutoff_hz(azimuth_deg: float) -> float:
+    """Low-pass cutoff frequency applied to the far ear -- lower azimuth 0, higher at the extremes."""
+    fraction = min(abs(azimuth_deg), 90.0) / 90.0
+    return MAX_HEAD_SHADOW_CUTOFF_HZ - fraction * (MAX_HEAD_SHADOW_CUTOFF_HZ - MIN_HEAD_SHADOW_CUTOFF_HZ)
+
 
 class SpatialAudioEngine:
     def __init__(self):
@@ -43,12 +76,16 @@ class SpatialAudioEngine:
         """
         # Find the center X of the bounding box
         center_x = (bbox[0] + bbox[2]) / 2
-        
+
         # Convert 0 -> 1000 range to -1.0 (Left) -> 1.0 (Right)
         pan_value = (center_x - 500) / 500.0
-        
+
         # Clamp values just to be safe
         return max(-1.0, min(1.0, pan_value))
+
+    def calculate_azimuth_degrees(self, bbox):
+        """Maps the X-axis (0-1000) to an azimuth angle (-90 Left .. +90 Right), reusing calculate_pan's mapping."""
+        return self.calculate_pan(bbox) * 90.0
 
     def calculate_volume(self, bbox):
         """
@@ -57,46 +94,103 @@ class SpatialAudioEngine:
         Items at the bottom (Y=1000) are background (quieter).
         """
         center_y = (bbox[1] + bbox[3]) / 2
-        
+
         # Attenuate up to -15 dB for items at the very bottom of the page
-        max_attenuation_db = -15.0 
+        max_attenuation_db = -15.0
         volume_change = (center_y / 1000.0) * max_attenuation_db
-        
+
         return volume_change
 
-    def render_element(self, text: str, bbox: list, element_id: str):
+    def _low_pass(self, samples: np.ndarray, cutoff_hz: float, sample_rate: int) -> np.ndarray:
+        nyquist = sample_rate / 2.0
+        normalized_cutoff = max(0.01, min(0.99, cutoff_hz / nyquist))
+        b, a = butter(N=2, Wn=normalized_cutoff, btype="low")
+        return lfilter(b, a, samples)
+
+    def _apply_binaural(self, audio: "AudioSegment", azimuth_deg: float) -> "AudioSegment":
+        """
+        Renders a mono AudioSegment into binaural stereo using Woodworth's
+        ITD formula, an interaural level difference, and a head-shadow
+        low-pass filter on the far ear -- distinct psychoacoustic cues, not
+        just a stereo pan.
+        """
+        mono = audio.set_channels(1).set_sample_width(2)
+        sample_rate = mono.frame_rate
+        samples = np.array(mono.get_array_of_samples()).astype(np.float64)
+
+        itd_seconds = compute_itd_seconds(azimuth_deg)
+        itd_samples = int(round(itd_seconds * sample_rate))
+
+        ild_db = compute_ild_db(azimuth_deg)
+        far_ear_gain = 10 ** (-ild_db / 20.0)
+        shadow_cutoff_hz = compute_head_shadow_cutoff_hz(azimuth_deg)
+
+        near = samples.copy()
+        far = self._low_pass(samples * far_ear_gain, shadow_cutoff_hz, sample_rate)
+
+        # Delay the far ear relative to the near ear by padding zeros at the
+        # head of `far` and the tail of `near` -- keeps both channels the
+        # same length with no audio content lost (the padding is a fraction
+        # of a millisecond, inaudible against a multi-second narration clip).
+        if itd_samples > 0:
+            near = np.concatenate([near, np.zeros(itd_samples)])
+            far = np.concatenate([np.zeros(itd_samples), far])
+
+        if azimuth_deg >= 0:  # source on/right of center -> right ear near, left ear far
+            left, right = far, near
+        else:  # source left of center -> left ear near, right ear far
+            left, right = near, far
+
+        left = np.clip(left, -32768, 32767).astype(np.int16)
+        right = np.clip(right, -32768, 32767).astype(np.int16)
+
+        stereo = np.empty(left.size + right.size, dtype=np.int16)
+        stereo[0::2] = left
+        stereo[1::2] = right
+
+        return AudioSegment(
+            data=stereo.tobytes(),
+            sample_width=2,
+            frame_rate=sample_rate,
+            channels=2,
+        )
+
+    def render_element(self, text: str, bbox: list, element_id: str, lang: str = "en"):
         """
         Takes text and its bounding box, generates speech, and applies spatial mapping.
+
+        lang: gTTS language code (e.g. "en", "si" for Sinhala) -- narration
+        is spoken in the document's own detected language, not translated.
         """
         temp_file = AUDIO_DIR / f"temp_{element_id}.mp3"
         output_file = AUDIO_DIR / f"spatial_{element_id}.wav"
-        
+
         try:
             # 1. Generate Mono Speech using gTTS
-            logger.info(f"Generating speech for element '{element_id}': {text[:50]}...")
-            
+            logger.info(f"Generating speech for element '{element_id}' (lang={lang}): {text[:50]}...")
+
             try:
-                tts = gTTS(text=text, lang='en', slow=False)
+                tts = gTTS(text=text, lang=lang, slow=False)
                 tts.save(str(temp_file))
                 logger.info(f"gTTS saved temp file: {temp_file}")
             except Exception as e:
                 logger.error(f"gTTS failed to generate speech: {e}")
                 raise
-            
+
             # Wait for file to be fully written and released by gTTS
             # This prevents race conditions on Windows where file locks may persist
             time.sleep(0.1)
-            
+
             # Verify the file exists and has content
             if not temp_file.exists():
                 raise FileNotFoundError(f"gTTS did not create temp file: {temp_file}")
-            
+
             file_size = temp_file.stat().st_size
             if file_size == 0:
                 raise ValueError(f"gTTS created empty file: {temp_file}")
-            
+
             logger.info(f"Temp file verified: {file_size} bytes")
-            
+
             # 2. Load the audio into PyDub
             try:
                 logger.info(f"Loading audio file with pydub...")
@@ -115,20 +209,18 @@ class SpatialAudioEngine:
                     logger.error(f"File size: {temp_file.stat().st_size} bytes")
                 raise
 
-            # 3. Apply the Spatial Translation Algorithm
-            logger.info(f"Applying spatial effects (pan={self.calculate_pan(bbox):.2f}, volume={self.calculate_volume(bbox):.2f}dB)...")
-            
-            try:
-                pan_value = self.calculate_pan(bbox)
-                volume_change = self.calculate_volume(bbox)
+            # 3. Apply the Spatial Translation Algorithm: Y-axis depth first
+            # (uniform foreground/background volume), then binaural
+            # left/right rendering (ITD + ILD + head-shadow filter) for
+            # the X-axis position.
+            azimuth_deg = self.calculate_azimuth_degrees(bbox)
+            volume_change = self.calculate_volume(bbox)
+            logger.info(f"Applying binaural spatial effects (azimuth={azimuth_deg:.1f}deg, volume={volume_change:.2f}dB)...")
 
-                # Apply panning (Left/Right)
-                spatial_audio = audio.pan(pan_value)
-                
-                # Apply depth (Volume fade)
-                spatial_audio = spatial_audio + volume_change
-                
-                logger.info(f"Spatial effects applied successfully")
+            try:
+                depth_adjusted = audio + volume_change
+                spatial_audio = self._apply_binaural(depth_adjusted, azimuth_deg)
+                logger.info(f"Binaural spatial effects applied successfully")
             except Exception as e:
                 logger.error(f"Failed to apply spatial effects: {e}")
                 raise
@@ -153,10 +245,10 @@ class SpatialAudioEngine:
 
             logger.info(f"Element '{element_id}' rendered successfully")
             return str(output_file)
-            
+
         except Exception as e:
             logger.error(f"render_element failed for '{element_id}': {type(e).__name__}: {e}")
-            
+
             # Clean up any partial files
             try:
                 if temp_file.exists():
@@ -164,12 +256,12 @@ class SpatialAudioEngine:
                     os.remove(temp_file)
             except Exception as cleanup_error:
                 logger.warning(f"Could not clean up temp file: {cleanup_error}")
-            
+
             try:
                 if output_file.exists():
                     logger.info(f"Cleaning up partial output file: {output_file}")
                     os.remove(output_file)
             except Exception as cleanup_error:
                 logger.warning(f"Could not clean up output file: {cleanup_error}")
-            
+
             raise

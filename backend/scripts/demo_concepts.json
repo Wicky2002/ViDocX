@@ -1,0 +1,10 @@
+[
+    {
+        "name": "Spatial Audio",
+        "definition": "3D audio cues that convey a document's layout non-visually, using stereo position and volume to represent where an element sits on the page."
+    },
+    {
+        "name": "Semantic Coupling",
+        "definition": "The geometric relationship between text and layout that traditional screen readers destroy through hyper-linearization."
+    }
+]

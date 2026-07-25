@@ -11,11 +11,26 @@ Requires: pip install sentencepiece accelerate
 Enabled via: USE_LLM_TIER=true in the environment.
 """
 import logging
+import os
 import re
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 _MODEL_NAME = "google/flan-t5-small"
+
+# Populated by scripts/finetune_local_llm.py -- a small style-adaptation
+# fine-tune on backend/data/finetune_examples.json (~45 hand-written
+# examples). Evaluated against the base model on held-out contexts: it
+# fixed format compliance (100% vs 40% is_valid() pass rate) but started
+# fabricating unsupported claims (e.g. inventing a "sharp decline" not
+# present in the source context) that is_valid()'s length/word-list checks
+# cannot catch -- a real hallucination regression for an accessibility
+# tool where the user has no way to visually cross-check the claim. NOT
+# loaded by default for that reason; set USE_FINETUNED_TIER2=true to opt
+# in anyway (e.g. after adding a grounding check, or accepting the risk).
+_FINETUNED_DIR = Path(__file__).resolve().parent.parent.parent / "models" / "vidocx-flan-t5-finetuned"
+_USE_FINETUNED = os.getenv("USE_FINETUNED_TIER2", "false").lower() == "true"
 _tokenizer = None
 _model = None
 
@@ -33,9 +48,20 @@ def _ensure_loaded():
     if _model is not None:
         return
     from transformers import T5Tokenizer, T5ForConditionalGeneration
-    logger.info(f"Loading Tier 2 local model '{_MODEL_NAME}' (first use only, may take a moment)...")
-    _tokenizer = T5Tokenizer.from_pretrained(_MODEL_NAME)
-    _model = T5ForConditionalGeneration.from_pretrained(_MODEL_NAME)
+
+    if _USE_FINETUNED and _FINETUNED_DIR.exists():
+        model_source = str(_FINETUNED_DIR)
+        logger.warning(
+            f"Loading Tier 2 FINE-TUNED model from '{_FINETUNED_DIR}' -- this checkpoint is known to "
+            f"fabricate unsupported claims more often than the base model (see module docstring). "
+            f"USE_FINETUNED_TIER2=true was set explicitly."
+        )
+    else:
+        model_source = _MODEL_NAME
+        logger.info(f"Loading Tier 2 base model '{_MODEL_NAME}' (first use only, may take a moment)...")
+
+    _tokenizer = T5Tokenizer.from_pretrained(model_source)
+    _model = T5ForConditionalGeneration.from_pretrained(model_source)
     logger.info("Tier 2 local model ready.")
 
 
@@ -48,6 +74,25 @@ def generate(element_type: str, context_text: str, fallback_hint: str) -> str:
         f"Context from the surrounding document: {context_text[:400] if context_text else 'none available'}"
     )
     inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=256)
+    outputs = _model.generate(**inputs, max_new_tokens=80)
+    return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
+
+
+def generate_answer(question: str, retrieved_text: str) -> str:
+    """
+    Paraphrases a short answer to `question` grounded ONLY in
+    `retrieved_text` (the passage document_store.find_relevant_block
+    already retrieved). Raises on any failure -- callers (engine.py) must
+    catch and fall back to reading the retrieved passage back verbatim.
+    """
+    _ensure_loaded()
+    prompt = (
+        f"Answer the question using ONLY the passage below. If the passage doesn't answer it, say so. "
+        f"Keep the answer to at most two short sentences. "
+        f"Passage: {retrieved_text[:400]} "
+        f"Question: {question}"
+    )
+    inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=320)
     outputs = _model.generate(**inputs, max_new_tokens=80)
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
 

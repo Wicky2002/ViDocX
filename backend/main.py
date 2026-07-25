@@ -1,11 +1,19 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.staticfiles import StaticFiles
+from dotenv import load_dotenv
 import shutil
 import os
+import uuid
 import logging
 import traceback
 from pathlib import Path
+
+# Load backend/.env BEFORE any module reads os.getenv() at import time --
+# graph_db.py's Neo4jClient.__init__ reads NEO4J_* immediately on import
+# (via the module-level `graph_db = Neo4jClient()` instantiation), so this
+# must run first or every setting in .env silently falls back to defaults.
+load_dotenv()
 
 # Setup logging
 logging.basicConfig(
@@ -19,9 +27,12 @@ from modules.artificial_retina.ingestion import parse_pdf
 from modules.artificial_retina.semantic_classifier import DocumentSemanticClassifier
 from modules.artificial_retina.layout_heuristics import classify_elements, compute_baseline_font_size
 from modules.artificial_retina.bbox_utils import normalize_bbox
+from modules.artificial_retina.language_detection import detect_document_language
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules.cognitive_engine.engine import CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
+from modules.cognitive_engine import document_store, speech_to_text
+from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER
 
 # How many narrated elements (headers/body blocks/figures) to render audio
 # for, per document, in one request -- bounds live-demo runtime on long PDFs
@@ -109,6 +120,7 @@ async def process_document(file: UploadFile = File(...)):
         rendered_pages = []
         running_context = ""
         elements_rendered = 0
+        retrievable_blocks = []  # header/body text, fed to document_store for the /ask endpoint
 
         # Computed once across the whole document, not per-page: a per-page
         # median is unstable on short pages (e.g. a title + one subheading),
@@ -117,6 +129,14 @@ async def process_document(file: UploadFile = File(...)):
         document_baseline_font_size = compute_baseline_font_size(
             [page["elements"] for page in extracted_data["pages"]]
         )
+
+        # Drives TTS voice (gTTS lang code) and which Tier 1 template set is
+        # used -- this narrates a Sinhala-authored document in Sinhala, it
+        # does not translate an English document into Sinhala or vice versa.
+        document_language = detect_document_language(
+            [page["elements"] for page in extracted_data["pages"]]
+        )
+        logger.info(f"Detected document language: {document_language}")
 
         for page_idx, page in enumerate(extracted_data["pages"]):
             logger.info(f"Processing page {page_idx + 1}...")
@@ -142,18 +162,45 @@ async def process_document(file: UploadFile = File(...)):
             page_elements_out = []
 
             for el_idx, el in enumerate(classified_elements):
-                if elements_rendered >= DEMO_MAX_ELEMENTS:
-                    logger.info(f"Reached DEMO_MAX_ELEMENTS={DEMO_MAX_ELEMENTS}, stopping narration (rest of document still classified above).")
-                    break
+                # Bounds live-demo AUDIO runtime only. Cheap steps (heuristic
+                # classification above, and header/body text indexing below)
+                # still run across the WHOLE document regardless of this cap
+                # -- otherwise the Q&A feature could only ever answer
+                # questions about whichever elements happened to get voiced,
+                # not "anywhere in the document" as intended.
+                over_narration_cap = elements_rendered >= DEMO_MAX_ELEMENTS
 
                 block_type = el["block_type"]
                 bbox_norm = normalize_bbox(el["bbox"], page["page_width"], page["page_height"])
 
                 if block_type in ("header", "body"):
                     narration_text = el["text"]
+                    retrievable_blocks.append({
+                        "text": el["text"],
+                        "bbox": bbox_norm,
+                        "page": page_idx,
+                        "type": block_type,
+                    })
                     if block_type == "body":
                         running_context = el["text"]
+                    elif block_type == "header":
+                        # Headers are the document's own topic markers -- register
+                        # them as graph concepts so later figures/tables can be
+                        # described as "related to X, introduced earlier". Figures
+                        # and tables themselves are NOT written back as concepts
+                        # (a bug fixed this session): their generated description
+                        # is about the figure, not a concept the document
+                        # introduces, and doing so caused a figure to match
+                        # against its own earlier generic description instead of
+                        # real content on repeated runs.
+                        graph_db.create_concept_relationship(
+                            doc_id=doc_id,
+                            concept_name=el["text"],
+                            definition="",
+                        )
                 else:  # figure or table
+                    if over_narration_cap:
+                        continue  # skip the (potentially LLM-backed) description call for elements we won't narrate anyway
                     concepts = graph_db.get_document_concepts(doc_id)
                     table_shape = (el.get("row_count"), el.get("col_count")) if block_type == "table" else None
                     narration_text = cognitive_engine.generate_description(
@@ -161,15 +208,14 @@ async def process_document(file: UploadFile = File(...)):
                         context_text=running_context,
                         concepts=concepts,
                         table_shape=table_shape,
-                    )
-                    graph_db.create_concept_relationship(
-                        doc_id=doc_id,
-                        concept_name=f"{block_type.capitalize()}_p{page_idx}_{el_idx}",
-                        definition=narration_text,
+                        doc_language=document_language,
                     )
 
                 if not narration_text.strip():
                     continue
+
+                if over_narration_cap:
+                    continue  # header/body already indexed above for Q&A; just skip audio rendering now
 
                 element_id = f"{doc_id}_p{page_idx}_{el_idx}"
                 audio_url = None
@@ -178,6 +224,7 @@ async def process_document(file: UploadFile = File(...)):
                         text=narration_text,
                         bbox=bbox_norm,
                         element_id=element_id,
+                        lang=document_language,
                     )
                     audio_url = f"/audio/{Path(audio_path).name}"
                 except Exception as audio_error:
@@ -196,8 +243,7 @@ async def process_document(file: UploadFile = File(...)):
                 "elements": page_elements_out,
             })
 
-            if elements_rendered >= DEMO_MAX_ELEMENTS:
-                break
+        document_store.register_document(doc_id, retrievable_blocks, doc_language=document_language)
 
         try:
             os.remove(temp_file_path)
@@ -211,6 +257,7 @@ async def process_document(file: UploadFile = File(...)):
             "doc_id": doc_id,
             "status": "Successfully parsed, classified, described, and spatialized",
             "elements_narrated": elements_rendered,
+            "document_language": document_language,
             "pages": rendered_pages,
         }
 
@@ -233,3 +280,92 @@ async def process_document(file: UploadFile = File(...)):
                 "message": "Document processing failed. Check server logs for details.",
             }
         )
+
+
+@app.post("/api/v1/document/{doc_id}/ask")
+async def ask_question(
+    doc_id: str,
+    question: str = Form(None),
+    audio: UploadFile = File(None),
+):
+    """
+    Answer a question about a previously processed document -- "stop
+    anywhere and ask a question about a part you didn't understand".
+
+    Accepts EITHER a typed `question` form field OR a recorded `audio`
+    clip (transcribed locally via faster-whisper, no external API). Audio
+    is optional by design, not bolted on: the typed-text path is the
+    built-in fallback if voice input isn't stable on the day, not a
+    separate code path.
+    """
+    if not document_store.is_registered(doc_id):
+        raise HTTPException(
+            status_code=404,
+            detail={"error": f"Unknown doc_id '{doc_id}'. Process the document via /api/v1/document/process first."},
+        )
+
+    doc_language = document_store.get_document_language(doc_id)
+    question_text = question
+
+    if audio is not None:
+        temp_audio_path = TEMP_DIR / f"question_{uuid.uuid4().hex}_{audio.filename or 'clip.wav'}"
+        try:
+            with open(temp_audio_path, "wb") as buffer:
+                shutil.copyfileobj(audio.file, buffer)
+            question_text = speech_to_text.transcribe(str(temp_audio_path))
+            logger.info(f"Transcribed voice question: {question_text}")
+        except Exception as e:
+            logger.error(f"Speech-to-text failed: {e}")
+            if not question:
+                raise HTTPException(
+                    status_code=422,
+                    detail={
+                        "error": "Could not transcribe the audio clip and no typed 'question' field was provided.",
+                        "type": type(e).__name__,
+                    },
+                )
+            question_text = question  # fall back to the typed field if one was also sent
+        finally:
+            try:
+                if temp_audio_path.exists():
+                    os.remove(temp_audio_path)
+            except Exception as cleanup_error:
+                logger.warning(f"Failed to clean up question audio: {cleanup_error}")
+
+    if not question_text or not question_text.strip():
+        raise HTTPException(
+            status_code=400,
+            detail={"error": "Provide either a 'question' text field or an 'audio' clip."},
+        )
+
+    block = document_store.find_relevant_block(doc_id, question_text)
+
+    if block is None:
+        answer_text = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"])
+        matched_page = None
+    else:
+        answer_text = cognitive_engine.generate_answer(question_text, block["text"], doc_language=doc_language)
+        matched_page = block["page"]
+
+    answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"
+    audio_url = None
+    try:
+        # Centered, no pan -- distinguishes the answer voice from the
+        # spatially-positioned document narration.
+        audio_path = audio_engine.render_element(
+            text=answer_text,
+            bbox=[500, 500, 500, 500],
+            element_id=answer_id,
+            lang=doc_language,
+        )
+        audio_url = f"/audio/{Path(audio_path).name}"
+    except Exception as audio_error:
+        logger.error(f"Failed to generate answer audio: {audio_error}")
+
+    return {
+        "doc_id": doc_id,
+        "question": question_text,
+        "answer": answer_text,
+        "matched_page": matched_page,
+        "audio_url": audio_url,
+    }
