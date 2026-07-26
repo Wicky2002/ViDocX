@@ -62,8 +62,15 @@ try:
     classifier = DocumentSemanticClassifier()
     logger.info("Document classifier initialized successfully")
 except Exception as e:
-    logger.error(f"Failed to initialize classifier: {e}")
-    raise
+    # Non-fatal by design: LayoutLMv3's output isn't used for any
+    # classification decision (layout_heuristics.py handles that) --
+    # it only contributes embeddings for a future fine-tuning milestone.
+    # The server must still boot and narrate documents without it if,
+    # e.g., venue wifi is too flaky to even complete the local-cache
+    # fallback in semantic_classifier.py. The per-request call site
+    # already tolerates `classifier is None`.
+    logger.error(f"Failed to initialize classifier, continuing WITHOUT LayoutLMv3 embeddings: {e}")
+    classifier = None
 
 try:
     audio_engine = SpatialAudioEngine()
@@ -149,15 +156,18 @@ async def process_document(file: UploadFile = File(...)):
             # page can never take down the whole pipeline (see
             # semantic_classifier.py for why its predictions aren't used
             # for element-type decisions).
-            try:
-                ai_results = classifier.process_page(
-                    page["image_path"], page["text_blocks"],
-                    page["page_width"], page["page_height"],
-                )
-                logger.info(f"Page {page_idx + 1}: LayoutLMv3 processed {len(ai_results.get('words', []))} words")
-            except Exception as e:
-                logger.warning(f"LayoutLMv3 pass failed on page {page_idx + 1} (non-fatal): {e}")
-                ai_results = {"error": str(e)}
+            if classifier is None:
+                ai_results = {"error": "classifier unavailable (failed to initialize at startup)"}
+            else:
+                try:
+                    ai_results = classifier.process_page(
+                        page["image_path"], page["text_blocks"],
+                        page["page_width"], page["page_height"],
+                    )
+                    logger.info(f"Page {page_idx + 1}: LayoutLMv3 processed {len(ai_results.get('words', []))} words")
+                except Exception as e:
+                    logger.warning(f"LayoutLMv3 pass failed on page {page_idx + 1} (non-fatal): {e}")
+                    ai_results = {"error": str(e)}
 
             page_elements_out = []
 

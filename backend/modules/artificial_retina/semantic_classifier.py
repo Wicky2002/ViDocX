@@ -15,11 +15,26 @@ from .bbox_utils import normalize_bbox
 # eventually classify -- the foundation for a later milestone.
 
 
+_MODEL_NAME = "microsoft/layoutlmv3-base"
+
+
 class DocumentSemanticClassifier:
     def __init__(self):
         print("Initializing LayoutLMv3... (This may take a minute to download the first time)")
-        self.processor = LayoutLMv3Processor.from_pretrained("microsoft/layoutlmv3-base", apply_ocr=False)
-        self.model = LayoutLMv3ForTokenClassification.from_pretrained("microsoft/layoutlmv3-base", num_labels=4)
+        try:
+            self.processor = LayoutLMv3Processor.from_pretrained(_MODEL_NAME, apply_ocr=False)
+            self.model = LayoutLMv3ForTokenClassification.from_pretrained(_MODEL_NAME, num_labels=4)
+        except Exception as e:
+            # `from_pretrained` does a remote metadata check even when the
+            # model is already fully cached locally from a previous run --
+            # observed in practice to fail outright on a transient network
+            # hiccup (flaky venue wifi is exactly this scenario) instead of
+            # falling back to the cache on its own. Retry local-only before
+            # giving up; this is the single most common real-world failure
+            # mode for this class.
+            print(f"Network-dependent model load failed ({e}); retrying from local cache only...")
+            self.processor = LayoutLMv3Processor.from_pretrained(_MODEL_NAME, apply_ocr=False, local_files_only=True)
+            self.model = LayoutLMv3ForTokenClassification.from_pretrained(_MODEL_NAME, num_labels=4, local_files_only=True)
         print("LayoutLMv3 Ready.")
 
     def process_page(self, image_path: str, text_blocks: list, page_width: float, page_height: float):
