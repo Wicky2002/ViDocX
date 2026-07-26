@@ -23,3 +23,12 @@ backend/models/
 # copy eng/osd.traineddata from the Tesseract install, download
 # sin.traineddata from github.com/tesseract-ocr/tessdata
 backend/data/tessdata/
+
+# Personal development-process docs (viva runbook, presentation prep) --
+# not project documentation, kept locally, not part of the public repo.
+DEMO_RUNBOOK.md
+PRESENTATION_OUTLINE.md
+
+# Generated demo PDFs (reproducible via scripts/build_demo_pdfs.py) -- the
+# generator script is committed, its binary output isn't.
+backend/data/demo_pdfs/
