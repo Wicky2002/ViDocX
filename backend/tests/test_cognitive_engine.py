@@ -81,3 +81,17 @@ def test_sinhala_concept_match_still_works_via_exact_name():
     context = "මෙම කොටසේ අවකාශීය ශ්‍රව්‍ය ගැන විස්තර කෙරේ."
     text = template_engine.generate_description("figure", context, concepts, doc_language="si")
     assert "අවකාශීය ශ්‍රව්‍ය" in text
+
+
+def test_simplify_falls_back_to_original_when_tier2_disabled():
+    # USE_LLM_TIER doesn't gate this (see simplify_text's docstring), but
+    # Sinhala has no meaningful Tier 2 capability and must return the
+    # original text unchanged rather than erroring or returning empty.
+    engine = CognitiveEngine()
+    original = "මෙය පරීක්ෂණ පෙළකි."
+    assert engine.simplify_text(original, doc_language="si") == original
+
+
+def test_simplify_returns_original_for_empty_text():
+    engine = CognitiveEngine()
+    assert engine.simplify_text("", doc_language="en") == ""

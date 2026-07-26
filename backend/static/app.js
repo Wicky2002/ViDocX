@@ -86,6 +86,18 @@ function renderResults(data) {
         allAudioUrls.push(el.audio_url);
       }
 
+      // Verbatim reading stays the default for headers/body text -- this
+      // button is the opt-in path to an AI-simplified rewrite, not
+      // something forced on every paragraph automatically.
+      if (el.type === "header" || el.type === "body") {
+        const simplifyBtn = document.createElement("button");
+        simplifyBtn.type = "button";
+        simplifyBtn.className = "simplify-btn";
+        simplifyBtn.textContent = "Simplify this";
+        simplifyBtn.addEventListener("click", () => simplifyElement(el.text, div, simplifyBtn));
+        div.appendChild(simplifyBtn);
+      }
+
       resultsEl.appendChild(div);
     });
   });
@@ -108,6 +120,64 @@ function playSequence(index) {
   audio.onended = () => playSequence(index + 1);
   audio.onerror = () => playSequence(index + 1);
   audio.play();
+}
+
+// --- Simplify: on-demand plain-language rewrite of a single paragraph ---
+// Opt-in, per-paragraph -- verbatim narration above is still the default.
+
+async function simplifyElement(originalText, containerDiv, button) {
+  if (!currentDocId) return;
+
+  button.disabled = true;
+  button.textContent = "Simplifying...";
+
+  try {
+    const formData = new FormData();
+    formData.append("text", originalText);
+
+    const response = await fetch(`/api/v1/document/${currentDocId}/simplify`, {
+      method: "POST",
+      body: formData,
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data?.detail?.error || "Could not simplify this text");
+    }
+
+    const existing = containerDiv.querySelector(".simplified-result");
+    if (existing) existing.remove();
+
+    const result = document.createElement("div");
+    result.className = "simplified-result";
+
+    const label = document.createElement("p");
+    label.innerHTML = data.was_simplified
+      ? "<strong>Simplified:</strong>"
+      : "<em>Could not simplify -- showing original text.</em>";
+    result.appendChild(label);
+
+    const simplifiedText = document.createElement("p");
+    simplifiedText.textContent = data.simplified;
+    result.appendChild(simplifiedText);
+
+    if (data.audio_url) {
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.autoplay = true;
+      audio.src = data.audio_url;
+      result.appendChild(audio);
+    }
+
+    containerDiv.appendChild(result);
+  } catch (err) {
+    const errorMsg = document.createElement("p");
+    errorMsg.textContent = `Error: ${err.message}`;
+    containerDiv.appendChild(errorMsg);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Simplify this";
+  }
 }
 
 // --- Q&A: ask a question about the processed document, by voice or by typing ---

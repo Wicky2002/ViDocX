@@ -123,6 +123,25 @@ def generate_answer(question: str, retrieved_text: str) -> str:
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
 
 
+def simplify(text: str) -> str:
+    """
+    Rewrites `text` in plainer language for the on-demand "Simplify"
+    action (requested explicitly per-paragraph, not applied
+    automatically -- see engine.py's simplify_text()). Raises on any
+    failure -- callers must catch and fall back to the original text.
+    """
+    _ensure_loaded()
+    prompt = (
+        f"Rewrite the following passage in simpler, plainer language for a student. "
+        f"Keep the same meaning and keep any names, numbers, or key facts unchanged. "
+        f"Keep it to at most three short sentences. "
+        f"Passage: {text[:600]}"
+    )
+    inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=400)
+    outputs = _model.generate(**inputs, max_new_tokens=100)
+    return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
+
+
 def is_abstention(text: str) -> bool:
     """True if the model followed the NOT_FOUND instruction (in any casing/spacing it might mangle)."""
     normalized = re.sub(r"[^a-z]", "", text.lower())

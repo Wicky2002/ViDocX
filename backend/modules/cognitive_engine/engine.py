@@ -145,3 +145,47 @@ class CognitiveEngine:
             return None
 
         return candidate
+
+    def simplify_text(self, text: str, doc_language: str = "en") -> str:
+        """
+        On-demand plain-language rewrite of a paragraph, requested
+        explicitly by the user via the UI's "Simplify" action -- NOT
+        applied automatically to every paragraph. Verbatim narration
+        stays the default reading experience (accurate, zero hallucination
+        risk -- critical when exact wording matters), per this project's
+        own "User Autonomy: avoid paternalism, user control over
+        verbosity" principle. This exists so the app offers something
+        beyond a screen reader's raw text-to-speech when the user
+        actually asks for it.
+
+        Always attempts the local model regardless of USE_LLM_TIER (like
+        answer_from_full_document) -- without it, "Simplify" would be a
+        no-op. Falls back to the ORIGINAL text unchanged if the model is
+        unavailable or its output fails validation/grounding -- there is
+        no Tier 1 deterministic simplification of arbitrary prose, so
+        "give back what was asked, unmodified" is the safe floor here.
+        """
+        if doc_language != "en" or not text.strip():
+            return text  # flan-t5-small has no meaningful Sinhala capability
+
+        try:
+            from . import local_llm
+        except Exception as e:
+            logger.warning(f"Simplification unavailable: {e}")
+            return text
+
+        try:
+            candidate = local_llm.simplify(text)
+        except Exception as e:
+            logger.warning(f"Simplification generation failed: {e}")
+            return text
+
+        if not local_llm.is_valid_answer(candidate):
+            logger.info("Simplified text failed validation, returning original.")
+            return text
+
+        if not local_llm.is_grounded(candidate, text, min_overlap_words=2):
+            logger.info("Simplified text failed grounding check (looks fabricated), returning original.")
+            return text
+
+        return candidate

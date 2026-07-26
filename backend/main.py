@@ -409,3 +409,45 @@ async def ask_question(
         "matched_page": matched_page,
         "audio_url": audio_url,
     }
+
+
+@app.post("/api/v1/document/{doc_id}/simplify")
+async def simplify_paragraph(doc_id: str, text: str = Form(None)):
+    """
+    On-demand plain-language rewrite of a single paragraph, requested
+    explicitly by the user -- verbatim narration during /process stays
+    the default reading experience; this exists so the app offers more
+    than a screen reader's raw text-to-speech when the user actually asks
+    for it. See engine.py's simplify_text() for the safety rationale.
+    """
+    if not document_store.is_registered(doc_id):
+        raise HTTPException(
+            status_code=404,
+            detail={"error": f"Unknown doc_id '{doc_id}'. Process the document via /api/v1/document/process first."},
+        )
+    if not text or not text.strip():
+        raise HTTPException(status_code=400, detail={"error": "Provide the 'text' field to simplify."})
+
+    doc_language = document_store.get_document_language(doc_id)
+    simplified_text = cognitive_engine.simplify_text(text, doc_language=doc_language)
+
+    element_id = f"{doc_id}_simplify_{uuid.uuid4().hex[:8]}"
+    audio_url = None
+    try:
+        audio_path = audio_engine.render_element(
+            text=simplified_text,
+            bbox=[500, 500, 500, 500],
+            element_id=element_id,
+            lang=doc_language,
+        )
+        audio_url = f"/audio/{Path(audio_path).name}"
+    except Exception as audio_error:
+        logger.error(f"Failed to generate simplified-text audio: {audio_error}")
+
+    return {
+        "doc_id": doc_id,
+        "original": text,
+        "simplified": simplified_text,
+        "was_simplified": simplified_text != text,
+        "audio_url": audio_url,
+    }
