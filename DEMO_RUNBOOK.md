@@ -36,9 +36,13 @@ Do these in order. Don't skip ahead.
   Press Enter.
 - Then type:
   ```
+  export USE_LLM_TIER=true
   ./venv/Scripts/python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
   ```
-  Press Enter.
+  Press Enter after each line. **`USE_LLM_TIER=true` is not optional for this demo** — without
+  it, Tier 2 never runs, so body paragraphs narrate as plain verbatim text instead of the
+  gist-by-default "semantic retina" behavior. The pipeline still works either way (that's the
+  point of the fallback), but the panel won't see the actual gist feature without this set.
 - Text will scroll for a bit. Wait until you see a line that says `Uvicorn running on http://127.0.0.1:8000`.
 - **Do not close this terminal or press Ctrl+C.** Leave it running for the entire demo. Closing it stops the server.
 
@@ -86,6 +90,17 @@ python -m venv venv
 ```
 and create the Neo4j container fresh (see step 2b below) instead of starting an existing one.
 
+**Tesseract OCR + language data** (needed for the scanned-page OCR fallback; not gitignored
+because it's a large third-party binary, not project code):
+```bash
+winget install --id UB-Mannheim.TesseractOCR
+mkdir backend/data/tessdata
+cp "C:/Program Files/Tesseract-OCR/tessdata/eng.traineddata" backend/data/tessdata/
+cp "C:/Program Files/Tesseract-OCR/tessdata/osd.traineddata" backend/data/tessdata/
+curl -sL -o backend/data/tessdata/sin.traineddata "https://github.com/tesseract-ocr/tessdata/raw/main/sin.traineddata"
+```
+Everything else (ordinary digital PDFs, no scanned pages) works fine without this.
+
 ---
 
 ## 2. Every-time startup sequence
@@ -122,8 +137,14 @@ Look for a line ending in `Started.` — that means it's ready to accept connect
 ### 2c. Start the backend server
 ```bash
 cd backend
+export USE_LLM_TIER=true
 ./venv/Scripts/python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
+**`USE_LLM_TIER=true` is required to see the gist-by-default narration and semantic retina
+behavior** — without it, Tier 2 never runs and paragraphs narrate verbatim instead. Check the
+startup log for `Cognitive Engine initialized (Tier 1 + Tier 2 (validated, auto-fallback))`
+(not `Tier 1 only`) to confirm it's actually on.
+
 Leave this running in its own terminal window — it's your live server for the whole demo.
 
 Wait for it to print `Uvicorn running on http://127.0.0.1:8000`, then verify in a **second**
@@ -174,6 +195,26 @@ right after a figure/table description cites a concept, to show the panel *where
 came from.
 
 ---
+
+## 3b. Ready-made demo PDFs
+
+Two realistic demo documents live in `backend/data/demo_pdfs/` (built via
+`backend/scripts/build_demo_pdfs.py` — re-run that script if you want to regenerate them):
+
+- **`english_academic_demo.pdf`** — a pure-English academic paper (skin lesion classification)
+  with multiple headers, related/continuation body paragraphs, a ruled table, and a generated
+  accuracy chart figure. Good default for the main walkthrough.
+- **`sinhala_mixed_demo.pdf`** — English title/abstract followed by Sinhala section headers and
+  body text, plus an English/numeric results table — the realistic Sri Lankan academic pattern.
+  Use this to show `document_language: "si"` and Sinhala narration.
+  **Caveat**: the Sinhala sentences are AI-drafted with moderate confidence — have a native
+  speaker glance at them before the actual review if you can.
+
+Scanned/image-only PDFs (no selectable text layer) are now handled too — OCR (English +
+Sinhala) automatically kicks in when a page has no text layer. Requires Tesseract OCR
+installed (`winget install UB-Mannheim.TesseractOCR` if setting up on a new machine); this
+project bundles its own English+Sinhala language data in `backend/data/tessdata/` so no admin
+rights are needed beyond installing the Tesseract binary itself.
 
 ## 4. Seeding the graph before the demo (recommended, not required)
 

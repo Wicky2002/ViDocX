@@ -185,10 +185,20 @@ def is_grounded(answer: str, source_text: str, min_overlap_words: int = 1) -> bo
     found evaluating the fine-tuned Tier 2 checkpoint (see module
     docstring): good format compliance doesn't guarantee factual
     grounding. Not proof of correctness, just a floor against fabrication.
+
+    Whole-word matching against a tokenized source set -- NOT substring
+    containment. A prior version checked `word in source_lower`, which
+    silently passed hallucinated words that happen to be substrings of
+    unrelated source words (e.g. a fabricated "able" counted as grounded
+    because it's a substring of "table"). Caught live: a gist of the
+    caption "Table 1: Training configuration" fabricated an entire
+    sentence about a calculator, which cleared a 2-word overlap threshold
+    on "training" (genuine) + "able" (a substring of "table", not a real
+    match) alone.
     """
     answer_words = {w.strip(".,!?'\"") for w in answer.lower().split()} - _ANSWER_STOPWORDS
-    source_lower = source_text.lower()
-    overlap = sum(1 for w in answer_words if len(w) > 2 and w in source_lower)
+    source_words = {w.strip(".,!?'\"") for w in source_text.lower().split()}
+    overlap = sum(1 for w in answer_words if len(w) > 2 and w in source_words)
     return overlap >= min_overlap_words
 
 

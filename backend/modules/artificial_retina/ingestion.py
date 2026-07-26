@@ -1,5 +1,13 @@
-import fitz  # PyMuPDF
+import io
+import logging
+import shutil
 from pathlib import Path
+
+import fitz  # PyMuPDF
+import pytesseract
+from PIL import Image
+
+logger = logging.getLogger(__name__)
 
 # Set up a temporary directory to store extracted images/files
 TEMP_DIR = Path("data/temp")
@@ -7,6 +15,116 @@ TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
 BOLD_FLAG = 1 << 4  # bit 4 of PyMuPDF span "flags" marks bold
 TABLE_OVERLAP_THRESHOLD = 0.6  # a text/image block is "absorbed" into a table if this much of its area falls inside it
+OCR_MIN_NATIVE_TEXT_CHARS = 20  # a page with less embedded text than this is treated as scanned/image-only
+
+# Local, project-bundled language data (English + Sinhala, matching this
+# project's supported narration languages) -- deliberately NOT relying on
+# the system Tesseract install's own tessdata, which on Windows commonly
+# lives under Program Files and needs admin rights to add languages to.
+# Bundling our own copy keeps OCR fully self-contained and reproducible on
+# a fresh machine (just the Tesseract binary + this repo, no admin step).
+_TESSDATA_DIR = Path(__file__).resolve().parents[2] / "data" / "tessdata"
+
+
+def _configure_tesseract() -> bool:
+    """
+    Best-effort: locate the Tesseract binary via PATH first, falling back
+    to the default Windows install location. Returns False (rather than
+    raising) if it can't be found -- OCR is a fallback for scanned pages,
+    not a hard dependency, and its absence must not break ingestion for
+    ordinary digital PDFs.
+    """
+    cmd = shutil.which("tesseract")
+    if not cmd:
+        windows_default = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+        if windows_default.exists():
+            cmd = str(windows_default)
+    if cmd:
+        pytesseract.pytesseract.tesseract_cmd = cmd
+        return True
+    logger.warning("Tesseract binary not found -- OCR fallback for scanned pages will be unavailable.")
+    return False
+
+
+_TESSERACT_AVAILABLE = _configure_tesseract()
+
+
+def _ocr_page(pix, zoom_x: float, zoom_y: float) -> list:
+    """
+    OCR fallback for a page with no (or negligible) embedded text layer --
+    e.g. a scanned page rasterized straight into the PDF, which would
+    otherwise silently produce zero narratable elements. Runs against the
+    page's own already-rendered pixmap (no re-rendering), in English +
+    Sinhala together (matching every other language-aware part of this
+    pipeline), grouping Tesseract's word-level boxes into paragraph-level
+    blocks via its own block/paragraph numbering.
+
+    Bounding boxes and the font-size proxy below are divided by the same
+    zoom factor the pixmap was rendered at, mapping them back into the
+    PDF-point coordinate space every other bbox in this module uses --
+    without this, OCR'd elements would misalign with the spatial audio
+    panning and bbox-normalization that assume PDF points.
+
+    Best-effort: any failure returns no elements rather than raising --
+    a page that can't be OCR'd should narrate as empty, not crash the
+    rest of ingestion.
+    """
+    if not _TESSERACT_AVAILABLE:
+        return []
+
+    try:
+        img = Image.open(io.BytesIO(pix.tobytes("png")))
+        # No surrounding quotes -- pytesseract invokes the binary directly
+        # (not through a shell), so manually-added quotes would become part
+        # of the literal path argument instead of being stripped.
+        config = f"--tessdata-dir {_TESSDATA_DIR}" if _TESSDATA_DIR.exists() else ""
+        data = pytesseract.image_to_data(
+            img, lang="eng+sin", config=config, output_type=pytesseract.Output.DICT
+        )
+    except Exception as e:
+        logger.warning(f"OCR fallback failed for a scanned page: {e}")
+        return []
+
+    blocks: dict = {}
+    for i in range(len(data["text"])):
+        word = data["text"][i].strip()
+        conf_raw = str(data["conf"][i])
+        conf = int(float(conf_raw)) if conf_raw.lstrip("-").replace(".", "", 1).isdigit() else -1
+        if not word or conf < 0:
+            continue
+        key = (data["block_num"][i], data["par_num"][i])
+        x, y, w, h = data["left"][i], data["top"][i], data["width"][i], data["height"][i]
+        block = blocks.setdefault(
+            key, {"words": [], "word_heights": [], "x0": x, "y0": y, "x1": x + w, "y1": y + h}
+        )
+        block["words"].append(word)
+        block["word_heights"].append(h)
+        block["x0"] = min(block["x0"], x)
+        block["y0"] = min(block["y0"], y)
+        block["x1"] = max(block["x1"], x + w)
+        block["y1"] = max(block["y1"], y + h)
+
+    elements = []
+    for block in blocks.values():
+        text = " ".join(block["words"]).strip()
+        if not text:
+            continue
+        elements.append({
+            "kind": "text",
+            "text": text,
+            "bbox": [
+                block["x0"] / zoom_x, block["y0"] / zoom_y,
+                block["x1"] / zoom_x, block["y1"] / zoom_y,
+            ],
+            # Median individual WORD height, not the block's overall bbox
+            # height -- a multi-line wrapped paragraph's bbox spans every
+            # line it contains, which would make ordinary body text look
+            # like a huge font the more lines it wraps to. Per-word height
+            # stays a stable font-size proxy regardless of paragraph length.
+            "avg_font_size": sorted(block["word_heights"])[len(block["word_heights"]) // 2] / zoom_y,
+            "bold_ratio": 0.0,
+        })
+    return elements
 
 
 def _block_bold_ratio(block: dict) -> float:
@@ -150,9 +268,10 @@ def parse_pdf(file_path: str):
                 })
 
         elements.extend(table_elements)
-        elements.sort(key=lambda el: el["bbox"][1])  # restore top-to-bottom reading order
 
-        # Rasterize the page to an image for the Document AI (LayoutLMv3) pass
+        # Rasterize the page to an image for the Document AI (LayoutLMv3)
+        # pass -- computed here (rather than after the OCR check below) so
+        # the OCR fallback can reuse this same pixmap instead of re-rendering.
         zoom_x = 2.0
         zoom_y = 2.0
         mat = fitz.Matrix(zoom_x, zoom_y)
@@ -160,6 +279,21 @@ def parse_pdf(file_path: str):
 
         image_path = TEMP_DIR / f"page_{page_num}.png"
         pix.save(str(image_path))
+
+        # A scanned/image-only page (no selectable text layer) would
+        # otherwise silently produce zero narratable elements -- PyMuPDF
+        # extracts nothing because there's nothing to extract, not because
+        # the page is blank. OCR only the pages that actually need it;
+        # ordinary digital PDFs never pay this cost.
+        native_text_len = sum(len(el["text"]) for el in elements if el["kind"] == "text")
+        if native_text_len < OCR_MIN_NATIVE_TEXT_CHARS:
+            ocr_elements = _ocr_page(pix, zoom_x, zoom_y)
+            if ocr_elements:
+                logger.info(f"Page {page_num}: no text layer found, OCR recovered {len(ocr_elements)} block(s).")
+                elements = [el for el in elements if el["kind"] != "image"]
+                elements.extend(ocr_elements)
+
+        elements.sort(key=lambda el: el["bbox"][1])  # restore top-to-bottom reading order
 
         extracted_data["pages"].append({
             "page_number": page_num,

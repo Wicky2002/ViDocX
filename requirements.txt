@@ -6,6 +6,7 @@ python-multipart==0.0.9  # Required by FastAPI for handling PDF file uploads
 # --- PDF Ingestion & Vision ---
 PyMuPDF==1.23.26         # For extracting text, images, and bounding boxes
 Pillow==10.2.0           # For image processing
+pytesseract==0.3.13      # OCR fallback for scanned/image-only pages with no text layer (requires the Tesseract binary; see README)
 
 # --- Document AI (The Artificial Retina) ---
 torch==2.2.1             # PyTorch (Core ML framework)

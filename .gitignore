@@ -17,3 +17,9 @@ backend/data/temp/
 # Fine-tuned model checkpoints (300MB+ binary weights -- reproducible via
 # scripts/finetune_local_llm.py + data/finetune_examples.json, not committed)
 backend/models/
+
+# Tesseract OCR language data (~16MB third-party binary files, not authored
+# by this project) -- reproducible on a fresh machine per DEMO_RUNBOOK.md:
+# copy eng/osd.traineddata from the Tesseract install, download
+# sin.traineddata from github.com/tesseract-ocr/tessdata
+backend/data/tessdata/
