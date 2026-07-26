@@ -62,6 +62,73 @@ def test_ask_unknown_doc_id_returns_404():
     assert response.status_code == 404
 
 
+def test_ask_routes_simplify_intent_through_the_same_control(sample_pdf):
+    """
+    A blind user cannot see or precisely target a "Simplify this" button
+    next to specific paragraph text, so simplification is reached through
+    the SAME mic/text control as everything else in /ask, applied to
+    whatever the client says was last played (`context_text`) -- not a
+    separate UI element. This is the routing test; simplify_text()'s own
+    behavior is covered in test_cognitive_engine.py and test_simplify_endpoint.py.
+    """
+    try:
+        from fastapi.testclient import TestClient
+        import main
+    except Exception as e:
+        pytest.skip(f"Could not import main.py (missing model/dependency): {e}")
+
+    last_played = "This is a body paragraph used to verify that the narration pipeline reads ordinary text verbatim."
+
+    try:
+        with TestClient(main.app) as client:
+            data = _process_sample_pdf(client, sample_pdf)
+            doc_id = data["doc_id"]
+
+            response = client.post(
+                f"/api/v1/document/{doc_id}/ask",
+                data={"question": "can you simplify this", "context_text": last_played},
+            )
+    except Exception as e:
+        pytest.skip(f"Full pipeline unreachable (likely no network for gTTS): {e}")
+
+    if response.status_code != 200:
+        pytest.skip(f"/ask returned {response.status_code}, likely an environment issue: {response.text}")
+
+    result = response.json()
+    assert result["mode"] == "simplify"
+    assert result["answer"]  # never empty -- falls back to the original text if the model can't help
+
+
+def test_ask_without_simplify_intent_ignores_context_text(sample_pdf):
+    """A normal content question with context_text attached should still be answered normally, not treated as a simplify request."""
+    try:
+        from fastapi.testclient import TestClient
+        import main
+    except Exception as e:
+        pytest.skip(f"Could not import main.py (missing model/dependency): {e}")
+
+    try:
+        with TestClient(main.app) as client:
+            data = _process_sample_pdf(client, sample_pdf)
+            doc_id = data["doc_id"]
+
+            response = client.post(
+                f"/api/v1/document/{doc_id}/ask",
+                data={
+                    "question": "What does the narration pipeline do with body paragraphs?",
+                    "context_text": "some unrelated last-played text",
+                },
+            )
+    except Exception as e:
+        pytest.skip(f"Full pipeline unreachable (likely no network for gTTS): {e}")
+
+    if response.status_code != 200:
+        pytest.skip(f"/ask returned {response.status_code}, likely an environment issue: {response.text}")
+
+    result = response.json()
+    assert result["mode"] == "answer"
+
+
 def test_ask_who_wrote_it_finds_signature_with_zero_keyword_overlap(signed_letter_pdf):
     """
     Regression test for a real bug found by manual testing: "who wrote

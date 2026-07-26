@@ -10,8 +10,9 @@ const recordBtn = document.getElementById("recordBtn");
 const recordStatus = document.getElementById("recordStatus");
 const answerBox = document.getElementById("answerBox");
 
-let allAudioUrls = [];
+let allElements = []; // [{ text, audioUrl }] in document order -- backs both "Play in Order" and "last played" tracking
 let currentDocId = null;
+let lastPlayedText = ""; // whatever paragraph was most recently heard -- the implicit subject of "simplify this"
 let mediaRecorder = null;
 let recordedChunks = [];
 
@@ -26,7 +27,8 @@ form.addEventListener("submit", async (event) => {
 
   resultsEl.innerHTML = "";
   playAllBtn.disabled = true;
-  allAudioUrls = [];
+  allElements = [];
+  lastPlayedText = "";
   statusEl.setAttribute("aria-busy", "true");
   statusEl.textContent = "Processing document";
 
@@ -58,7 +60,7 @@ form.addEventListener("submit", async (event) => {
 
 function renderResults(data) {
   resultsEl.innerHTML = "";
-  allAudioUrls = [];
+  allElements = [];
 
   data.pages.forEach((page) => {
     const pageHeading = document.createElement("h2");
@@ -82,108 +84,49 @@ function renderResults(data) {
         const audio = document.createElement("audio");
         audio.controls = true;
         audio.src = el.audio_url;
+        // Tracks "what was just heard" automatically as narration plays --
+        // no button to find or click. This is what makes "simplify this"
+        // (spoken through the same mic control used for questions) work
+        // without any visual, per-paragraph affordance a blind user would
+        // have no way to locate on screen.
+        audio.addEventListener("play", () => { lastPlayedText = el.text; });
         div.appendChild(audio);
-        allAudioUrls.push(el.audio_url);
-      }
-
-      // Verbatim reading stays the default for headers/body text -- this
-      // button is the opt-in path to an AI-simplified rewrite, not
-      // something forced on every paragraph automatically.
-      if (el.type === "header" || el.type === "body") {
-        const simplifyBtn = document.createElement("button");
-        simplifyBtn.type = "button";
-        simplifyBtn.className = "simplify-btn";
-        simplifyBtn.textContent = "Simplify this";
-        simplifyBtn.addEventListener("click", () => simplifyElement(el.text, div, simplifyBtn));
-        div.appendChild(simplifyBtn);
+        allElements.push({ text: el.text, audioUrl: el.audio_url });
       }
 
       resultsEl.appendChild(div);
     });
   });
 
-  playAllBtn.disabled = allAudioUrls.length === 0;
+  playAllBtn.disabled = allElements.length === 0;
 }
 
 playAllBtn.addEventListener("click", () => {
-  if (!allAudioUrls.length) return;
+  if (!allElements.length) return;
   playSequence(0);
 });
 
 function playSequence(index) {
-  if (index >= allAudioUrls.length) {
+  if (index >= allElements.length) {
     statusEl.textContent = "Finished playing document.";
     return;
   }
-  statusEl.textContent = `Playing element ${index + 1} of ${allAudioUrls.length}`;
-  const audio = new Audio(allAudioUrls[index]);
+  statusEl.textContent = `Playing element ${index + 1} of ${allElements.length}`;
+  lastPlayedText = allElements[index].text;
+  const audio = new Audio(allElements[index].audioUrl);
   audio.onended = () => playSequence(index + 1);
   audio.onerror = () => playSequence(index + 1);
   audio.play();
 }
 
-// --- Simplify: on-demand plain-language rewrite of a single paragraph ---
-// Opt-in, per-paragraph -- verbatim narration above is still the default.
-
-async function simplifyElement(originalText, containerDiv, button) {
-  if (!currentDocId) return;
-
-  button.disabled = true;
-  button.textContent = "Simplifying...";
-
-  try {
-    const formData = new FormData();
-    formData.append("text", originalText);
-
-    const response = await fetch(`/api/v1/document/${currentDocId}/simplify`, {
-      method: "POST",
-      body: formData,
-    });
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data?.detail?.error || "Could not simplify this text");
-    }
-
-    const existing = containerDiv.querySelector(".simplified-result");
-    if (existing) existing.remove();
-
-    const result = document.createElement("div");
-    result.className = "simplified-result";
-
-    const label = document.createElement("p");
-    label.innerHTML = data.was_simplified
-      ? "<strong>Simplified:</strong>"
-      : "<em>Could not simplify -- showing original text.</em>";
-    result.appendChild(label);
-
-    const simplifiedText = document.createElement("p");
-    simplifiedText.textContent = data.simplified;
-    result.appendChild(simplifiedText);
-
-    if (data.audio_url) {
-      const audio = document.createElement("audio");
-      audio.controls = true;
-      audio.autoplay = true;
-      audio.src = data.audio_url;
-      result.appendChild(audio);
-    }
-
-    containerDiv.appendChild(result);
-  } catch (err) {
-    const errorMsg = document.createElement("p");
-    errorMsg.textContent = `Error: ${err.message}`;
-    containerDiv.appendChild(errorMsg);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Simplify this";
-  }
-}
-
-// --- Q&A: ask a question about the processed document, by voice or by typing ---
+// --- Ask a question, or say "simplify this"/"explain that" about
+// whatever was last played -- ONE control does both, since a blind user
+// can't see or precisely target a separate button next to specific text.
 
 async function askQuestion(formData) {
   if (!currentDocId) return;
+
+  formData.append("context_text", lastPlayedText);
 
   answerBox.textContent = "";
   answerBox.setAttribute("aria-busy", "true");
@@ -203,11 +146,11 @@ async function askQuestion(formData) {
     answerBox.innerHTML = "";
 
     const questionLine = document.createElement("p");
-    questionLine.innerHTML = `<strong>Q:</strong> ${data.question}`;
+    questionLine.innerHTML = `<strong>${data.mode === "simplify" ? "Simplify" : "Q"}:</strong> ${data.question}`;
     answerBox.appendChild(questionLine);
 
     const answerLine = document.createElement("p");
-    answerLine.innerHTML = `<strong>A:</strong> ${data.answer}`;
+    answerLine.innerHTML = `<strong>${data.mode === "simplify" ? "Simplified" : "A"}:</strong> ${data.answer}`;
     answerBox.appendChild(answerLine);
 
     if (data.audio_url) {
@@ -215,6 +158,7 @@ async function askQuestion(formData) {
       audio.controls = true;
       audio.autoplay = true;
       audio.src = data.audio_url;
+      audio.addEventListener("play", () => { lastPlayedText = data.answer; });
       answerBox.appendChild(audio);
     }
   } catch (err) {
@@ -256,7 +200,7 @@ recordBtn.addEventListener("click", async () => {
     mediaRecorder.onstop = () => {
       recordBtn.classList.remove("recording");
       recordBtn.textContent = "🎤 Record question";
-      recordStatus.textContent = "Processing your question...";
+      recordStatus.textContent = "Processing...";
       stream.getTracks().forEach((track) => track.stop());
 
       const blob = new Blob(recordedChunks, { type: "audio/webm" });

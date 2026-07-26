@@ -22,8 +22,6 @@
   #recordBtn.recording { background: #c53030; color: white; }
   #askForm input[type="text"] { width: 60%; font-size: 1rem; padding: 0.4rem; }
   #answerBox { margin-top: 0.75rem; }
-  .simplify-btn { font-size: 0.85rem; padding: 0.3rem 0.6rem; margin-top: 0.5rem; }
-  .simplified-result { margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: #f0fff4; border-left: 4px solid #2f855a; border-radius: 4px; }
 </style>
 </head>
 <body>
@@ -41,15 +39,18 @@
 <div id="results"></div>
 
 <section id="askSection" class="hidden" aria-labelledby="askHeading">
-  <h2 id="askHeading">Ask a question about this document</h2>
-  <p>Didn't understand a part? Ask about it by voice or by typing.</p>
+  <h2 id="askHeading">Ask, or say "simplify this"</h2>
+  <p>Didn't understand a part? Ask about it by voice or by typing -- or say
+  "simplify this" / "explain that" to get a plain-language rewrite of
+  whatever was most recently read aloud. Same control for both; there's
+  nothing else to find or click.</p>
   <form id="askForm">
-    <button type="button" id="recordBtn">🎤 Record question</button>
+    <button type="button" id="recordBtn">🎤 Record</button>
     <span id="recordStatus" role="status" aria-live="polite"></span>
     <br><br>
-    <label for="questionText">Or type your question</label><br>
-    <input type="text" id="questionText" name="question" placeholder="e.g. What does the table show?">
-    <button type="submit">Ask</button>
+    <label for="questionText">Or type here</label><br>
+    <input type="text" id="questionText" name="question" placeholder="e.g. What does the table show? / Simplify this">
+    <button type="submit">Send</button>
   </form>
   <div id="answerBox" role="status" aria-live="polite"></div>
 </section>

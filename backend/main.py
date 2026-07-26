@@ -302,15 +302,32 @@ async def process_document(file: UploadFile = File(...)):
         )
 
 
+# Recognizes a request to simplify/explain rather than a content question.
+# Routed through the SAME mic/text control as everything else in /ask --
+# a blind user cannot see or precisely target a "Simplify this" button
+# next to a specific paragraph, so simplification has to be reachable
+# through the one control that's already accessible regardless of
+# document length, not through a new per-paragraph visual affordance.
+SIMPLIFY_INTENT_PATTERN = re.compile(
+    r"\b(simplify|paraphrase|simpler)\b|\bexplain\s+(this|that|it)\b|what does (this|that|it) mean",
+    re.IGNORECASE,
+)
+
+
 @app.post("/api/v1/document/{doc_id}/ask")
 async def ask_question(
     doc_id: str,
     question: str = Form(None),
     audio: UploadFile = File(None),
+    context_text: str = Form(None),
 ):
     """
     Answer a question about a previously processed document -- "stop
-    anywhere and ask a question about a part you didn't understand".
+    anywhere and ask a question about a part you didn't understand" --
+    OR, if the utterance sounds like "simplify this"/"explain that"/"what
+    does this mean", simplify `context_text` instead (the client sends
+    whichever paragraph was last played; see simplify_element in app.js).
+    One control, two things it can do -- not two separate UI elements.
 
     Accepts EITHER a typed `question` form field OR a recorded `audio`
     clip (transcribed locally via faster-whisper, no external API). Audio
@@ -357,6 +374,27 @@ async def ask_question(
             status_code=400,
             detail={"error": "Provide either a 'question' text field or an 'audio' clip."},
         )
+
+    if context_text and context_text.strip() and SIMPLIFY_INTENT_PATTERN.search(question_text):
+        simplified_text = cognitive_engine.simplify_text(context_text, doc_language=doc_language)
+        answer_id = f"{doc_id}_simplify_{uuid.uuid4().hex[:8]}"
+        audio_url = None
+        try:
+            audio_path = audio_engine.render_element(
+                text=simplified_text, bbox=[500, 500, 500, 500], element_id=answer_id, lang=doc_language,
+            )
+            audio_url = f"/audio/{Path(audio_path).name}"
+        except Exception as audio_error:
+            logger.error(f"Failed to generate simplified-text audio: {audio_error}")
+
+        return {
+            "doc_id": doc_id,
+            "question": question_text,
+            "answer": simplified_text,
+            "mode": "simplify",
+            "matched_page": None,
+            "audio_url": audio_url,
+        }
 
     block = document_store.find_relevant_block(doc_id, question_text)
 
@@ -406,6 +444,7 @@ async def ask_question(
         "doc_id": doc_id,
         "question": question_text,
         "answer": answer_text,
+        "mode": "answer",
         "matched_page": matched_page,
         "audio_url": audio_url,
     }
@@ -414,11 +453,15 @@ async def ask_question(
 @app.post("/api/v1/document/{doc_id}/simplify")
 async def simplify_paragraph(doc_id: str, text: str = Form(None)):
     """
-    On-demand plain-language rewrite of a single paragraph, requested
-    explicitly by the user -- verbatim narration during /process stays
-    the default reading experience; this exists so the app offers more
-    than a screen reader's raw text-to-speech when the user actually asks
-    for it. See engine.py's simplify_text() for the safety rationale.
+    On-demand plain-language rewrite of a single paragraph. Kept as a
+    standalone endpoint for direct API use/testing, but the demo UI does
+    NOT call this directly -- a button next to specific paragraph text is
+    something a blind user has no way to see or precisely target. The UI
+    instead routes "simplify this"/"explain that" through /ask's mic/text
+    control against whatever was last played (see SIMPLIFY_INTENT_PATTERN
+    above), which calls the same underlying cognitive_engine.simplify_text()
+    this endpoint does. See that function's docstring for the safety
+    rationale (opt-in, falls back to the original text unchanged).
     """
     if not document_store.is_registered(doc_id):
         raise HTTPException(
