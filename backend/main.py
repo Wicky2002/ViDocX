@@ -9,6 +9,7 @@ import uuid
 import logging
 import traceback
 from pathlib import Path
+from pydub import AudioSegment
 
 # Load backend/.env BEFORE any module reads os.getenv() at import time --
 # graph_db.py's Neo4jClient.__init__ reads NEO4J_* immediately on import
@@ -29,11 +30,12 @@ from modules.artificial_retina.semantic_classifier import DocumentSemanticClassi
 from modules.artificial_retina.layout_heuristics import classify_elements, compute_baseline_font_size
 from modules.artificial_retina.bbox_utils import normalize_bbox
 from modules.artificial_retina.language_detection import detect_document_language
+from modules.artificial_retina.semantic_framing import classify_frame
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules.cognitive_engine.engine import CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
 from modules.cognitive_engine import document_store, speech_to_text
-from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER
+from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, generate_frame_cue
 
 # How many narrated elements (headers/body blocks/figures) to render audio
 # for, per document, in one request -- bounds live-demo runtime on long PDFs
@@ -184,8 +186,11 @@ async def process_document(file: UploadFile = File(...)):
                 block_type = el["block_type"]
                 bbox_norm = normalize_bbox(el["bbox"], page["page_width"], page["page_height"])
 
+                frame = None  # "semantic retina" structural frame -- only computed for body text, see below
+
                 if block_type in ("header", "body"):
-                    narration_text = el["text"]
+                    original_text = el["text"]
+
                     if block_type == "body":
                         # Q&A retrieval indexes body text only, not headers.
                         # TF-IDF's length normalization gives short blocks
@@ -197,25 +202,49 @@ async def process_document(file: UploadFile = File(...)):
                         # body paragraph's 0.20. Headers are topic labels,
                         # not content answers, for this feature's purpose.
                         retrievable_blocks.append({
-                            "text": el["text"],
+                            "text": original_text,
                             "bbox": bbox_norm,
                             "page": page_idx,
                             "type": block_type,
                         })
-                        running_context = el["text"]
-                    elif block_type == "header":
+
+                        if over_narration_cap:
+                            # Won't be narrated -- skip the LLM-backed gist
+                            # and the frame classification, same reasoning
+                            # as the figure/table skip below.
+                            narration_text = original_text
+                        else:
+                            concepts_for_frame = graph_db.get_document_concepts(doc_id)
+                            frame = classify_frame(
+                                original_text, running_context, concepts_for_frame, doc_language=document_language,
+                            )
+                            # "Semantic retina": narrate a gist by default,
+                            # not verbatim text -- a deliberate, informed
+                            # choice (see engine.simplify_text's docstring
+                            # for the validation/grounding/fallback safety
+                            # net this reuses). Say "read that exactly" to
+                            # get `original_text` instead (VERBATIM_INTENT
+                            # in /ask).
+                            narration_text = cognitive_engine.simplify_text(original_text, doc_language=document_language)
+
+                        running_context = original_text
+                    else:  # header
                         # Headers are the document's own topic markers -- register
-                        # them as graph concepts so later figures/tables can be
-                        # described as "related to X, introduced earlier". Figures
-                        # and tables themselves are NOT written back as concepts
-                        # (a bug fixed this session): their generated description
-                        # is about the figure, not a concept the document
-                        # introduces, and doing so caused a figure to match
-                        # against its own earlier generic description instead of
-                        # real content on repeated runs.
+                        # them as graph concepts so later figures/tables (and body
+                        # paragraphs' related_concept frames) can be described as
+                        # "related to X, introduced earlier". Figures and tables
+                        # themselves are NOT written back as concepts (a bug fixed
+                        # this session): their generated description is about the
+                        # figure, not a concept the document introduces, and doing
+                        # so caused a figure to match against its own earlier
+                        # generic description instead of real content on repeated
+                        # runs. Headers stay pure verbatim -- they're already a
+                        # structurally distinct, short marker; simplifying or
+                        # framing "Introduction" would be noise, not signal.
+                        narration_text = original_text
                         graph_db.create_concept_relationship(
                             doc_id=doc_id,
-                            concept_name=el["text"],
+                            concept_name=original_text,
                             definition="",
                         )
                 else:  # figure or table
@@ -230,6 +259,7 @@ async def process_document(file: UploadFile = File(...)):
                         table_shape=table_shape,
                         doc_language=document_language,
                     )
+                    original_text = narration_text  # no separate "verbatim" concept for a generated description
 
                 if not narration_text.strip():
                     continue
@@ -240,19 +270,32 @@ async def process_document(file: UploadFile = File(...)):
                 element_id = f"{doc_id}_p{page_idx}_{el_idx}"
                 audio_url = None
                 try:
-                    audio_path = audio_engine.render_element(
-                        text=narration_text,
-                        bbox=bbox_norm,
-                        element_id=element_id,
-                        lang=document_language,
-                    )
-                    audio_url = f"/audio/{Path(audio_path).name}"
+                    if frame is not None:
+                        cue_text = generate_frame_cue(frame["frame_type"], frame["concept_name"], doc_language=document_language)
+                        intro_path = audio_engine.render_frame_intro(frame["frame_type"], cue_text, element_id, lang=document_language)
+                        content_path = audio_engine.render_element(
+                            text=narration_text, bbox=bbox_norm, element_id=element_id, lang=document_language,
+                        )
+                        combined = AudioSegment.from_wav(intro_path) + AudioSegment.from_wav(content_path)
+                        combined.export(content_path, format="wav")
+                        os.remove(intro_path)
+                        audio_url = f"/audio/{Path(content_path).name}"
+                    else:
+                        audio_path = audio_engine.render_element(
+                            text=narration_text,
+                            bbox=bbox_norm,
+                            element_id=element_id,
+                            lang=document_language,
+                        )
+                        audio_url = f"/audio/{Path(audio_path).name}"
                 except Exception as audio_error:
                     logger.error(f"Failed to generate audio for element '{element_id}': {audio_error}")
 
                 page_elements_out.append({
                     "type": block_type,
                     "text": narration_text,
+                    "original_text": original_text,
+                    "frame_type": frame["frame_type"] if frame else None,
                     "bbox": bbox_norm,
                     "audio_url": audio_url,
                 })
@@ -312,6 +355,58 @@ SIMPLIFY_INTENT_PATTERN = re.compile(
     r"\b(simplify|paraphrase|simpler)\b|\bexplain\s+(this|that|it)\b|what does (this|that|it) mean",
     re.IGNORECASE,
 )
+
+# Escape hatch back to the exact original wording -- narration defaults to
+# a gist (see main pipeline below), so this is what preserves the
+# proposal's own "user autonomy, avoid paternalism" principle even with
+# gist-by-default: the user is never more than one phrase away from the
+# faithful, unmodified text.
+VERBATIM_INTENT_PATTERN = re.compile(
+    r"\b(verbatim|exact|exactly)\b|word for word",
+    re.IGNORECASE,
+)
+
+# Playback is entirely local media control (pause/resume/skip a client-side
+# <audio> element) -- these intents need no document lookup at all, they
+# just tell the frontend which local action to take. Checked first, ahead
+# of every other intent: a blind user's whole interaction model depends on
+# these being instantly and reliably recognized, since there's no visual
+# play/pause/next button to fall back on if voice misfires.
+#
+# Anchored to SHORT utterances (see _is_playback_command) as well as
+# keyword match, so a genuine content question that happens to contain a
+# command word in passing -- "what is the next step in the process" -- is
+# not misread as a bare "next" command.
+PLAYBACK_START_PATTERN = re.compile(r"\b(start|begin|play|continue|resume)\b", re.IGNORECASE)
+PLAYBACK_PAUSE_PATTERN = re.compile(r"\b(stop|pause|wait|hold on)\b", re.IGNORECASE)
+PLAYBACK_NEXT_PATTERN = re.compile(r"\b(next|skip)\b", re.IGNORECASE)
+PLAYBACK_PREVIOUS_PATTERN = re.compile(r"\b(previous|go back|repeat|again)\b", re.IGNORECASE)
+
+PLAYBACK_COMMANDS = [
+    ("start", PLAYBACK_START_PATTERN),
+    ("pause", PLAYBACK_PAUSE_PATTERN),
+    ("next", PLAYBACK_NEXT_PATTERN),
+    ("previous", PLAYBACK_PREVIOUS_PATTERN),
+]
+
+PLAYBACK_CONFIRMATIONS = {
+    "start": "Starting.",
+    "pause": "Paused.",
+    "next": "Next.",
+    "previous": "Going back.",
+}
+
+
+def _is_playback_command(text: str, pattern: "re.Pattern", max_words: int = 4) -> bool:
+    words = text.strip().split()
+    return 0 < len(words) <= max_words and bool(pattern.search(text))
+
+
+def _detect_playback_command(text: str):
+    for command, pattern in PLAYBACK_COMMANDS:
+        if _is_playback_command(text, pattern):
+            return command
+    return None
 
 
 @app.post("/api/v1/document/{doc_id}/ask")
@@ -374,6 +469,38 @@ async def ask_question(
             status_code=400,
             detail={"error": "Provide either a 'question' text field or an 'audio' clip."},
         )
+
+    playback_command = _detect_playback_command(question_text)
+    if playback_command:
+        return {
+            "doc_id": doc_id,
+            "question": question_text,
+            "answer": PLAYBACK_CONFIRMATIONS[playback_command],
+            "mode": "playback_control",
+            "command": playback_command,
+            "matched_page": None,
+            "audio_url": None,
+        }
+
+    if context_text and context_text.strip() and VERBATIM_INTENT_PATTERN.search(question_text):
+        answer_id = f"{doc_id}_verbatim_{uuid.uuid4().hex[:8]}"
+        audio_url = None
+        try:
+            audio_path = audio_engine.render_element(
+                text=context_text, bbox=[500, 500, 500, 500], element_id=answer_id, lang=doc_language,
+            )
+            audio_url = f"/audio/{Path(audio_path).name}"
+        except Exception as audio_error:
+            logger.error(f"Failed to generate verbatim audio: {audio_error}")
+
+        return {
+            "doc_id": doc_id,
+            "question": question_text,
+            "answer": context_text,
+            "mode": "verbatim",
+            "matched_page": None,
+            "audio_url": audio_url,
+        }
 
     if context_text and context_text.strip() and SIMPLIFY_INTENT_PATTERN.search(question_text):
         simplified_text = cognitive_engine.simplify_text(context_text, doc_language=doc_language)

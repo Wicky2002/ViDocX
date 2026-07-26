@@ -43,11 +43,41 @@ NO_MATCH_ANSWER = {
     "si": "එම ප්‍රශ්නයට අදාළ කිසිවක් ලේඛනයේ සොයාගත නොහැකි විය.",
 }
 
+# "Semantic retina" structural framing cues (see artificial_retina/
+# semantic_framing.py) -- spoken immediately before a paragraph's own
+# content, at a fixed spatial position, alongside a distinct earcon tone
+# (spatial_audio.py's generate_earcon). Deterministic, fixed set -- cannot
+# hallucinate, same pattern as FIGURE_TEMPLATES/TABLE_TEMPLATES above.
+FRAME_TEMPLATES = {
+    "new_topic": "New topic.",
+    "continuation": "Continuing.",
+    "related_concept": "Related to {concept}.",
+}
 
-def _best_matching_concept(context_text: str, concepts: list, doc_language: str = "en"):
+# Hand-translated -- not native-speaker-reviewed, same caveat as the
+# figure/table Sinhala templates above.
+FRAME_TEMPLATES_SI = {
+    "new_topic": "අලුත් මාතෘකාවක්.",
+    "continuation": "දිගටම.",
+    "related_concept": "{concept} ට සම්බන්ධයි.",
+}
+
+
+def generate_frame_cue(frame_type: str, concept_name: str | None, doc_language: str = "en") -> str:
+    """Renders a structural framing cue for the given frame classification (see semantic_framing.classify_frame)."""
+    templates = FRAME_TEMPLATES_SI if doc_language == "si" else FRAME_TEMPLATES
+    template = templates.get(frame_type, templates["new_topic"])
+    if frame_type == "related_concept" and concept_name:
+        return template.format(concept=concept_name)
+    return template
+
+
+def best_matching_concept(context_text: str, concepts: list, doc_language: str = "en"):
     """
     Find the most relevant previously-seen concept for this element's
-    surrounding text.
+    surrounding text. Public (no leading underscore) because
+    semantic_framing.py's classify_frame() also reuses this exact logic
+    for the "semantic retina" framing layer -- don't reimplement it there.
 
     Primary signal: does the concept's own name appear, verbatim and
     case-insensitive, in the surrounding text? This is checked first and
@@ -101,7 +131,7 @@ def generate_description(element_type: str, context_text: str, concepts: list, d
     else:
         templates = TABLE_TEMPLATES if element_type == "table" else FIGURE_TEMPLATES
 
-    concept_name = _best_matching_concept(context_text, concepts, doc_language=doc_language)
+    concept_name = best_matching_concept(context_text, concepts, doc_language=doc_language)
 
     if concept_name:
         return templates["with_concept"].format(concept=concept_name)

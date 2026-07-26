@@ -10,11 +10,25 @@ const recordBtn = document.getElementById("recordBtn");
 const recordStatus = document.getElementById("recordStatus");
 const answerBox = document.getElementById("answerBox");
 
-let allElements = []; // [{ text, audioUrl }] in document order -- backs both "Play in Order" and "last played" tracking
+let allElements = []; // [{ text, audioUrl }] in document order
 let currentDocId = null;
 let lastPlayedText = ""; // whatever paragraph was most recently heard -- the implicit subject of "simplify this"
+let currentAudio = null; // the Audio object currently playing, if any -- lets voice commands act on "whatever is playing"
+let currentPlaybackIndex = -1;
 let mediaRecorder = null;
 let recordedChunks = [];
+let spaceHeld = false;
+
+function speak(text) {
+  // Browser-native speech synthesis for instant system feedback (readiness,
+  // playback confirmations) -- deliberately NOT routed through the
+  // gTTS/spatial-audio pipeline: these are UI status messages, not document
+  // content, and shouldn't cost a network round-trip or depend on internet
+  // at exactly the moment we're telling the user the system is ready.
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -29,6 +43,8 @@ form.addEventListener("submit", async (event) => {
   playAllBtn.disabled = true;
   allElements = [];
   lastPlayedText = "";
+  currentPlaybackIndex = -1;
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
   statusEl.setAttribute("aria-busy", "true");
   statusEl.textContent = "Processing document";
 
@@ -52,6 +68,7 @@ form.addEventListener("submit", async (event) => {
     answerBox.textContent = "";
 
     renderResults(data);
+    speak("Document ready. Press and hold spacebar and say start to begin.");
   } catch (err) {
     statusEl.removeAttribute("aria-busy");
     statusEl.textContent = `Error: ${err.message}`;
@@ -59,6 +76,12 @@ form.addEventListener("submit", async (event) => {
 });
 
 function renderResults(data) {
+  // Shows the extracted text visually (useful for sighted testers and for
+  // NVDA users navigating the page structure), but deliberately does NOT
+  // create a play button per element -- a blind user can't see or
+  // precisely target a control next to specific invisible text. Playback
+  // is entirely programmatic now, driven by voice/keyboard, not by finding
+  // and clicking N separate buttons.
   resultsEl.innerHTML = "";
   allElements = [];
 
@@ -81,17 +104,12 @@ function renderResults(data) {
       div.appendChild(text);
 
       if (el.audio_url) {
-        const audio = document.createElement("audio");
-        audio.controls = true;
-        audio.src = el.audio_url;
-        // Tracks "what was just heard" automatically as narration plays --
-        // no button to find or click. This is what makes "simplify this"
-        // (spoken through the same mic control used for questions) work
-        // without any visual, per-paragraph affordance a blind user would
-        // have no way to locate on screen.
-        audio.addEventListener("play", () => { lastPlayedText = el.text; });
-        div.appendChild(audio);
-        allElements.push({ text: el.text, audioUrl: el.audio_url });
+        // originalText backs "read that exactly" -- el.text is now a gist
+        // by default for body paragraphs (the "semantic retina" layer),
+        // so context sent to /ask must be the ORIGINAL wording, not the
+        // gist, or "simplify this"/"read that exactly" would operate on
+        // an already-simplified version instead of the true source.
+        allElements.push({ text: el.text, originalText: el.original_text || el.text, audioUrl: el.audio_url });
       }
 
       resultsEl.appendChild(div);
@@ -101,27 +119,60 @@ function renderResults(data) {
   playAllBtn.disabled = allElements.length === 0;
 }
 
-playAllBtn.addEventListener("click", () => {
-  if (!allElements.length) return;
-  playSequence(0);
-});
+// --- Playback: driven by voice commands (start/pause/next/previous) or
+// the one "Play Document in Order" button -- never a per-paragraph control.
 
-function playSequence(index) {
+function pausePlayback() {
+  if (currentAudio && !currentAudio.paused) {
+    currentAudio.pause();
+  }
+}
+
+function playElementAt(index) {
   if (index >= allElements.length) {
     statusEl.textContent = "Finished playing document.";
     return;
   }
+  if (index < 0) index = 0;
+
+  currentPlaybackIndex = index;
   statusEl.textContent = `Playing element ${index + 1} of ${allElements.length}`;
-  lastPlayedText = allElements[index].text;
-  const audio = new Audio(allElements[index].audioUrl);
-  audio.onended = () => playSequence(index + 1);
-  audio.onerror = () => playSequence(index + 1);
-  audio.play();
+  lastPlayedText = allElements[index].originalText;
+  currentAudio = new Audio(allElements[index].audioUrl);
+  currentAudio.onended = () => playElementAt(index + 1);
+  currentAudio.onerror = () => playElementAt(index + 1);
+  currentAudio.play();
 }
 
-// --- Ask a question, or say "simplify this"/"explain that" about
-// whatever was last played -- ONE control does both, since a blind user
-// can't see or precisely target a separate button next to specific text.
+function handlePlaybackCommand(command) {
+  switch (command) {
+    case "start":
+      if (currentAudio && currentAudio.paused && currentPlaybackIndex >= 0) {
+        currentAudio.play(); // resume where we left off, not from the top
+      } else {
+        playElementAt(0);
+      }
+      break;
+    case "pause":
+      pausePlayback();
+      break;
+    case "next":
+      playElementAt(currentPlaybackIndex + 1);
+      break;
+    case "previous":
+      playElementAt(Math.max(0, currentPlaybackIndex - 1));
+      break;
+  }
+}
+
+playAllBtn.addEventListener("click", () => {
+  if (!allElements.length) return;
+  playElementAt(0);
+});
+
+// --- Ask a question, or say "simplify this"/"explain that"/"start"/"pause"/
+// "next"/"previous" -- ONE control does all of it, since a blind user can't
+// see or precisely target separate buttons for each of these.
 
 async function askQuestion(formData) {
   if (!currentDocId) return;
@@ -143,23 +194,31 @@ async function askQuestion(formData) {
     }
 
     answerBox.removeAttribute("aria-busy");
+
+    if (data.mode === "playback_control") {
+      answerBox.textContent = data.answer;
+      speak(data.answer);
+      handlePlaybackCommand(data.command);
+      return;
+    }
+
     answerBox.innerHTML = "";
 
+    const questionLabels = { simplify: "Simplify", verbatim: "Read exactly" };
+    const answerLabels = { simplify: "Simplified", verbatim: "Verbatim" };
+
     const questionLine = document.createElement("p");
-    questionLine.innerHTML = `<strong>${data.mode === "simplify" ? "Simplify" : "Q"}:</strong> ${data.question}`;
+    questionLine.innerHTML = `<strong>${questionLabels[data.mode] || "Q"}:</strong> ${data.question}`;
     answerBox.appendChild(questionLine);
 
     const answerLine = document.createElement("p");
-    answerLine.innerHTML = `<strong>${data.mode === "simplify" ? "Simplified" : "A"}:</strong> ${data.answer}`;
+    answerLine.innerHTML = `<strong>${answerLabels[data.mode] || "A"}:</strong> ${data.answer}`;
     answerBox.appendChild(answerLine);
 
     if (data.audio_url) {
-      const audio = document.createElement("audio");
-      audio.controls = true;
-      audio.autoplay = true;
-      audio.src = data.audio_url;
+      const audio = new Audio(data.audio_url);
       audio.addEventListener("play", () => { lastPlayedText = data.answer; });
-      answerBox.appendChild(audio);
+      audio.play();
     }
   } catch (err) {
     answerBox.removeAttribute("aria-busy");
@@ -177,16 +236,19 @@ askForm.addEventListener("submit", (event) => {
   questionText.value = "";
 });
 
-recordBtn.addEventListener("click", async () => {
-  if (mediaRecorder && mediaRecorder.state === "recording") {
-    mediaRecorder.stop();
-    return;
-  }
+// --- Voice input: push-to-talk on the Record button (click to toggle) or
+// the Spacebar (press and hold) -- either way, the same recording flow.
+
+async function startRecording() {
+  if (mediaRecorder && mediaRecorder.state === "recording") return;
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     recordStatus.textContent = "Voice recording isn't supported in this browser -- use the text field instead.";
     return;
   }
+
+  // Pause whatever's playing so the mic isn't competing with narration audio.
+  pausePlayback();
 
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -199,7 +261,7 @@ recordBtn.addEventListener("click", async () => {
 
     mediaRecorder.onstop = () => {
       recordBtn.classList.remove("recording");
-      recordBtn.textContent = "🎤 Record question";
+      recordBtn.textContent = "🎤 Record";
       recordStatus.textContent = "Processing...";
       stream.getTracks().forEach((track) => track.stop());
 
@@ -213,9 +275,47 @@ recordBtn.addEventListener("click", async () => {
 
     mediaRecorder.start();
     recordBtn.classList.add("recording");
-    recordBtn.textContent = "⏹ Stop recording";
-    recordStatus.textContent = "Recording... click again to stop.";
+    recordBtn.textContent = "⏹ Listening...";
+    recordStatus.textContent = "Listening...";
   } catch (err) {
     recordStatus.textContent = `Microphone access failed: ${err.message}. Use the text field instead.`;
   }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+  }
+}
+
+recordBtn.addEventListener("click", () => {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+});
+
+// Push-to-talk: press and hold Spacebar anywhere on the page (except while
+// actually typing in the text field) to record, release to send. This is
+// the primary way a blind user is expected to interact with the whole
+// system -- large, needs no visual targeting, and pausing playback on
+// keydown is what makes "interrupt mid-audio to ask a question" work
+// without needing echo-cancelled always-on listening.
+document.addEventListener("keydown", (event) => {
+  if (event.code !== "Space") return;
+  const activeTag = document.activeElement ? document.activeElement.tagName : "";
+  if (activeTag === "INPUT" || activeTag === "TEXTAREA") return; // don't hijack typing
+  if (spaceHeld) return; // ignore key-repeat while held
+  spaceHeld = true;
+  event.preventDefault();
+  startRecording();
+});
+
+document.addEventListener("keyup", (event) => {
+  if (event.code !== "Space") return;
+  if (!spaceHeld) return;
+  spaceHeld = false;
+  event.preventDefault();
+  stopRecording();
 });

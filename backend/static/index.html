@@ -14,7 +14,6 @@
   .element.table { border-left: 6px solid #2f855a; }
   .badge { display: inline-block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;
            background: #edf2f7; padding: 0.1rem 0.5rem; border-radius: 4px; margin-bottom: 0.35rem; }
-  audio { width: 100%; margin-top: 0.35rem; }
   button { font-size: 1rem; padding: 0.5rem 1rem; cursor: pointer; }
   #playAllBtn { margin-left: 0.5rem; }
   #askSection { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #ccc; }
@@ -26,7 +25,18 @@
 </head>
 <body>
 <h1>ViDocX — Spatially Aware PDF Accessibility (Prototype Demo)</h1>
-<p>Upload an academic PDF. Headers and body text are read verbatim; figures/tables get an AI-generated description. Audio is rendered binaurally (interaural time/level difference + head-shadow filtering) based on where the element sits on the page.</p>
+<p>Upload an academic PDF, then <strong>press and hold the Spacebar anywhere on this page</strong>
+to talk -- release to send. Say <strong>"start"</strong> to begin narration,
+<strong>"pause"</strong> or <strong>"stop"</strong> to interrupt it, <strong>"next"</strong> /
+<strong>"previous"</strong> to move between elements, <strong>"simplify this"</strong> /
+<strong>"explain that"</strong> for a plain-language rewrite of whatever was last heard,
+<strong>"read that exactly"</strong> to hear the original wording word for word, or just ask
+a question about the document. One control for everything -- nothing else on this page needs
+to be found or clicked. Body text is narrated as a meaning-focused gist by default (not a flat
+reading), with a short cue before each paragraph signalling whether it's a new topic, a
+continuation, or related to a concept introduced earlier. Content is spatially positioned with
+binaural audio (interaural time/level difference + head-shadow filtering) based on where it
+sits on the page.</p>
 
 <form id="uploadForm">
   <label for="pdfFile">PDF document</label><br>
@@ -39,17 +49,14 @@
 <div id="results"></div>
 
 <section id="askSection" class="hidden" aria-labelledby="askHeading">
-  <h2 id="askHeading">Ask, or say "simplify this"</h2>
-  <p>Didn't understand a part? Ask about it by voice or by typing -- or say
-  "simplify this" / "explain that" to get a plain-language rewrite of
-  whatever was most recently read aloud. Same control for both; there's
-  nothing else to find or click.</p>
+  <h2 id="askHeading">Talk to it: start / pause / next / previous / simplify / ask</h2>
+  <p>Press and hold Spacebar (or click Record) and speak, or type below.</p>
   <form id="askForm">
     <button type="button" id="recordBtn">🎤 Record</button>
     <span id="recordStatus" role="status" aria-live="polite"></span>
     <br><br>
     <label for="questionText">Or type here</label><br>
-    <input type="text" id="questionText" name="question" placeholder="e.g. What does the table show? / Simplify this">
+    <input type="text" id="questionText" name="question" placeholder="e.g. start / next / simplify this / What does the table show?">
     <button type="submit">Send</button>
   </form>
   <div id="answerBox" role="status" aria-live="polite"></div>

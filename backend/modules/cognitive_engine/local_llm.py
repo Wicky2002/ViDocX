@@ -125,20 +125,29 @@ def generate_answer(question: str, retrieved_text: str) -> str:
 
 def simplify(text: str) -> str:
     """
-    Rewrites `text` in plainer language for the on-demand "Simplify"
-    action (requested explicitly per-paragraph, not applied
-    automatically -- see engine.py's simplify_text()). Raises on any
-    failure -- callers must catch and fall back to the original text.
+    Produces a plain-language gist of `text` -- used both for the
+    explicit "simplify this" voice command and, since the "semantic
+    retina" narration layer, as the default per-paragraph narration
+    (see engine.py's simplify_text()). Raises on any failure -- callers
+    must catch and fall back to the original text.
+
+    Framed as summarization rather than "rewrite/paraphrase": flan-t5-small
+    was heavily trained on summarization datasets (CNN/DM, XSum, SAMSum)
+    but weakly on generic rewrite instructions, and a "rewrite this"
+    prompt measurably just echoed the input back unchanged on both toy
+    and real test passages. Beam search + no_repeat_ngram_size also
+    matter here -- greedy decoding on this instruction reliably fell into
+    copying the source verbatim; beams with an n-gram repeat block reach
+    genuine compression instead.
     """
     _ensure_loaded()
     prompt = (
-        f"Rewrite the following passage in simpler, plainer language for a student. "
-        f"Keep the same meaning and keep any names, numbers, or key facts unchanged. "
-        f"Keep it to at most three short sentences. "
+        f"Summarize the main idea of this passage in one or two simple sentences for a student. "
+        f"Keep any names, numbers, or key facts unchanged. "
         f"Passage: {text[:600]}"
     )
     inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=400)
-    outputs = _model.generate(**inputs, max_new_tokens=100)
+    outputs = _model.generate(**inputs, max_new_tokens=80, num_beams=4, no_repeat_ngram_size=3)
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
 
 

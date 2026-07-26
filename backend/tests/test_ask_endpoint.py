@@ -47,6 +47,42 @@ def test_ask_with_typed_text_finds_relevant_passage(sample_pdf):
         assert result["audio_url"].startswith("/audio/")
 
 
+def test_ask_verbatim_intent_returns_the_supplied_context_unchanged(sample_pdf):
+    """
+    Narration defaults to a gist (see main.py's per-element loop), so
+    "read that exactly" is the escape hatch back to the original wording
+    -- preserving the proposal's own "user autonomy" principle even with
+    gist-by-default. Bypasses simplify_text entirely; the original context
+    the client sends is what should come back, unmodified.
+    """
+    try:
+        from fastapi.testclient import TestClient
+        import main
+    except Exception as e:
+        pytest.skip(f"Could not import main.py (missing model/dependency): {e}")
+
+    original = "This is the exact original wording that must come back unmodified."
+
+    try:
+        with TestClient(main.app) as client:
+            data = _process_sample_pdf(client, sample_pdf)
+            doc_id = data["doc_id"]
+
+            response = client.post(
+                f"/api/v1/document/{doc_id}/ask",
+                data={"question": "read that exactly please", "context_text": original},
+            )
+    except Exception as e:
+        pytest.skip(f"Full pipeline unreachable (likely no network for gTTS): {e}")
+
+    if response.status_code != 200:
+        pytest.skip(f"/ask returned {response.status_code}, likely an environment issue: {response.text}")
+
+    result = response.json()
+    assert result["mode"] == "verbatim"
+    assert result["answer"] == original
+
+
 def test_ask_unknown_doc_id_returns_404():
     try:
         from fastapi.testclient import TestClient

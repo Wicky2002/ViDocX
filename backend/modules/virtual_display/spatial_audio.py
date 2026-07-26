@@ -51,6 +51,70 @@ def compute_head_shadow_cutoff_hz(azimuth_deg: float) -> float:
     return MAX_HEAD_SHADOW_CUTOFF_HZ - fraction * (MAX_HEAD_SHADOW_CUTOFF_HZ - MIN_HEAD_SHADOW_CUTOFF_HZ)
 
 
+# --- "Semantic retina" structural framing cues (see artificial_retina/
+# semantic_framing.py) -- a short synthesized tone + spoken label, always
+# centered (no pan), played immediately before a paragraph's own
+# spatially-positioned content. A persistent structural channel distinct
+# from the spatially-varying content channel, mirroring the retina's
+# coarse/structural vs. fine-detail parallel pathways. Synthesized
+# directly via numpy sine waves -- not sourced from any external sample
+# library, no new dependency.
+EARCON_FREQUENCIES_HZ = {
+    "new_topic": 880.0,        # higher pitch -- a fresh start
+    "continuation": 440.0,     # lower/neutral -- more of the same
+    "related_concept": 660.0,  # distinct mid pitch -- a callback to something already introduced
+}
+EARCON_DURATION_MS = 180
+EARCON_SAMPLE_RATE = 24000
+
+
+def generate_earcon(frame_type: str) -> "AudioSegment":
+    """Short mono tone marking the structural frame of the upcoming paragraph. Centering/positioning is the caller's job."""
+    freq = EARCON_FREQUENCIES_HZ.get(frame_type, EARCON_FREQUENCIES_HZ["new_topic"])
+    n_samples = int(EARCON_SAMPLE_RATE * EARCON_DURATION_MS / 1000.0)
+    t = np.linspace(0, EARCON_DURATION_MS / 1000.0, n_samples, endpoint=False)
+
+    # Short fade in/out so the tone doesn't click at its edges
+    fade_samples = max(1, int(EARCON_SAMPLE_RATE * 0.01))
+    envelope = np.ones_like(t)
+    envelope[:fade_samples] = np.linspace(0, 1, fade_samples)
+    envelope[-fade_samples:] = np.linspace(1, 0, fade_samples)
+
+    tone = (np.sin(2 * np.pi * freq * t) * envelope * 0.3 * 32767).astype(np.int16)
+
+    return AudioSegment(
+        data=tone.tobytes(),
+        sample_width=2,
+        frame_rate=EARCON_SAMPLE_RATE,
+        channels=1,
+    )
+
+
+def _generate_speech_segment(text: str, lang: str, temp_id: str) -> "AudioSegment":
+    """
+    Minimal gTTS -> AudioSegment helper for short cue phrases. Deliberately
+    separate from SpatialAudioEngine.render_element's full pipeline
+    (spatialization + file export + the extensive error handling already
+    tested there) rather than refactoring that tested code path -- this
+    only needs the raw speech segment before it gets combined with an
+    earcon in render_frame_intro below.
+    """
+    temp_file = AUDIO_DIR / f"temp_{temp_id}.mp3"
+    try:
+        tts = gTTS(text=text, lang=lang, slow=False)
+        tts.save(str(temp_file))
+        time.sleep(0.1)
+        if not temp_file.exists() or temp_file.stat().st_size == 0:
+            raise ValueError(f"gTTS failed to produce audio for cue '{temp_id}'")
+        return AudioSegment.from_mp3(str(temp_file))
+    finally:
+        try:
+            if temp_file.exists():
+                os.remove(temp_file)
+        except Exception:
+            pass
+
+
 class SpatialAudioEngine:
     def __init__(self):
         logger.info("Spatial Audio Engine Initialized.")
@@ -265,3 +329,27 @@ class SpatialAudioEngine:
                 logger.warning(f"Could not clean up output file: {cleanup_error}")
 
             raise
+
+    def render_frame_intro(self, frame_type: str, cue_text: str, element_id: str, lang: str = "en") -> str:
+        """
+        Renders the "semantic retina" structural framing cue (earcon +
+        short spoken label) as its own short audio clip, centered -- no
+        spatial pan, since it's a persistent structural channel distinct
+        from the spatially-varying content that plays right after it via
+        render_element. Raises on failure; callers must catch and skip the
+        intro rather than lose the paragraph's actual content over it.
+        """
+        earcon = generate_earcon(frame_type)
+        cue_speech = _generate_speech_segment(cue_text, lang, f"{element_id}_cue")
+        combined_mono = earcon + AudioSegment.silent(duration=80) + cue_speech
+
+        # Centered = identical left/right; azimuth 0 has no ITD/ILD/head-shadow
+        # effect by construction (see compute_itd_seconds/compute_ild_db at
+        # azimuth=0), so duplicating to stereo directly is equivalent to
+        # running it through _apply_binaural at azimuth 0, without the
+        # unnecessary extra processing.
+        stereo = AudioSegment.from_mono_audiosegments(combined_mono, combined_mono)
+
+        output_file = AUDIO_DIR / f"spatial_{element_id}_intro.wav"
+        stereo.export(str(output_file), format="wav")
+        return str(output_file)
