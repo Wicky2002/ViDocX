@@ -62,6 +62,69 @@ def test_ask_unknown_doc_id_returns_404():
     assert response.status_code == 404
 
 
+def test_ask_who_wrote_it_finds_signature_with_zero_keyword_overlap(signed_letter_pdf):
+    """
+    Regression test for a real bug found by manual testing: "who wrote
+    it" and a bare signature name share zero vocabulary, so pure
+    TF-IDF keyword retrieval always scored it 0 and reported "no match"
+    even though the signature block was correctly extracted and indexed.
+    Fixed via a whole-document LLM fallback, always tried for
+    who/when/where questions regardless of whether TF-IDF found a
+    "confident"-looking but actually irrelevant match.
+    """
+    try:
+        from fastapi.testclient import TestClient
+        import main
+    except Exception as e:
+        pytest.skip(f"Could not import main.py (missing model/dependency): {e}")
+
+    try:
+        with TestClient(main.app) as client:
+            data = _process_sample_pdf(client, signed_letter_pdf)
+            doc_id = data["doc_id"]
+
+            response = client.post(
+                f"/api/v1/document/{doc_id}/ask",
+                data={"question": "who wrote it"},
+            )
+    except Exception as e:
+        pytest.skip(f"Full pipeline unreachable (likely no network for gTTS): {e}")
+
+    if response.status_code != 200:
+        pytest.skip(f"/ask returned {response.status_code}, likely an environment issue: {response.text}")
+
+    result = response.json()
+    assert "Dinuka Wickramasinghe" in result["answer"]
+
+
+def test_ask_content_question_still_uses_keyword_retrieval(signed_letter_pdf):
+    """A non-entity question should still use the normal (cheaper, exact-passage) retrieval path."""
+    try:
+        from fastapi.testclient import TestClient
+        import main
+    except Exception as e:
+        pytest.skip(f"Could not import main.py (missing model/dependency): {e}")
+
+    try:
+        with TestClient(main.app) as client:
+            data = _process_sample_pdf(client, signed_letter_pdf)
+            doc_id = data["doc_id"]
+
+            response = client.post(
+                f"/api/v1/document/{doc_id}/ask",
+                data={"question": "what does the letter say about the student"},
+            )
+    except Exception as e:
+        pytest.skip(f"Full pipeline unreachable (likely no network for gTTS): {e}")
+
+    if response.status_code != 200:
+        pytest.skip(f"/ask returned {response.status_code}, likely an environment issue: {response.text}")
+
+    result = response.json()
+    assert "academic" in result["answer"].lower() or "performance" in result["answer"].lower()
+    assert result["matched_page"] == 0  # found via normal single-passage retrieval, not the whole-document fallback
+
+
 def test_ask_with_no_question_or_audio_returns_400(sample_pdf):
     try:
         from fastapi.testclient import TestClient

@@ -77,8 +77,10 @@ class CognitiveEngine:
         100% grounded in the source document, zero hallucination risk.
         Tier 2 (optional, English only -- flan-t5-small has no meaningful
         Sinhala capability): the local model paraphrases a short answer
-        grounded in that passage, validated the same way as figure/table
-        descriptions, falling back to Tier 1 on any failure.
+        grounded in that passage. Validated with is_valid_answer() (NOT
+        is_valid() -- that one requires >=6 words, which would wrongly
+        reject a correct short answer like a name) plus a grounding check
+        against the retrieved passage, falling back to Tier 1 on any failure.
         """
         baseline = retrieved_text
 
@@ -86,11 +88,60 @@ class CognitiveEngine:
         if _local_llm and doc_language == "en":
             try:
                 candidate = _local_llm.generate_answer(question, retrieved_text)
-                if _local_llm.is_valid(candidate):
+                if _local_llm.is_valid_answer(candidate) and _local_llm.is_grounded(candidate, retrieved_text):
                     answer = candidate
                 else:
-                    logger.info("Tier 2 answer failed validation, falling back to the retrieved passage.")
+                    logger.info("Tier 2 answer failed validation/grounding, falling back to the retrieved passage.")
             except Exception as e:
                 logger.warning(f"Tier 2 answer generation failed, falling back to the retrieved passage: {e}")
 
         return answer
+
+    def answer_from_full_document(self, question: str, full_document_text: str, doc_language: str = "en") -> str | None:
+        """
+        Fallback for when document_store.find_relevant_block() finds no
+        single passage sharing vocabulary with the question -- e.g. "who
+        wrote this" against a bare signature name has zero lexical
+        overlap even though the answer is right there in the document.
+        Keyword retrieval simply cannot find it; only reading the whole
+        document can.
+
+        Unlike the Tier 2 description enhancement (opt-in via
+        USE_LLM_TIER, given its demonstrated hallucination risk on that
+        task), this ALWAYS attempts the local model regardless of that
+        flag: a "couldn't find anything" response is strictly worse than
+        attempting a grounded answer over the full text, and this path's
+        output is additionally checked with is_grounded() against the
+        actual document, not just format-validated.
+
+        Returns None if unavailable, failed, or judged unreliable --
+        callers must fall back to a "couldn't find anything" message.
+        """
+        if doc_language != "en" or not full_document_text.strip():
+            return None  # flan-t5-small has no meaningful Sinhala capability
+
+        try:
+            from . import local_llm
+        except Exception as e:
+            logger.warning(f"Whole-document Q&A fallback unavailable: {e}")
+            return None
+
+        try:
+            candidate = local_llm.generate_answer(question, full_document_text)
+        except Exception as e:
+            logger.warning(f"Whole-document Q&A fallback generation failed: {e}")
+            return None
+
+        if local_llm.is_abstention(candidate):
+            logger.info("Whole-document Q&A fallback: model reported the document doesn't contain the answer.")
+            return None
+
+        if not local_llm.is_valid_answer(candidate):
+            logger.info("Whole-document Q&A fallback answer failed validation.")
+            return None
+
+        if not local_llm.is_grounded(candidate, full_document_text):
+            logger.info("Whole-document Q&A fallback answer failed grounding check (looks fabricated), discarding.")
+            return None
+
+        return candidate

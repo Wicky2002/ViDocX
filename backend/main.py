@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 import shutil
 import os
+import re
 import uuid
 import logging
 import traceback
@@ -185,13 +186,22 @@ async def process_document(file: UploadFile = File(...)):
 
                 if block_type in ("header", "body"):
                     narration_text = el["text"]
-                    retrievable_blocks.append({
-                        "text": el["text"],
-                        "bbox": bbox_norm,
-                        "page": page_idx,
-                        "type": block_type,
-                    })
                     if block_type == "body":
+                        # Q&A retrieval indexes body text only, not headers.
+                        # TF-IDF's length normalization gives short blocks
+                        # like headers disproportionate similarity for a
+                        # single shared word -- observed live: the 3-word
+                        # title "Letter of Recommendation" scored 0.60
+                        # against "who signed this letter" purely by
+                        # sharing "letter", beating the actually-relevant
+                        # body paragraph's 0.20. Headers are topic labels,
+                        # not content answers, for this feature's purpose.
+                        retrievable_blocks.append({
+                            "text": el["text"],
+                            "bbox": bbox_norm,
+                            "page": page_idx,
+                            "type": block_type,
+                        })
                         running_context = el["text"]
                     elif block_type == "header":
                         # Headers are the document's own topic markers -- register
@@ -350,9 +360,29 @@ async def ask_question(
 
     block = document_store.find_relevant_block(doc_id, question_text)
 
-    if block is None:
-        answer_text = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"])
-        matched_page = None
+    # "who/when/where" questions ask for an entity (a name, date, place)
+    # that typically shares NO vocabulary with the question itself --
+    # keyword-overlap retrieval is structurally unreliable for this whole
+    # class, not just an edge case. Observed live: "who signed this
+    # letter" scored a "confident" 0.26 against a paragraph that merely
+    # shares the word "letter" and contains no name at all, while the
+    # actual signature block scored 0.0 and could never win on keywords
+    # alone. For these question types, always prefer reading the whole
+    # document over trusting a single keyword-matched passage.
+    is_entity_question = bool(re.search(r"\b(who|whom|when|where)\b", question_text, re.IGNORECASE))
+
+    if is_entity_question or block is None:
+        full_text = document_store.get_full_document_text(doc_id)
+        fallback_answer = cognitive_engine.answer_from_full_document(question_text, full_text, doc_language=doc_language)
+        if fallback_answer:
+            answer_text = fallback_answer
+            matched_page = None
+        elif block is not None:
+            answer_text = cognitive_engine.generate_answer(question_text, block["text"], doc_language=doc_language)
+            matched_page = block["page"]
+        else:
+            answer_text = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"])
+            matched_page = None
     else:
         answer_text = cognitive_engine.generate_answer(question_text, block["text"], doc_language=doc_language)
         matched_page = block["page"]

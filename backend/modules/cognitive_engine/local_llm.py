@@ -42,6 +42,13 @@ _MAX_SENTENCES = 3
 _MIN_CHARS = 5
 _MIN_WORDS = 6  # flan-t5-small sometimes echoes a bare noun phrase ("a table or figure") -- reject those as too thin to beat the Tier 1 template
 
+_MAX_ANSWER_SENTENCES = 3
+_ANSWER_STOPWORDS = {
+    "the", "a", "an", "is", "was", "are", "were", "this", "that", "it", "of",
+    "to", "in", "on", "for", "and", "or", "with", "by", "as", "be", "not",
+    "no", "does", "did", "do", "has", "have", "had", "i", "you",
+}
+
 
 def _ensure_loaded():
     global _tokenizer, _model
@@ -78,23 +85,83 @@ def generate(element_type: str, context_text: str, fallback_hint: str) -> str:
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
 
 
+def _select_context_window(full_text: str, max_chars: int = 800) -> str:
+    """
+    For text longer than max_chars, bias toward the START and END rather
+    than truncating from the front only. Dates, greetings, and addressees
+    conventionally sit at the start of short documents (letters, memos);
+    signatures and authorship sit at the end -- naively keeping only the
+    first max_chars would silently drop exactly this kind of information
+    for anything longer than a page.
+    """
+    if len(full_text) <= max_chars:
+        return full_text
+    half = max_chars // 2
+    return full_text[:half] + "\n...\n" + full_text[-half:]
+
+
 def generate_answer(question: str, retrieved_text: str) -> str:
     """
-    Paraphrases a short answer to `question` grounded ONLY in
-    `retrieved_text` (the passage document_store.find_relevant_block
-    already retrieved). Raises on any failure -- callers (engine.py) must
-    catch and fall back to reading the retrieved passage back verbatim.
+    Paraphrases a short answer to `question` grounded in `retrieved_text`
+    -- either document_store.find_relevant_block's single best-matching
+    passage, or (via engine.py's whole-document fallback) the entire
+    document when keyword retrieval finds no passage sharing vocabulary
+    with the question. Raises on any failure -- callers (engine.py) must
+    catch and fall back.
     """
     _ensure_loaded()
+    context = _select_context_window(retrieved_text)
     prompt = (
-        f"Answer the question using ONLY the passage below. If the passage doesn't answer it, say so. "
+        f"Answer the question using ONLY the passage below. "
+        f"If the passage does not contain the answer, respond with exactly: NOT_FOUND "
         f"Keep the answer to at most two short sentences. "
-        f"Passage: {retrieved_text[:400]} "
+        f"Passage: {context} "
         f"Question: {question}"
     )
-    inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=320)
+    inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=400)
     outputs = _model.generate(**inputs, max_new_tokens=80)
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
+
+
+def is_abstention(text: str) -> bool:
+    """True if the model followed the NOT_FOUND instruction (in any casing/spacing it might mangle)."""
+    normalized = re.sub(r"[^a-z]", "", text.lower())
+    return normalized in {"notfound", "noanswer", "na"}
+
+
+def is_valid_answer(text: str) -> bool:
+    """
+    Validation for Q&A answers -- deliberately distinct from is_valid()
+    (used for figure/table descriptions). A short answer is often exactly
+    right for a question ("Dinuka Wickramasinghe" is a complete, correct
+    answer to "who wrote this"), unlike a bare noun-phrase description,
+    which is usually too thin to be useful. Applying is_valid()'s
+    6-word minimum to answers would wrongly reject correct short answers.
+    """
+    if not text or len(text.strip()) < _MIN_CHARS:
+        return False
+
+    sentence_count = len(re.findall(r"[.!?]+", text)) or 1
+    if sentence_count > _MAX_ANSWER_SENTENCES:
+        return False
+
+    return True
+
+
+def is_grounded(answer: str, source_text: str, min_overlap_words: int = 1) -> bool:
+    """
+    Crude fabrication guard: at least one non-trivial word in the answer
+    must actually appear in the source document text. Catches outright
+    invention (a name or claim appearing nowhere in the source) that
+    format-only validation can't -- this is exactly the failure mode
+    found evaluating the fine-tuned Tier 2 checkpoint (see module
+    docstring): good format compliance doesn't guarantee factual
+    grounding. Not proof of correctness, just a floor against fabrication.
+    """
+    answer_words = {w.strip(".,!?'\"") for w in answer.lower().split()} - _ANSWER_STOPWORDS
+    source_lower = source_text.lower()
+    overlap = sum(1 for w in answer_words if len(w) > 2 and w in source_lower)
+    return overlap >= min_overlap_words
 
 
 def is_valid(text: str) -> bool:

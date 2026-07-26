@@ -63,3 +63,30 @@ def _build_sample_pdf(path: Path) -> Path:
 @pytest.fixture
 def sample_pdf(tmp_path) -> Path:
     return _build_sample_pdf(tmp_path / "sample.pdf")
+
+
+def _build_signed_letter_pdf(path: Path) -> Path:
+    """
+    Regression fixture for a real bug found by manual testing: a short
+    letter with a signature at the bottom. "Who wrote it" and a bare name
+    share zero vocabulary, which broke pure keyword-overlap Q&A retrieval
+    even though the answer is plainly in the document.
+    """
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 80), "Letter of Recommendation", fontsize=16, fontname="helv")
+    body = (
+        "To whom it may concern, I am writing this letter to confirm the excellent academic "
+        "performance of the student during their time at the university. They have shown "
+        "strong dedication to their coursework and research."
+    )
+    page.insert_textbox(fitz.Rect(72, 120, 500, 220), body, fontsize=11, fontname="helv")
+    page.insert_text((72, 500), "Dinuka Wickramasinghe", fontsize=11, fontname="helv")
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+@pytest.fixture
+def signed_letter_pdf(tmp_path) -> Path:
+    return _build_signed_letter_pdf(tmp_path / "letter.pdf")

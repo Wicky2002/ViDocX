@@ -21,6 +21,14 @@ logger = logging.getLogger(__name__)
 
 _STORE: dict = {}
 
+# Below this, a match is treated as too weak to trust -- callers should
+# fall back to the whole-document Q&A path instead. Calibrated against a
+# real observed failure: "who signed this letter" scored 0.199 against an
+# irrelevant paragraph that merely shares the word "letter", while a
+# genuinely relevant match ("what does the letter say about the student")
+# scored 0.329 against the correct paragraph. 0.25 sits between the two.
+MIN_CONFIDENT_SIMILARITY = 0.25
+
 
 def register_document(doc_id: str, blocks: list, doc_language: str = "en") -> None:
     """
@@ -58,6 +66,21 @@ def get_document_language(doc_id: str) -> str:
     return _STORE.get(doc_id, {}).get("doc_language", "en")
 
 
+def get_full_document_text(doc_id: str) -> str:
+    """
+    Concatenates every registered block's text, in document order. Used as
+    the fallback context for whole-document Q&A when find_relevant_block()
+    can't find a single passage sharing vocabulary with the question (e.g.
+    "who wrote this" against a bare signature name -- zero shared words,
+    so keyword-overlap retrieval has nothing to match on even though the
+    answer is sitting right there in the document).
+    """
+    entry = _STORE.get(doc_id)
+    if not entry:
+        return ""
+    return "\n".join(b["text"] for b in entry["blocks"])
+
+
 def find_relevant_block(doc_id: str, question: str):
     """
     Returns the single most relevant block dict for `question`, or None if
@@ -77,6 +100,6 @@ def find_relevant_block(doc_id: str, question: str):
 
     similarities = cosine_similarity(question_vector, entry["matrix"]).flatten()
     best_idx = int(similarities.argmax())
-    if similarities[best_idx] <= 0:
+    if similarities[best_idx] < MIN_CONFIDENT_SIMILARITY:
         return None
     return entry["blocks"][best_idx]
