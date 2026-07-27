@@ -62,6 +62,45 @@ def is_registered(doc_id: str) -> bool:
     return doc_id in _STORE
 
 
+def register_visual_elements(doc_id: str, elements: list) -> None:
+    """
+    elements: [{"text": description, "context": substantial_paragraph,
+    "type": "figure"|"table", "bbox": [...], "page": int}, ...] -- every
+    figure/table narrated for this document, keyed for the
+    "explain this figure/table" voice intent (main.py's /ask).
+
+    Stored separately from register_document's body-text retrieval index:
+    a figure/table's generated description is a short blurb, not content
+    to TF-IDF-match a question against -- it's looked up by exact text
+    match against whatever the client says was last played, the same
+    "context_text = last played" pattern already used for simplify/verbatim.
+
+    Must be called AFTER register_document for this doc_id (which
+    replaces _STORE[doc_id] wholesale); this function only adds a key to
+    the existing entry rather than replacing it.
+    """
+    entry = _STORE.setdefault(doc_id, {})
+    entry["visual_elements"] = elements
+
+
+def find_visual_element(doc_id: str, narrated_text: str):
+    """
+    Returns the stored visual element whose generated description
+    exactly matches `narrated_text`, or None. Exact match, not fuzzy --
+    narrated_text is always the literal string the server generated and
+    sent back to the client as that element's `original_text`, so it
+    matches exactly if the client is echoing back what it actually last
+    played (see app.js's `lastPlayedText`).
+    """
+    entry = _STORE.get(doc_id)
+    if not entry or not narrated_text:
+        return None
+    for el in entry.get("visual_elements", []):
+        if el["text"] == narrated_text:
+            return el
+    return None
+
+
 def get_document_language(doc_id: str) -> str:
     return _STORE.get(doc_id, {}).get("doc_language", "en")
 

@@ -129,8 +129,19 @@ async def process_document(file: UploadFile = File(...)):
 
         rendered_pages = []
         running_context = ""
+        # A figure/table's "surrounding context" must be a real explanatory
+        # paragraph, not just whatever body element happens to sit right
+        # before it -- a caption line like "Figure 1: Validation accuracy
+        # over training epochs" is body-classified text too, and was found
+        # live to silently become the ONLY context a figure ever got,
+        # producing thin, unhelpful descriptions/explanations. Only body
+        # text at or above this word count updates it, so a short caption
+        # can never overwrite the real paragraph before it.
+        last_substantial_context = ""
+        MIN_SUBSTANTIAL_WORDS = 12
         elements_rendered = 0
         retrievable_blocks = []  # header/body text, fed to document_store for the /ask endpoint
+        visual_elements = []  # figure/table descriptions + their substantial context, for the "explain this figure/table" voice intent
 
         # Computed once across the whole document, not per-page: a per-page
         # median is unstable on short pages (e.g. a title + one subheading),
@@ -228,6 +239,8 @@ async def process_document(file: UploadFile = File(...)):
                             narration_text = cognitive_engine.simplify_text(original_text, doc_language=document_language)
 
                         running_context = original_text
+                        if len(original_text.split()) >= MIN_SUBSTANTIAL_WORDS:
+                            last_substantial_context = original_text
                     else:  # header
                         # Headers are the document's own topic markers -- register
                         # them as graph concepts so later figures/tables (and body
@@ -254,12 +267,19 @@ async def process_document(file: UploadFile = File(...)):
                     table_shape = (el.get("row_count"), el.get("col_count")) if block_type == "table" else None
                     narration_text = cognitive_engine.generate_description(
                         element_type=block_type,
-                        context_text=running_context,
+                        context_text=last_substantial_context,
                         concepts=concepts,
                         table_shape=table_shape,
                         doc_language=document_language,
                     )
                     original_text = narration_text  # no separate "verbatim" concept for a generated description
+                    visual_elements.append({
+                        "text": narration_text,
+                        "context": last_substantial_context,
+                        "type": block_type,
+                        "bbox": bbox_norm,
+                        "page": page_idx,
+                    })
 
                 if not narration_text.strip():
                     continue
@@ -307,6 +327,7 @@ async def process_document(file: UploadFile = File(...)):
             })
 
         document_store.register_document(doc_id, retrievable_blocks, doc_language=document_language)
+        document_store.register_visual_elements(doc_id, visual_elements)
 
         try:
             os.remove(temp_file_path)
@@ -352,7 +373,8 @@ async def process_document(file: UploadFile = File(...)):
 # through the one control that's already accessible regardless of
 # document length, not through a new per-paragraph visual affordance.
 SIMPLIFY_INTENT_PATTERN = re.compile(
-    r"\b(simplify|paraphrase|simpler)\b|\bexplain\s+(this|that|it)\b|what does (this|that|it) mean",
+    r"\b(simplify|paraphrase|simpler)\b|\bexplain\s+(this|that|it)\b|what does (this|that|it) mean"
+    r"|\btell me about (this|that|it)\b|\bdescribe (this|that|it)\b",
     re.IGNORECASE,
 )
 
@@ -503,7 +525,23 @@ async def ask_question(
         }
 
     if context_text and context_text.strip() and SIMPLIFY_INTENT_PATTERN.search(question_text):
-        simplified_text = cognitive_engine.simplify_text(context_text, doc_language=doc_language)
+        # "Tell me about this figure/table"/"explain that" is ambiguous on
+        # its own -- it means "simplify this paragraph" when the last
+        # thing played was body text, but means "give me a comprehensive
+        # explanation relating this figure/table to the document" when it
+        # was a figure or table. Distinguish by looking up whether
+        # `context_text` (what the client says was last played) matches a
+        # registered figure/table description exactly.
+        visual = document_store.find_visual_element(doc_id, context_text)
+        if visual is not None:
+            simplified_text = cognitive_engine.explain_visual_element(
+                visual["type"], visual["context"], visual["text"], doc_language=doc_language,
+            )
+            response_mode = "explain_visual"
+        else:
+            simplified_text = cognitive_engine.simplify_text(context_text, doc_language=doc_language)
+            response_mode = "simplify"
+
         answer_id = f"{doc_id}_simplify_{uuid.uuid4().hex[:8]}"
         audio_url = None
         try:
@@ -518,7 +556,7 @@ async def ask_question(
             "doc_id": doc_id,
             "question": question_text,
             "answer": simplified_text,
-            "mode": "simplify",
+            "mode": response_mode,
             "matched_page": None,
             "audio_url": audio_url,
         }

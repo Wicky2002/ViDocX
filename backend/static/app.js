@@ -204,8 +204,8 @@ async function askQuestion(formData) {
 
     answerBox.innerHTML = "";
 
-    const questionLabels = { simplify: "Simplify", verbatim: "Read exactly" };
-    const answerLabels = { simplify: "Simplified", verbatim: "Verbatim" };
+    const questionLabels = { simplify: "Simplify", verbatim: "Read exactly", explain_visual: "Explain" };
+    const answerLabels = { simplify: "Simplified", verbatim: "Verbatim", explain_visual: "Explanation" };
 
     const questionLine = document.createElement("p");
     questionLine.innerHTML = `<strong>${questionLabels[data.mode] || "Q"}:</strong> ${data.question}`;

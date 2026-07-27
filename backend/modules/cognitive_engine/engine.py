@@ -146,6 +146,42 @@ class CognitiveEngine:
 
         return candidate
 
+    def explain_visual_element(
+        self, element_type: str, context_text: str, description: str, doc_language: str = "en",
+    ) -> str:
+        """
+        On-demand comprehensive explanation of a figure/table, requested
+        via "tell me about this figure"/"explain this table" -- distinct
+        from generate_description() (the short blurb narrated
+        automatically). `context_text` here is deliberately the last
+        SUBSTANTIAL body paragraph (see main.py's
+        `last_substantial_context`), not just whatever text immediately
+        preceded the figure -- a bare caption is body-classified text
+        too and was found, live, to silently become the only "context" a
+        figure had, producing a thin, unhelpful explanation ("epoch" and
+        nothing else).
+
+        Deliberately does NOT ask the local model to synthesise the
+        description and the context passage together in a single
+        generation call -- tested directly against real document text
+        and found unreliable at this model size: asked to relate two
+        separate text segments, flan-t5-small simply echoed back
+        whichever one was shorter instead of genuinely combining them.
+
+        Instead, reuses simplify_text() -- already validated, already
+        proven reliable -- to gist the context passage on its own, and
+        combines it with the figure/table's own already-validated
+        description deterministically (plain string concatenation, not
+        a further generation call). This carries no additional
+        hallucination risk: both halves were independently validated
+        before this function ever runs.
+        """
+        if not context_text.strip():
+            return description  # nothing to relate it to beyond its own description
+
+        context_gist = self.simplify_text(context_text, doc_language=doc_language)
+        return f"{description} {context_gist}".strip()
+
     def simplify_text(self, text: str, doc_language: str = "en") -> str:
         """
         On-demand plain-language rewrite of a paragraph, requested
