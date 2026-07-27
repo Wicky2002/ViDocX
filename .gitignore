@@ -32,3 +32,9 @@ PRESENTATION_OUTLINE.md
 # Generated demo PDFs (reproducible via scripts/build_demo_pdfs.py) -- the
 # generator script is committed, its binary output isn't.
 backend/data/demo_pdfs/
+
+# Synthetic LayoutLMv3 fine-tuning dataset (reproducible via
+# scripts/build_layoutlmv3_dataset.py, seed=42) -- machine-generated, not
+# meaningful to review as a diff. The fine-tune was evaluated and
+# deliberately NOT shipped -- see STATUS.md #16.
+backend/data/layoutlmv3_dataset.pkl
