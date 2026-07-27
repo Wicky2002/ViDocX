@@ -30,6 +30,7 @@ backend/data/tessdata/
 DEMO_RUNBOOK.md
 PRESENTATION_OUTLINE.md
 THESIS_*.md
+SPEAKER_SCRIPT.md
 
 # Generated demo PDFs (reproducible via scripts/build_demo_pdfs.py) -- the
 # generator script is committed, its binary output isn't.
