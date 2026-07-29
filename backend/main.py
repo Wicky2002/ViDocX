@@ -466,7 +466,7 @@ async def ask_question(
         try:
             with open(temp_audio_path, "wb") as buffer:
                 shutil.copyfileobj(audio.file, buffer)
-            question_text = speech_to_text.transcribe(str(temp_audio_path))
+            question_text = speech_to_text.transcribe(str(temp_audio_path), language=doc_language)
             logger.info(f"Transcribed voice question: {question_text}")
         except Exception as e:
             logger.error(f"Speech-to-text failed: {e}")

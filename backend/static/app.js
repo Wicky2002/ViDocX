@@ -223,6 +223,13 @@ async function askQuestion(formData) {
   } catch (err) {
     answerBox.removeAttribute("aria-busy");
     answerBox.textContent = `Error: ${err.message}`;
+    // A blind user relying on this app for all feedback gets nothing at all
+    // from a visual-only error message -- confirmed as a real gap live
+    // during the viva (a failed voice question was completely silent).
+    // Spoken feedback here matters more than the exact wording, so keep it
+    // short and always actionable ("try again") rather than echoing the
+    // raw technical error message.
+    speak("Sorry, I didn't catch that. Please try again.");
   }
 }
 
