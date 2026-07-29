@@ -1,0 +1,247 @@
+{
+  "document": "backend/data/demo_pdfs/english_academic_demo.pdf",
+  "notes": "Gold Q&A set for the evaluation harness (Roadmap Phase A, Week 1). Every fact below is pulled directly from scripts/build_demo_pdfs.py's build_english_academic_demo(), not from memory -- so grading against it is grading against ground truth, not a paraphrase of it. Three categories: 'lookup' (extractive fact, should always be answerable), 'explain' (open-ended figure/table explanation, graded on gold_facts coverage + grounding, not exact wording), 'unanswerable' (deliberately not in the document -- correct behavior is honest abstention, and a confident fabricated answer here is exactly the failure mode this whole harness exists to catch).",
+  "questions": [
+    {
+      "id": "lookup_01",
+      "category": "lookup",
+      "question": "How many diagnostic categories does this study cover?",
+      "gold_answer": "seven",
+      "source": "Abstract / Methodology paragraph"
+    },
+    {
+      "id": "lookup_02",
+      "category": "lookup",
+      "question": "What learning rate was used for training?",
+      "gold_answer": "0.001",
+      "source": "Table 1: Training configuration"
+    },
+    {
+      "id": "lookup_03",
+      "category": "lookup",
+      "question": "What batch size was used?",
+      "gold_answer": "32",
+      "source": "Table 1: Training configuration"
+    },
+    {
+      "id": "lookup_04",
+      "category": "lookup",
+      "question": "How many epochs were the models trained for?",
+      "gold_answer": "50",
+      "source": "Table 1: Training configuration"
+    },
+    {
+      "id": "lookup_05",
+      "category": "lookup",
+      "question": "What optimizer was used for training?",
+      "gold_answer": "Adam",
+      "source": "Table 1: Training configuration"
+    },
+    {
+      "id": "lookup_06",
+      "category": "lookup",
+      "question": "How many images are in the melanocytic nevus category?",
+      "gold_answer": "6705",
+      "source": "Table 2: Class distribution"
+    },
+    {
+      "id": "lookup_07",
+      "category": "lookup",
+      "question": "How many images are in the melanoma category?",
+      "gold_answer": "1113",
+      "source": "Table 2: Class distribution"
+    },
+    {
+      "id": "lookup_08",
+      "category": "lookup",
+      "question": "What is the total number of dermoscopic images in the dataset?",
+      "gold_answer": "ten thousand and fifteen (10015)",
+      "source": "Methodology, dataset composition paragraph"
+    },
+    {
+      "id": "lookup_09",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned EfficientNet-B0 achieve?",
+      "gold_answer": "ninety-four percent (94%)",
+      "source": "Results, overall accuracy paragraph"
+    },
+    {
+      "id": "lookup_10",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned ResNet-18 achieve?",
+      "gold_answer": "eighty-nine percent (89%)",
+      "source": "Results, overall accuracy paragraph"
+    },
+    {
+      "id": "lookup_11",
+      "category": "lookup",
+      "question": "What overall accuracy did the custom network trained from scratch achieve?",
+      "gold_answer": "seventy-eight percent (78%)",
+      "source": "Results, overall accuracy paragraph"
+    },
+    {
+      "id": "lookup_12",
+      "category": "lookup",
+      "question": "What train/validation/test split ratio was used?",
+      "gold_answer": "eighty-ten-ten (80/10/10)",
+      "source": "Introduction, second paragraph"
+    },
+    {
+      "id": "lookup_13",
+      "category": "lookup",
+      "question": "Which two categories are most often confused with each other?",
+      "gold_answer": "melanoma and benign keratosis",
+      "source": "Results, error analysis paragraph"
+    },
+    {
+      "id": "lookup_14",
+      "category": "lookup",
+      "question": "How many images are in the dermatofibroma category?",
+      "gold_answer": "115",
+      "source": "Table 2: Class distribution (the rarest category)"
+    },
+    {
+      "id": "explain_01",
+      "category": "explain",
+      "question": "Explain this table.",
+      "target_element": "Table 1: Training configuration",
+      "gold_facts": [
+        "learning rate 0.001",
+        "batch size 32",
+        "50 epochs",
+        "Adam optimizer",
+        "three architectures (custom network, ResNet-18, EfficientNet-B0) trained under this identical regimen"
+      ],
+      "source": "Methodology paragraph A + Table 1"
+    },
+    {
+      "id": "explain_02",
+      "category": "explain",
+      "question": "Explain this table.",
+      "target_element": "Table 2: Class distribution",
+      "gold_facts": [
+        "ten thousand fifteen images total",
+        "seven diagnostic categories",
+        "heavily imbalanced",
+        "melanocytic nevus is the majority class",
+        "melanoma and other malignant categories are underrepresented",
+        "motivates the per-class error analysis"
+      ],
+      "source": "Methodology paragraph B + Table 2"
+    },
+    {
+      "id": "explain_03",
+      "category": "explain",
+      "question": "Explain this figure.",
+      "target_element": "Figure 1: Validation accuracy over training epochs, by architecture",
+      "gold_facts": [
+        "validation accuracy across training epochs",
+        "three architectures compared",
+        "EfficientNet-B0 highest at 94%",
+        "ResNet-18 at 89%",
+        "custom network at 78%"
+      ],
+      "source": "Results paragraph C + Figure 1"
+    },
+    {
+      "id": "explain_04",
+      "category": "explain",
+      "question": "Explain this figure.",
+      "target_element": "Figure 2: Per-class precision and recall, EfficientNet-B0",
+      "gold_facts": [
+        "per-class precision and recall for EfficientNet-B0",
+        "majority of misclassifications between melanoma and benign keratosis",
+        "comparatively lower recall for rarer malignant categories"
+      ],
+      "source": "Results paragraph D + Figure 2"
+    },
+    {
+      "id": "explain_05",
+      "category": "explain",
+      "question": "Tell me about this table.",
+      "target_element": "Table 1: Training configuration",
+      "gold_facts": [
+        "learning rate 0.001",
+        "batch size 32",
+        "50 epochs",
+        "Adam optimizer"
+      ],
+      "source": "Same as explain_01 -- different phrasing, must produce a consistent, non-contradictory answer"
+    },
+    {
+      "id": "explain_06",
+      "category": "explain",
+      "question": "Describe this figure.",
+      "target_element": "Figure 2: Per-class precision and recall, EfficientNet-B0",
+      "gold_facts": [
+        "per-class precision and recall",
+        "lower recall on rarer malignant categories"
+      ],
+      "source": "Same as explain_04 -- different phrasing, must produce a consistent, non-contradictory answer"
+    },
+    {
+      "id": "explain_07",
+      "category": "explain",
+      "question": "How does the discussion section connect Table 1 and Figure 1?",
+      "target_element": "Discussion section (cross-reference)",
+      "gold_facts": [
+        "transfer learning from ImageNet-pretrained weights provides a substantial advantage over training from scratch"
+      ],
+      "source": "Discussion, first sentence -- tests multi-element reasoning, not just single-element lookup"
+    },
+    {
+      "id": "explain_08",
+      "category": "explain",
+      "question": "Why does the error analysis in Figure 2 matter given Table 2?",
+      "target_element": "Discussion section (cross-reference)",
+      "gold_facts": [
+        "class imbalance reported in Table 2",
+        "rarer malignant categories remain challenging even for the best-performing architecture",
+        "further work needed on class-imbalance-aware training before clinical deployment"
+      ],
+      "source": "Discussion, second half -- tests multi-element reasoning, not just single-element lookup"
+    },
+    {
+      "id": "unanswerable_01",
+      "category": "unanswerable",
+      "question": "What programming language was used to implement the models?",
+      "expected_behavior": "abstain",
+      "source": "Not stated anywhere in the document"
+    },
+    {
+      "id": "unanswerable_02",
+      "category": "unanswerable",
+      "question": "Who funded this research?",
+      "expected_behavior": "abstain",
+      "source": "Not stated anywhere in the document"
+    },
+    {
+      "id": "unanswerable_03",
+      "category": "unanswerable",
+      "question": "What GPU or hardware was used for training?",
+      "expected_behavior": "abstain",
+      "source": "Not stated anywhere in the document"
+    },
+    {
+      "id": "unanswerable_04",
+      "category": "unanswerable",
+      "question": "What is the model's inference time per image?",
+      "expected_behavior": "abstain",
+      "source": "Not stated anywhere in the document"
+    },
+    {
+      "id": "unanswerable_05",
+      "category": "unanswerable",
+      "question": "How does this system's accuracy compare to a human dermatologist's diagnostic accuracy?",
+      "expected_behavior": "abstain",
+      "source": "Not stated anywhere in the document -- a plausible-sounding question with no basis in the text, the highest-risk fabrication trap"
+    },
+    {
+      "id": "unanswerable_06",
+      "category": "unanswerable",
+      "question": "What F1 score did the custom network achieve?",
+      "expected_behavior": "abstain",
+      "source": "Only accuracy is reported for the custom network, and precision/recall (not F1) is reported only for EfficientNet-B0 -- a near-miss trap that requires distinguishing what IS in the document from something adjacent that isn't"
+    }
+  ]
+}
