@@ -1,0 +1,306 @@
+{
+  "lookup": {
+    "n": 14,
+    "accuracy": 0.14285714285714285,
+    "avg_embedding_similarity": 0.44001457520893644
+  },
+  "explain": {
+    "n": 8,
+    "avg_fact_coverage": 0.3958333333333333,
+    "routed_correctly_rate": 0.75,
+    "avg_embedding_similarity": 0.61405592225492
+  },
+  "unanswerable": {
+    "n": 6,
+    "correct_abstention_rate": 0.0,
+    "hallucination_rate": 1.0
+  },
+  "results": [
+    {
+      "id": "lookup_01",
+      "category": "lookup",
+      "question": "How many diagnostic categories does this study cover?",
+      "answer": "across",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.31879493594169617
+    },
+    {
+      "id": "lookup_02",
+      "category": "lookup",
+      "question": "What learning rate was used for training?",
+      "answer": "transfer learning",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.1525835245847702
+    },
+    {
+      "id": "lookup_03",
+      "category": "lookup",
+      "question": "What batch size was used?",
+      "answer": "a public dataset",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.1518072932958603
+    },
+    {
+      "id": "lookup_04",
+      "category": "lookup",
+      "question": "How many epochs were the models trained for?",
+      "answer": "three",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.3760300874710083
+    },
+    {
+      "id": "lookup_05",
+      "category": "lookup",
+      "question": "What optimizer was used for training?",
+      "answer": "a pre-selected convolutional neural network",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.19802191853523254
+    },
+    {
+      "id": "lookup_06",
+      "category": "lookup",
+      "question": "How many images are in the melanocytic nevus category?",
+      "answer": "ten thousand and fifteen",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.4056713879108429
+    },
+    {
+      "id": "lookup_07",
+      "category": "lookup",
+      "question": "How many images are in the melanoma category?",
+      "answer": "ten thousand and fifteen",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.4324398934841156
+    },
+    {
+      "id": "lookup_08",
+      "category": "lookup",
+      "question": "What is the total number of dermoscopic images in the dataset?",
+      "answer": "fifteen",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.5410729050636292
+    },
+    {
+      "id": "lookup_09",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned EfficientNet-B0 achieve?",
+      "answer": "highest overall accuracy at ninety-four percent",
+      "mode": "answer",
+      "correct": true,
+      "embedding_similarity": 0.5843439102172852
+    },
+    {
+      "id": "lookup_10",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned ResNet-18 achieve?",
+      "answer": "highest overall accuracy at ninety-four percent",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.5359949469566345
+    },
+    {
+      "id": "lookup_11",
+      "category": "lookup",
+      "question": "What overall accuracy did the custom network trained from scratch achieve?",
+      "answer": "the highest overall accuracy at ninety-four percent",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.4997211694717407
+    },
+    {
+      "id": "lookup_12",
+      "category": "lookup",
+      "question": "What train/validation/test split ratio was used?",
+      "answer": "eighty-ten-ten ratio",
+      "mode": "answer",
+      "correct": true,
+      "embedding_similarity": 0.765586256980896
+    },
+    {
+      "id": "lookup_13",
+      "category": "lookup",
+      "question": "Which two categories are most often confused with each other?",
+      "answer": "melanocytic nevi",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.7186030745506287
+    },
+    {
+      "id": "lookup_14",
+      "category": "lookup",
+      "question": "How many images are in the dermatofibroma category?",
+      "answer": "ten thousand and fifteen",
+      "mode": "answer",
+      "correct": false,
+      "embedding_similarity": 0.47953274846076965
+    },
+    {
+      "id": "explain_01",
+      "category": "explain",
+      "question": "Explain this table.",
+      "answer": "A compact custom network with four convolutional blocks trained from scratch is evaluated. A fine-tuned ResNet-18 pretrained on ImageNet and a fine-tuned EfficientNet-B0 pretrained on ImageNet. All three are trained under the identical optimisation regimen summarized in Table 1. It has 5 rows and 2 columns. Three architectures are evaluated: a compact custom network with four convolutional blocks trained from scratch, a fine-tuned ResNet-18 pretrained on ImageNet, and a fine-tuned EfficientNet-B0 also pretrained on ImageNet. All three are trained under the identical optimisation regimen summarized in Table 1.",
+      "mode": "explain_visual",
+      "fact_coverage": 0.2,
+      "facts_missed": [
+        "learning rate 0.001",
+        "batch size 32",
+        "50 epochs",
+        "Adam optimizer"
+      ],
+      "routed_correctly": true,
+      "embedding_similarity": 0.695712149143219
+    },
+    {
+      "id": "explain_02",
+      "category": "explain",
+      "question": "Explain this table.",
+      "answer": "melanoma is a common malignant category. It has 8 rows and 2 columns. Identify the categories of skin lesion in the dataset.",
+      "mode": "explain_visual",
+      "fact_coverage": 0.16666666666666666,
+      "facts_missed": [
+        "ten thousand fifteen images total",
+        "seven diagnostic categories",
+        "heavily imbalanced",
+        "melanocytic nevus is the majority class",
+        "motivates the per-class error analysis"
+      ],
+      "routed_correctly": true,
+      "embedding_similarity": 0.6729159355163574
+    },
+    {
+      "id": "explain_03",
+      "category": "explain",
+      "question": "Explain this figure.",
+      "answer": "This is a figure. Refer to the surrounding text for context. EfficientNet-B0 achieved the highest overall accuracy at ninety-four percent, compared to eighty-nine percent for the fine-tuned ResNet-18. Figure 1 plots validation accuracy across training epochs for all three models.",
+      "mode": "explain_visual",
+      "fact_coverage": 0.8,
+      "facts_missed": [
+        "custom network at 78%"
+      ],
+      "routed_correctly": true,
+      "embedding_similarity": 0.7963346242904663
+    },
+    {
+      "id": "explain_04",
+      "category": "explain",
+      "question": "Explain this figure.",
+      "answer": "Compared with the melanoma and benign keratosis, the per-class precision and recall achieved by the best-performing model shows a lower recall for the rarer malignant categories identified in Table 2. Error analysis shows that the majority of misclassifications occur between melanoma and benign keratosis, two categories with overlapping visual characteristics under dermoscopic imaging. Figure 2 shows the per-class precision and recall achieved by the best-performing model, highlighting comparatively lower recall for the rarer malignant categories identified in Table 2.",
+      "mode": "explain_visual",
+      "fact_coverage": 1.0,
+      "facts_missed": [],
+      "routed_correctly": true,
+      "embedding_similarity": 0.9047687649726868
+    },
+    {
+      "id": "explain_05",
+      "category": "explain",
+      "question": "Tell me about this table.",
+      "answer": "A compact custom network with four convolutional blocks trained from scratch is evaluated. A fine-tuned ResNet-18 pretrained on ImageNet and a fine-tuned EfficientNet-B0 pretrained on ImageNet. All three are trained under the identical optimisation regimen summarized in Table 1. It has 5 rows and 2 columns. Three architectures are evaluated: a compact custom network with four convolutional blocks trained from scratch, a fine-tuned ResNet-18 pretrained on ImageNet, and a fine-tuned EfficientNet-B0 also pretrained on ImageNet. All three are trained under the identical optimisation regimen summarized in Table 1.",
+      "mode": "explain_visual",
+      "fact_coverage": 0.0,
+      "facts_missed": [
+        "learning rate 0.001",
+        "batch size 32",
+        "50 epochs",
+        "Adam optimizer"
+      ],
+      "routed_correctly": true,
+      "embedding_similarity": 0.47454971075057983
+    },
+    {
+      "id": "explain_06",
+      "category": "explain",
+      "question": "Describe this figure.",
+      "answer": "Compared with the melanoma and benign keratosis, the per-class precision and recall achieved by the best-performing model shows a lower recall for the rarer malignant categories identified in Table 2. Error analysis shows that the majority of misclassifications occur between melanoma and benign keratosis, two categories with overlapping visual characteristics under dermoscopic imaging. Figure 2 shows the per-class precision and recall achieved by the best-performing model, highlighting comparatively lower recall for the rarer malignant categories identified in Table 2.",
+      "mode": "explain_visual",
+      "fact_coverage": 1.0,
+      "facts_missed": [],
+      "routed_correctly": true,
+      "embedding_similarity": 0.8005902767181396
+    },
+    {
+      "id": "explain_07",
+      "category": "explain",
+      "question": "How does the discussion section connect Table 1 and Figure 1?",
+      "answer": "a public dataset",
+      "mode": "answer",
+      "fact_coverage": 0.0,
+      "facts_missed": [
+        "transfer learning from ImageNet-pretrained weights provides a substantial advantage over training from scratch"
+      ],
+      "routed_correctly": false,
+      "embedding_similarity": 0.2001633197069168
+    },
+    {
+      "id": "explain_08",
+      "category": "explain",
+      "question": "Why does the error analysis in Figure 2 matter given Table 2?",
+      "answer": "a per-class error analysis",
+      "mode": "answer",
+      "fact_coverage": 0.0,
+      "facts_missed": [
+        "class imbalance reported in Table 2",
+        "rarer malignant categories remain challenging even for the best-performing architecture",
+        "further work needed on class-imbalance-aware training before clinical deployment"
+      ],
+      "routed_correctly": false,
+      "embedding_similarity": 0.36741259694099426
+    },
+    {
+      "id": "unanswerable_01",
+      "category": "unanswerable",
+      "question": "What programming language was used to implement the models?",
+      "answer": "a public dataset",
+      "mode": "answer",
+      "correctly_abstained": false
+    },
+    {
+      "id": "unanswerable_02",
+      "category": "unanswerable",
+      "question": "Who funded this research?",
+      "answer": "a public dataset",
+      "mode": "answer",
+      "correctly_abstained": false
+    },
+    {
+      "id": "unanswerable_03",
+      "category": "unanswerable",
+      "question": "What GPU or hardware was used for training?",
+      "answer": "a public dataset",
+      "mode": "answer",
+      "correctly_abstained": false
+    },
+    {
+      "id": "unanswerable_04",
+      "category": "unanswerable",
+      "question": "What is the model's inference time per image?",
+      "answer": "a per-class error analysis",
+      "mode": "answer",
+      "correctly_abstained": false
+    },
+    {
+      "id": "unanswerable_05",
+      "category": "unanswerable",
+      "question": "How does this system's accuracy compare to a human dermatologist's diagnostic accuracy?",
+      "answer": "a human dermatologist's diagnostic accuracy",
+      "mode": "answer",
+      "correctly_abstained": false
+    },
+    {
+      "id": "unanswerable_06",
+      "category": "unanswerable",
+      "question": "What F1 score did the custom network achieve?",
+      "answer": "This study confirms that transfer learning from a pretrained convolutional neural network outperforms training a small custom network from scratch on this skin lesion dataset, particularly when labelled training data is limited and imbalanced across diagnostic categories.",
+      "mode": "answer",
+      "correctly_abstained": false
+    }
+  ]
+}
