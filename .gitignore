@@ -42,3 +42,8 @@ backend/data/demo_pdfs/
 # meaningful to review as a diff. The fine-tune was evaluated and
 # deliberately NOT shipped -- see STATUS.md #16.
 backend/data/layoutlmv3_dataset.pkl
+
+# Real third-party documents used for generalization testing (Roadmap
+# Phase A) -- copyrighted papers/textbooks, not ours to redistribute via
+# the public repo. Kept locally only.
+backend/eval/real_documents/

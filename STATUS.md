@@ -1,4 +1,4 @@
-# ViDocX — Viva Status & Talking Points (updated after Day 5)
+# ViDocX — Viva Status & Talking Points (updated through the post-viva R&D sprint, Week 1)
 
 One-page honest reference: what's real, what's a deliberate substitute, what's
 off by default, and what to say if a panelist asks about any of it.
@@ -58,6 +58,62 @@ Legend: ✅ Done as proposed &nbsp;·&nbsp; 🟡 Working, but a deliberate subst
 **Day 5 (found via stress-testing the two new realistic demo PDFs, not synthetic one-line test fixtures):**
 - **OCR font-size proxy conflated paragraph length with font size.** The first version of the OCR fallback used a recovered block's overall bounding-box height as a stand-in for font size (Tesseract gives no real font metadata). For a single-line header this is a reasonable proxy, but for a paragraph wrapped across several lines, the bbox spans every line it contains — so a long, small-font paragraph scored a LARGER "font size" than a short, large-font header, and the header was misclassified as body text. Fixed by using the median individual *word* height within a block instead, which stays stable regardless of how many lines a paragraph wraps to. Caught immediately by testing the OCR path against real rendered text rather than only checking that text was recovered at all.
 - **Grounding check used substring containment instead of whole-word matching — a real hallucination slipped through live.** Gisting the caption "Table 1: Training configuration" produced a fabricated sentence about a calculator, and it passed the `is_grounded()` fabrication guard's 2-word overlap threshold: one genuine overlap ("training") plus a false one — the invented word "able" is literally a substring of the source word "t**able**". Any short, unusual word in a hallucinated answer had a real chance of being a substring of an unrelated source word. Fixed by comparing against a tokenized whole-word set instead of raw substring containment — the same class of bug as the Day 1 banned-word substring match (`"compared"` containing `"red"`), recurring in a different validator. This is exactly the kind of fabrication the hybrid architecture's safety net is supposed to catch, and it was a real near-miss caught by testing on realistic content (a labelled caption) that a synthetic test fixture happened not to exercise.
+
+**Post-viva R&D sprint, Week 1 (evaluation harness + model selection —
+not bugs found in shipped behavior, but real findings from building the
+infrastructure to measure and improve it):**
+- **Built a real evaluation harness, not just a demo script.** 28 gold-standard
+  questions (`backend/eval/benchmark_questions.json`) against the English demo
+  document — 14 direct-lookup facts, 8 figure/table explanations (including
+  cross-reference questions spanning two elements), and 6 deliberately
+  unanswerable questions to grade honest abstention rather than reward a
+  confident guess. Every fact is pulled directly from `build_demo_pdfs.py`'s
+  actual generated text, not memory, so grading against it is grading against
+  ground truth. Scoring code (`backend/eval/run_harness.py`) runs the real
+  `/process` + `/ask` pipeline end-to-end and reports lookup accuracy, explain
+  fact-coverage, routing correctness, and abstention rate, with embedding
+  similarity (`sentence-transformers`) as a secondary signal.
+- **Baseline (TF-IDF retrieval + flan-t5-small): 14% lookup accuracy, 40%
+  explain fact-coverage, 0% correct abstention on unanswerable questions**
+  (`backend/eval/results/baseline_tfidf_flant5small.json`). The 0% abstention
+  figure is a genuine, unflattering finding: `NO_MATCH_ANSWER` never fires in
+  practice because TF-IDF always finds *some* passage above its similarity
+  threshold, and nothing currently checks whether that passage actually
+  contains the answer — every one of the 6 unanswerable questions got a
+  confident-sounding fragment back instead of an honest "I don't know."
+- **Root cause found for most lookup failures, not just a low score.** Three
+  different per-category count questions (melanocytic nevus: 6705, melanoma:
+  1113, dermatofibroma: 115) all returned the identical wrong answer — "ten
+  thousand and fifteen," the dataset's *total*, not any specific category.
+  Cause: table cell content is never indexed for Q&A retrieval at all — only
+  header/body text goes into `document_store`'s retrievable blocks; a table's
+  own auto-generated description is stored separately and reachable only via
+  the "explain this table" exact-match path (#17/#18). There was no correct
+  passage to retrieve in the first place, regardless of model quality. This
+  is a concrete, scoped fix for the planned retrieval upgrade, not a vague
+  "improve accuracy" goal.
+- **Base-model bake-off for the planned Tier 2 upgrade** (`backend/eval/model_bakeoff.py`,
+  4-bit, `Qwen2.5-7B-Instruct` vs. `Llama-3.1-8B-Instruct` vs. `Gemma-2-9B-it`,
+  via unsloth's ungated pre-quantized re-uploads since the original Meta/Google
+  repos require manual gated-access approval not set up in this environment).
+  **Qwen2.5-7B-Instruct wins**: fastest in both English and Sinhala, and the
+  only one of the three that fits entirely within the dev machine's 6GB VRAM
+  without spilling into system RAM. Real nuance found rather than glossed
+  over: all three models tended to echo the Sinhala question back rather than
+  answer it under plain greedy decoding — a known low-resource-language
+  failure mode, flagged for a dedicated Sinhala evaluation pass with better
+  prompting/decoding before any Sinhala go/no-go decision is made.
+- **QLoRA fine-tuning feasibility check, fallback rule triggered as designed.**
+  Fine-tuning the 7B model "passed" in the sense of not crashing, but peaked
+  at 8.82GB — over the physical 6.44GB VRAM available, silently spilling into
+  slower system RAM via Windows' GPU memory fallback. The 3B tier
+  (`Qwen2.5-3B-Instruct`) peaked at 3.30GB, comfortably within budget, and
+  trained 5-7x faster per step. Per a fallback rule agreed before running the
+  test (not decided after seeing an inconvenient result): fine-tuning moves to
+  the 3B model; inference/deployment stays on the zero-shot 7B model, since
+  that half already fit comfortably on its own. LoRA adapters don't transfer
+  between different base model sizes, so these are two separate candidates to
+  compare on the harness later, not "7B, now fine-tuned."
 
 ## Suggested demo script
 
