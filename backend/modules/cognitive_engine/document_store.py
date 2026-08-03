@@ -14,6 +14,7 @@ a persistence layer.
 """
 import logging
 
+import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -28,6 +29,24 @@ _STORE: dict = {}
 # genuinely relevant match ("what does the letter say about the student")
 # scored 0.329 against the correct paragraph. 0.25 sits between the two.
 MIN_CONFIDENT_SIMILARITY = 0.25
+
+# Multilingual so the same index works for both English and Sinhala
+# documents -- same model already used by backend/eval/run_harness.py's
+# embedding-similarity metric, reused rather than introducing a second
+# model choice. Small enough to embed a document's blocks in well under a
+# second on CPU; no GPU dependency for this step.
+_EMBEDDER_MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
+_embedder = None
+
+
+def _ensure_embedder_loaded():
+    global _embedder
+    if _embedder is not None:
+        return
+    from sentence_transformers import SentenceTransformer
+    logger.info(f"Loading semantic retrieval embedder '{_EMBEDDER_MODEL_NAME}' (first use only)...")
+    _embedder = SentenceTransformer(_EMBEDDER_MODEL_NAME)
+    logger.info("Semantic retrieval embedder ready.")
 
 
 def register_document(doc_id: str, blocks: list, doc_language: str = "en") -> None:
@@ -49,10 +68,27 @@ def register_document(doc_id: str, blocks: list, doc_language: str = "en") -> No
             # e.g. every block was only stopwords -- no usable signal
             vectorizer, matrix = None, None
 
+    # Semantic (embedding) index, built alongside the TF-IDF one above, not
+    # replacing it yet -- computed once at process time, same as the TF-IDF
+    # matrix, so a query never pays the embedding cost. Not yet consulted
+    # by find_relevant_block()/the /ask endpoint; that wiring is a separate
+    # step once semantic vs. TF-IDF recall has actually been compared.
+    block_embeddings = None
+    if texts:
+        try:
+            _ensure_embedder_loaded()
+            block_embeddings = _embedder.encode(
+                texts, convert_to_numpy=True, normalize_embeddings=True, show_progress_bar=False,
+            )
+        except Exception as e:
+            logger.warning(f"Semantic embedding index unavailable for doc_id '{doc_id}', TF-IDF only: {e}")
+            block_embeddings = None
+
     _STORE[doc_id] = {
         "blocks": blocks,
         "vectorizer": vectorizer,
         "matrix": matrix,
+        "block_embeddings": block_embeddings,
         "doc_language": doc_language,
     }
     logger.info(f"Registered {len(blocks)} retrievable blocks for doc_id '{doc_id}' (language={doc_language})")
@@ -142,3 +178,44 @@ def find_relevant_block(doc_id: str, question: str):
     if similarities[best_idx] < MIN_CONFIDENT_SIMILARITY:
         return None
     return entry["blocks"][best_idx]
+
+
+def find_relevant_blocks_semantic(doc_id: str, question: str, top_k: int = 5) -> list:
+    """
+    Embedding-based retrieval, returning the top-k most similar blocks
+    (unlike find_relevant_block's single best match) with their similarity
+    scores -- deliberately multi-result, since a single keyword/embedding
+    match being wrong is exactly the retrieval-recall failure mode the
+    planned RAG upgrade needs multiple candidate passages to be robust to.
+
+    Returns [] if the document isn't registered, has no blocks, or the
+    embedder is unavailable -- callers must treat that the same as "no
+    match", not an error. No confidence threshold here (unlike
+    find_relevant_block's MIN_CONFIDENT_SIMILARITY) -- filtering weak
+    matches is left to the caller once this is actually wired into the
+    /ask decision path, so this function stays a plain, inspectable
+    retrieval primitive rather than baking in a policy prematurely.
+    """
+    entry = _STORE.get(doc_id)
+    if not entry or not entry["blocks"] or entry.get("block_embeddings") is None:
+        return []
+
+    try:
+        _ensure_embedder_loaded()
+        question_embedding = _embedder.encode(
+            [question], convert_to_numpy=True, normalize_embeddings=True, show_progress_bar=False,
+        )[0]
+    except Exception as e:
+        logger.warning(f"Semantic retrieval unavailable for doc_id '{doc_id}': {e}")
+        return []
+
+    # Both sides are L2-normalized (normalize_embeddings=True above), so a
+    # plain dot product IS cosine similarity -- no need for sklearn's
+    # cosine_similarity here.
+    similarities = entry["block_embeddings"] @ question_embedding
+    top_indices = np.argsort(similarities)[::-1][:top_k]
+
+    return [
+        {"block": entry["blocks"][i], "similarity": float(similarities[i])}
+        for i in top_indices
+    ]
