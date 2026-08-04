@@ -1,0 +1,212 @@
+{
+  "lookup": {
+    "n": 14,
+    "tfidf_recall_at_1": 0.35714285714285715,
+    "semantic_recall_at_1": 0.42857142857142855,
+    "semantic_recall_at_3": 0.5,
+    "semantic_recall_at_5": 0.5
+  },
+  "unanswerable": {
+    "n": 6,
+    "tfidf_false_positive_rate": 0.3333333333333333,
+    "avg_semantic_top1_similarity": 0.45216666666666666
+  },
+  "results": [
+    {
+      "id": "lookup_01",
+      "category": "lookup",
+      "question": "How many diagnostic categories does this study cover?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": true,
+      "semantic_top3_found_answer": true,
+      "semantic_top5_found_answer": true,
+      "semantic_top1_similarity": 0.583
+    },
+    {
+      "id": "lookup_02",
+      "category": "lookup",
+      "question": "What learning rate was used for training?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": false,
+      "semantic_top1_found_answer": false,
+      "semantic_top3_found_answer": false,
+      "semantic_top5_found_answer": false,
+      "semantic_top1_similarity": 0.537
+    },
+    {
+      "id": "lookup_03",
+      "category": "lookup",
+      "question": "What batch size was used?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": false,
+      "semantic_top1_found_answer": false,
+      "semantic_top3_found_answer": false,
+      "semantic_top5_found_answer": false,
+      "semantic_top1_similarity": 0.324
+    },
+    {
+      "id": "lookup_04",
+      "category": "lookup",
+      "question": "How many epochs were the models trained for?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": false,
+      "semantic_top3_found_answer": false,
+      "semantic_top5_found_answer": false,
+      "semantic_top1_similarity": 0.575
+    },
+    {
+      "id": "lookup_05",
+      "category": "lookup",
+      "question": "What optimizer was used for training?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": false,
+      "semantic_top1_found_answer": false,
+      "semantic_top3_found_answer": false,
+      "semantic_top5_found_answer": false,
+      "semantic_top1_similarity": 0.584
+    },
+    {
+      "id": "lookup_06",
+      "category": "lookup",
+      "question": "How many images are in the melanocytic nevus category?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": false,
+      "semantic_top3_found_answer": false,
+      "semantic_top5_found_answer": false,
+      "semantic_top1_similarity": 0.643
+    },
+    {
+      "id": "lookup_07",
+      "category": "lookup",
+      "question": "How many images are in the melanoma category?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": false,
+      "semantic_top3_found_answer": false,
+      "semantic_top5_found_answer": false,
+      "semantic_top1_similarity": 0.773
+    },
+    {
+      "id": "lookup_08",
+      "category": "lookup",
+      "question": "What is the total number of dermoscopic images in the dataset?",
+      "tfidf_found_answer": true,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": true,
+      "semantic_top3_found_answer": true,
+      "semantic_top5_found_answer": true,
+      "semantic_top1_similarity": 0.695
+    },
+    {
+      "id": "lookup_09",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned EfficientNet-B0 achieve?",
+      "tfidf_found_answer": true,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": true,
+      "semantic_top3_found_answer": true,
+      "semantic_top5_found_answer": true,
+      "semantic_top1_similarity": 0.852
+    },
+    {
+      "id": "lookup_10",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned ResNet-18 achieve?",
+      "tfidf_found_answer": true,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": true,
+      "semantic_top3_found_answer": true,
+      "semantic_top5_found_answer": true,
+      "semantic_top1_similarity": 0.761
+    },
+    {
+      "id": "lookup_11",
+      "category": "lookup",
+      "question": "What overall accuracy did the custom network trained from scratch achieve?",
+      "tfidf_found_answer": true,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": true,
+      "semantic_top3_found_answer": true,
+      "semantic_top5_found_answer": true,
+      "semantic_top1_similarity": 0.786
+    },
+    {
+      "id": "lookup_12",
+      "category": "lookup",
+      "question": "What train/validation/test split ratio was used?",
+      "tfidf_found_answer": true,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": false,
+      "semantic_top3_found_answer": true,
+      "semantic_top5_found_answer": true,
+      "semantic_top1_similarity": 0.482
+    },
+    {
+      "id": "lookup_13",
+      "category": "lookup",
+      "question": "Which two categories are most often confused with each other?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": true,
+      "semantic_top3_found_answer": true,
+      "semantic_top5_found_answer": true,
+      "semantic_top1_similarity": 0.367
+    },
+    {
+      "id": "lookup_14",
+      "category": "lookup",
+      "question": "How many images are in the dermatofibroma category?",
+      "tfidf_found_answer": false,
+      "tfidf_returned_a_block": true,
+      "semantic_top1_found_answer": false,
+      "semantic_top3_found_answer": false,
+      "semantic_top5_found_answer": false,
+      "semantic_top1_similarity": 0.719
+    },
+    {
+      "id": "unanswerable_01",
+      "category": "unanswerable",
+      "question": "What programming language was used to implement the models?",
+      "tfidf_wrongly_returned_a_block": false,
+      "semantic_top1_similarity": 0.377
+    },
+    {
+      "id": "unanswerable_02",
+      "category": "unanswerable",
+      "question": "Who funded this research?",
+      "tfidf_wrongly_returned_a_block": false,
+      "semantic_top1_similarity": 0.317
+    },
+    {
+      "id": "unanswerable_03",
+      "category": "unanswerable",
+      "question": "What GPU or hardware was used for training?",
+      "tfidf_wrongly_returned_a_block": false,
+      "semantic_top1_similarity": 0.504
+    },
+    {
+      "id": "unanswerable_04",
+      "category": "unanswerable",
+      "question": "What is the model's inference time per image?",
+      "tfidf_wrongly_returned_a_block": false,
+      "semantic_top1_similarity": 0.44
+    },
+    {
+      "id": "unanswerable_05",
+      "category": "unanswerable",
+      "question": "How does this system's accuracy compare to a human dermatologist's diagnostic accuracy?",
+      "tfidf_wrongly_returned_a_block": true,
+      "semantic_top1_similarity": 0.559
+    },
+    {
+      "id": "unanswerable_06",
+      "category": "unanswerable",
+      "question": "What F1 score did the custom network achieve?",
+      "tfidf_wrongly_returned_a_block": true,
+      "semantic_top1_similarity": 0.516
+    }
+  ]
+}
