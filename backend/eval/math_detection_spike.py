@@ -84,6 +84,64 @@ def analyze(pdf_path: Path) -> dict:
     }
 
 
+def describe_math_region(text: str, fonts_used: set) -> str:
+    """
+    Day 2 of the spike: category-level structural description, not full
+    semantic translation. Real math spans (see the arXiv paper's raw span
+    dump) are fragmented glyph-level pieces positioned by (x, y)
+    coordinates, not a clean parse tree -- there is no reliable way to
+    say "this is a fraction with x squared in the numerator" from text
+    layout alone without real 2D spatial reasoning (fraction bars as
+    vector lines, exponent height/vertical-offset analysis), which is a
+    meaningfully bigger and riskier undertaking than detection. This
+    instead names which CATEGORIES of math notation are present -- still
+    deterministic, still zero hallucination risk, honest about what it
+    doesn't know.
+    """
+    categories = []
+    if any(c in text for c in "≤≥<>≠"):
+        categories.append("an inequality or comparison")
+    if "{" in text or "}" in text:
+        categories.append("set notation")
+    if "∑" in text:
+        categories.append("a summation")
+    if "∫" in text:
+        categories.append("an integral")
+    if "∏" in text:
+        categories.append("a product")
+    if "√" in text:
+        categories.append("a square root")
+    if any(f.endswith(("7", "8")) for f in fonts_used if "CMMI" in f or "CMSY" in f):
+        categories.append("subscripted or superscripted variables")
+
+    if not categories:
+        return "a mathematical expression"
+    if len(categories) == 1:
+        return categories[0]
+    return ", ".join(categories[:-1]) + f", and {categories[-1]}"
+
+
+def _cluster_and_describe(pdf_path: Path, page_index: int) -> None:
+    """Groups math-font spans on one page into line-level regions and describes each -- a concrete example, not exhaustive coverage."""
+    doc = fitz.open(str(pdf_path))
+    page = doc[page_index]
+    d = page.get_text("dict")
+
+    for block in d["blocks"]:
+        for line in block.get("lines", []):
+            math_spans_in_line = [
+                s for s in line["spans"] if any(m in s["font"] for m in MATH_FONT_MARKERS)
+            ]
+            if not math_spans_in_line:
+                continue
+            combined_text = "".join(s["text"] for s in math_spans_in_line)
+            fonts_used = {s["font"] for s in math_spans_in_line}
+            description = describe_math_region(combined_text, fonts_used)
+            print(f"  Raw glyphs: {combined_text!r:40}  ->  Described as: {description}")
+
+    doc.close()
+
+
 if __name__ == "__main__":
     for pdf_path in sorted(REAL_DOCS_DIR.glob("*.pdf")):
         result = analyze(pdf_path)
@@ -92,3 +150,6 @@ if __name__ == "__main__":
         print(f"  Math-range unicode chars: {result['math_unicode_chars'] or 'none'}")
         print(f"  Total vector drawings: {result['total_vector_drawings']}")
         print(f"  Verdict -- likely contains real equations: {result['likely_has_equations']}")
+
+    print(f"\n{'=' * 70}\nDay 2: category-level structural descriptions (arXiv paper, page 2)\n{'=' * 70}")
+    _cluster_and_describe(REAL_DOCS_DIR / "arxiv_2col_2504.01241v1.pdf", page_index=1)
