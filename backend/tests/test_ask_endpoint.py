@@ -228,6 +228,43 @@ def test_ask_content_question_still_uses_keyword_retrieval(signed_letter_pdf):
     assert result["matched_page"] == 0  # found via normal single-passage retrieval, not the whole-document fallback
 
 
+def test_ask_finds_a_specific_table_cell_value(table_value_pdf):
+    """
+    Regression test for the Aug 6 fix: table cell text was never
+    extracted (ingestion.py hardcoded "text": "" for every table block)
+    nor indexed for Q&A (main.py only ever indexed header/body text) --
+    a question about a specific table value had no correct passage to
+    retrieve at all, confirmed live via the evaluation harness (three
+    different per-category count questions all returned the dataset's
+    TOTAL from a nearby paragraph, the only text that existed to match
+    against). Both are fixed now: the fixture's counts appear nowhere
+    except inside the table itself.
+    """
+    try:
+        from fastapi.testclient import TestClient
+        import main
+    except Exception as e:
+        pytest.skip(f"Could not import main.py (missing model/dependency): {e}")
+
+    try:
+        with TestClient(main.app) as client:
+            data = _process_sample_pdf(client, table_value_pdf)
+            doc_id = data["doc_id"]
+
+            response = client.post(
+                f"/api/v1/document/{doc_id}/ask",
+                data={"question": "How many images are in the melanocytic nevus category?"},
+            )
+    except Exception as e:
+        pytest.skip(f"Full pipeline unreachable (likely no network for gTTS): {e}")
+
+    if response.status_code != 200:
+        pytest.skip(f"/ask returned {response.status_code}, likely an environment issue: {response.text}")
+
+    result = response.json()
+    assert "6705" in result["answer"]
+
+
 def test_ask_with_no_question_or_audio_returns_400(sample_pdf):
     try:
         from fastapi.testclient import TestClient

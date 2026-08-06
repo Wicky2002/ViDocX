@@ -176,6 +176,29 @@ def _mostly_inside(inner_bbox, outer_bbox, threshold: float = TABLE_OVERLAP_THRE
     return (intersection_area / inner_area) >= threshold
 
 
+def _format_table_text(rows: list) -> str:
+    """
+    Flattens a PyMuPDF table's extracted cells into plain retrievable
+    text -- "Learning rate: 0.001. Batch size: 32." for a 2-column
+    table, or a pipe-joined row for wider ones. This is what makes a
+    specific cell value (e.g. "6705" for a class-distribution row)
+    findable by Q&A retrieval at all -- table blocks previously carried
+    no text whatsoever, so a question about a specific table value had
+    no correct passage to retrieve regardless of retrieval method or
+    generation quality (confirmed live: three different per-category
+    count questions all returned the dataset's TOTAL from a nearby
+    paragraph, the only text that existed to match against).
+    """
+    lines = []
+    for row in rows:
+        cells = [str(c).strip() if c is not None else "" for c in row]
+        cells = [c for c in cells if c]
+        if not cells:
+            continue
+        lines.append(f"{cells[0]}: {cells[1]}" if len(cells) == 2 else " | ".join(cells))
+    return ". ".join(lines)
+
+
 def _detect_tables(page) -> list:
     """
     Uses PyMuPDF's built-in table finder (available since PyMuPDF 1.23) rather
@@ -188,9 +211,13 @@ def _detect_tables(page) -> list:
         found = page.find_tables()
         for table in found.tables:
             bbox = list(table.bbox)
+            try:
+                text = _format_table_text(table.extract())
+            except Exception:
+                text = ""  # cell extraction is best-effort too -- row/col counts below still work either way
             tables.append({
                 "kind": "table",
-                "text": "",
+                "text": text,
                 "bbox": bbox,
                 "avg_font_size": 0.0,
                 "bold_ratio": 0.0,

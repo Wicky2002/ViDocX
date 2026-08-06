@@ -261,6 +261,19 @@ async def process_document(file: UploadFile = File(...)):
                             definition="",
                         )
                 else:  # figure or table
+                    # Raw table cell text costs nothing to index (no LLM
+                    # call) -- do it regardless of the narration cap, same
+                    # principle already applied to header/body above, so
+                    # Q&A can find a specific cell value even for a table
+                    # that itself never gets voiced in a capped demo run.
+                    if block_type == "table" and el.get("text", "").strip():
+                        retrievable_blocks.append({
+                            "text": el["text"],
+                            "bbox": bbox_norm,
+                            "page": page_idx,
+                            "type": "table",
+                        })
+
                     if over_narration_cap:
                         continue  # skip the (potentially LLM-backed) description call for elements we won't narrate anyway
                     concepts = graph_db.get_document_concepts(doc_id)
@@ -280,6 +293,18 @@ async def process_document(file: UploadFile = File(...)):
                         "bbox": bbox_norm,
                         "page": page_idx,
                     })
+                    # Figures have no raw extractable text (they're
+                    # images) -- their generated description is the only
+                    # textual proxy available, so index that for Q&A
+                    # instead. Tables already indexed their raw cell text
+                    # above (before the cap check), so not duplicated here.
+                    if block_type == "figure":
+                        retrievable_blocks.append({
+                            "text": narration_text,
+                            "bbox": bbox_norm,
+                            "page": page_idx,
+                            "type": "figure",
+                        })
 
                 if not narration_text.strip():
                     continue
@@ -561,7 +586,19 @@ async def ask_question(
             "audio_url": audio_url,
         }
 
-    block = document_store.find_relevant_block(doc_id, question_text)
+    # Semantic (embedding) retrieval is the default now, not TF-IDF's
+    # single best match -- most of "the LLM can't really answer things"
+    # turned out to be a retrieval-recall problem, not a generation one
+    # (confirmed: semantic top-3/top-5 measurably beats TF-IDF recall@1
+    # on the evaluation harness). TF-IDF stays as a fallback in case the
+    # embedder is ever unavailable, rather than leaving Q&A with nothing.
+    semantic_matches = document_store.find_relevant_blocks_semantic(doc_id, question_text, top_k=5)
+    if not semantic_matches:
+        tfidf_block = document_store.find_relevant_block(doc_id, question_text)
+        semantic_matches = [{"block": tfidf_block, "similarity": None}] if tfidf_block else []
+
+    block = semantic_matches[0]["block"] if semantic_matches else None
+    passages = [m["block"]["text"] for m in semantic_matches]
 
     # "who/when/where" questions ask for an entity (a name, date, place)
     # that typically shares NO vocabulary with the question itself --
@@ -581,13 +618,13 @@ async def ask_question(
             answer_text = fallback_answer
             matched_page = None
         elif block is not None:
-            answer_text = cognitive_engine.generate_answer(question_text, block["text"], doc_language=doc_language)
+            answer_text = cognitive_engine.generate_answer_from_passages(question_text, passages, doc_language=doc_language)
             matched_page = block["page"]
         else:
             answer_text = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"])
             matched_page = None
     else:
-        answer_text = cognitive_engine.generate_answer(question_text, block["text"], doc_language=doc_language)
+        answer_text = cognitive_engine.generate_answer_from_passages(question_text, passages, doc_language=doc_language)
         matched_page = block["page"]
 
     answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"

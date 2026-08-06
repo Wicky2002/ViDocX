@@ -95,3 +95,17 @@ def test_simplify_falls_back_to_original_when_tier2_disabled():
 def test_simplify_returns_original_for_empty_text():
     engine = CognitiveEngine()
     assert engine.simplify_text("", doc_language="en") == ""
+
+
+def test_generate_answer_from_passages_uses_top_passage_as_tier1_baseline():
+    # USE_LLM_TIER defaults to false in tests -- Tier 1 must return
+    # passages[0] unchanged, the same safe default as generate_answer.
+    engine = CognitiveEngine()
+    passages = ["Learning rate: 0.001. Batch size: 32.", "Some unrelated passage."]
+    answer = engine.generate_answer_from_passages("What was the learning rate?", passages)
+    assert answer == passages[0]
+
+
+def test_generate_answer_from_passages_returns_empty_string_for_no_passages():
+    engine = CognitiveEngine()
+    assert engine.generate_answer_from_passages("anything", []) == ""

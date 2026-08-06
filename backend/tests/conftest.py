@@ -90,3 +90,38 @@ def _build_signed_letter_pdf(path: Path) -> Path:
 @pytest.fixture
 def signed_letter_pdf(tmp_path) -> Path:
     return _build_signed_letter_pdf(tmp_path / "letter.pdf")
+
+
+def _build_table_value_pdf(path: Path) -> Path:
+    """
+    Regression fixture for the Aug 6 table-indexing fix: a table with
+    specific values that appear NOWHERE else in the document (not even
+    paraphrased in a nearby paragraph) -- proves a question about a
+    specific cell value is answerable purely via the table itself. Reuses
+    build_demo_pdfs.py's own ruled-table helper rather than a hand-rolled
+    one, since that's the drawing approach already confirmed to be
+    reliably detected by PyMuPDF's table finder on the real demo PDF.
+    """
+    from scripts.build_demo_pdfs import _draw_ruled_table
+
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 80), "Class Distribution Study", fontsize=16, fontname="helv")
+    page.insert_textbox(
+        fitz.Rect(72, 110, 500, 160),
+        "The dataset used in this study spans several diagnostic categories, "
+        "with per-category counts summarized in the table below.",
+        fontsize=11, fontname="helv",
+    )
+    _draw_ruled_table(
+        page, origin=(72, 180), col_widths=[150, 80], row_height=20,
+        rows_of_text=[["Category", "Count"], ["Melanocytic nevus", "6705"], ["Melanoma", "1113"]],
+    )
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+@pytest.fixture
+def table_value_pdf(tmp_path) -> Path:
+    return _build_table_value_pdf(tmp_path / "table_value.pdf")

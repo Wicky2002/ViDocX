@@ -1,5 +1,50 @@
-from modules.artificial_retina.ingestion import parse_pdf
+from modules.artificial_retina.ingestion import _format_table_text, parse_pdf
 from modules.artificial_retina.layout_heuristics import classify_elements, compute_baseline_font_size
+
+
+def test_format_table_text_two_column_table_as_key_value_pairs():
+    rows = [["Parameter", "Value"], ["Learning rate", "0.001"], ["Batch size", "32"]]
+    text = _format_table_text(rows)
+    assert "Parameter: Value" in text
+    assert "Learning rate: 0.001" in text
+    assert "Batch size: 32" in text
+
+
+def test_format_table_text_wider_table_uses_pipe_join():
+    rows = [["A", "B", "C"], ["1", "2", "3"]]
+    text = _format_table_text(rows)
+    assert "1 | 2 | 3" in text
+
+
+def test_format_table_text_skips_empty_rows_and_cells():
+    rows = [["", ""], ["Real", "Row"], [None, None]]
+    text = _format_table_text(rows)
+    assert text == "Real: Row"
+
+
+def test_format_table_text_empty_input_returns_empty_string():
+    assert _format_table_text([]) == ""
+
+
+def test_real_demo_table_cell_values_are_extracted():
+    """
+    Regression test for the Aug 6 fix: table blocks previously carried no
+    text at all (ingestion.py hardcoded "text": "") -- a specific cell
+    value like a per-category image count had no correct passage to
+    retrieve, regardless of retrieval method or generation quality.
+    """
+    from pathlib import Path
+    demo_path = Path(__file__).resolve().parent.parent / "data" / "demo_pdfs" / "english_academic_demo.pdf"
+    if not demo_path.exists():
+        import pytest
+        pytest.skip("Demo PDF not built yet (scripts/build_demo_pdfs.py)")
+
+    data = parse_pdf(str(demo_path))
+    all_text = " ".join(
+        el["text"] for page in data["pages"] for el in page["elements"] if el["kind"] == "table"
+    )
+    assert "6705" in all_text  # Melanocytic nevus count, Table 2
+    assert "0.001" in all_text  # Learning rate, Table 1
 
 
 def test_ingestion_extracts_text_and_image_elements(sample_pdf):

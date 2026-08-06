@@ -97,6 +97,42 @@ class CognitiveEngine:
 
         return answer
 
+    def generate_answer_from_passages(self, question: str, passages: list, doc_language: str = "en") -> str:
+        """
+        Like generate_answer, but grounded in MULTIPLE retrieved passages
+        (top-k semantic retrieval, see document_store.find_relevant_blocks_semantic)
+        instead of one -- most of what a single-passage TF-IDF match
+        misses is a retrieval-recall problem, not a generation problem
+        (confirmed: semantic top-1 alone only lifts recall from 36% to
+        43%, but top-3/top-5 reaches 50%, the ceiling given the
+        now-separately-fixed table-indexing gap).
+
+        Tier 1 baseline reads back the single most relevant passage
+        (passages[0], assumed already ranked by the caller) unchanged --
+        still zero hallucination risk, still the safe default. Tier 2
+        paraphrases using ALL passages joined as context, so a fact split
+        across two retrieved blocks (or simply ranked second) still has a
+        chance to reach the answer.
+        """
+        if not passages:
+            return ""
+
+        baseline = passages[0]
+        combined_context = "\n".join(passages)
+
+        answer = baseline
+        if _local_llm and doc_language == "en":
+            try:
+                candidate = _local_llm.generate_answer(question, combined_context)
+                if _local_llm.is_valid_answer(candidate) and _local_llm.is_grounded(candidate, combined_context):
+                    answer = candidate
+                else:
+                    logger.info("Tier 2 multi-passage answer failed validation/grounding, falling back to the top passage.")
+            except Exception as e:
+                logger.warning(f"Tier 2 multi-passage answer generation failed, falling back to the top passage: {e}")
+
+        return answer
+
     def answer_from_full_document(self, question: str, full_document_text: str, doc_language: str = "en") -> str | None:
         """
         Fallback for when document_store.find_relevant_block() finds no
