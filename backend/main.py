@@ -139,6 +139,11 @@ async def process_document(file: UploadFile = File(...)):
         # can never overwrite the real paragraph before it.
         last_substantial_context = ""
         MIN_SUBSTANTIAL_WORDS = 12
+        # The most recent header seen -- i.e. which section we're currently
+        # under. Used to write a genuine Concept-to-Concept graph edge (not
+        # just "both in this document") when a body paragraph under this
+        # section is found to relate to an earlier concept.
+        current_section_concept = ""
         elements_rendered = 0
         retrievable_blocks = []  # header/body text, fed to document_store for the /ask endpoint
         visual_elements = []  # figure/table descriptions + their substantial context, for the "explain this figure/table" voice intent
@@ -229,6 +234,16 @@ async def process_document(file: UploadFile = File(...)):
                             frame = classify_frame(
                                 original_text, running_context, concepts_for_frame, doc_language=document_language,
                             )
+                            # Real evidence this paragraph -- under the
+                            # current section -- relates to an earlier
+                            # concept: record it as an actual graph edge,
+                            # not just narrate the cue and forget it.
+                            if frame["frame_type"] == "related_concept" and frame["concept_name"]:
+                                graph_db.create_concept_relates_to(
+                                    doc_id=doc_id,
+                                    from_concept=current_section_concept,
+                                    to_concept=frame["concept_name"],
+                                )
                             # "Semantic retina": narrate a gist by default,
                             # not verbatim text -- a deliberate, informed
                             # choice (see engine.simplify_text's docstring
@@ -260,6 +275,7 @@ async def process_document(file: UploadFile = File(...)):
                             concept_name=original_text,
                             definition="",
                         )
+                        current_section_concept = original_text
                 else:  # figure or table
                     # Raw table cell text costs nothing to index (no LLM
                     # call) -- do it regardless of the narration cap, same
