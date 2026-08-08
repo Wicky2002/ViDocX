@@ -265,6 +265,43 @@ def test_ask_finds_a_specific_table_cell_value(table_value_pdf):
     assert "6705" in result["answer"]
 
 
+def test_get_graph_facts_returns_neighborhood_of_the_best_matching_concept(monkeypatch):
+    """
+    _get_graph_facts (main.py) composes best_matching_concept (already
+    tested via template_engine/semantic_framing) with
+    graph_db.get_concept_neighborhood (already tested via mocked Neo4j in
+    test_graph_db.py) -- this just verifies the composition wires them
+    together correctly, using a real graph_db.py that's forced into "not
+    connected" behavior by monkeypatching its own no-op-safe methods.
+    """
+    import main
+
+    monkeypatch.setattr(main.graph_db, "get_document_concepts", lambda doc_id: [
+        {"name": "Methodology", "definition": ""},
+        {"name": "Results", "definition": ""},
+    ])
+    monkeypatch.setattr(main.graph_db, "get_concept_neighborhood", lambda doc_id, concept_name: (
+        [{"name": "Results", "definition": ""}] if concept_name == "Methodology" else []
+    ))
+
+    facts = main._get_graph_facts("doc1", "As described in Methodology, three architectures are compared.", "en")
+
+    assert facts == ["Results"]
+
+
+def test_get_graph_facts_returns_empty_list_when_nothing_matches(monkeypatch):
+    import main
+
+    monkeypatch.setattr(main.graph_db, "get_document_concepts", lambda doc_id: [
+        {"name": "Methodology", "definition": ""},
+    ])
+    monkeypatch.setattr(main.graph_db, "get_concept_neighborhood", lambda doc_id, concept_name: [])
+
+    facts = main._get_graph_facts("doc1", "Completely unrelated text about the weather.", "en")
+
+    assert facts == []
+
+
 def test_ask_with_no_question_or_audio_returns_400(sample_pdf):
     try:
         from fastapi.testclient import TestClient

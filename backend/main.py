@@ -35,7 +35,7 @@ from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules.cognitive_engine.engine import CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
 from modules.cognitive_engine import document_store, speech_to_text
-from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, generate_frame_cue
+from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept
 
 # How many narrated elements (headers/body blocks/figures) to render audio
 # for, per document, in one request -- bounds live-demo runtime on long PDFs
@@ -472,6 +472,24 @@ def _detect_playback_command(text: str):
     return None
 
 
+def _get_graph_facts(doc_id: str, text: str, doc_language: str) -> list:
+    """
+    Finds which known concept `text` (a question, or a figure/table's
+    context paragraph) relates to, then returns the names of every OTHER
+    concept the knowledge graph has recorded as genuinely connected to it
+    (graph_db.get_concept_neighborhood's RELATES_TO edges, not just "also
+    in this document"). Returns [] if there's no matching concept or no
+    recorded relationships -- callers must treat that as "no graph
+    context available", the same convention used throughout graph_db.py.
+    """
+    concepts = graph_db.get_document_concepts(doc_id)
+    concept_name = best_matching_concept(text, concepts, doc_language=doc_language)
+    if not concept_name:
+        return []
+    neighborhood = graph_db.get_concept_neighborhood(doc_id, concept_name)
+    return [n["name"] for n in neighborhood]
+
+
 @app.post("/api/v1/document/{doc_id}/ask")
 async def ask_question(
     doc_id: str,
@@ -575,8 +593,10 @@ async def ask_question(
         # registered figure/table description exactly.
         visual = document_store.find_visual_element(doc_id, context_text)
         if visual is not None:
+            graph_facts = _get_graph_facts(doc_id, visual["context"], doc_language)
             simplified_text = cognitive_engine.explain_visual_element(
                 visual["type"], visual["context"], visual["text"], doc_language=doc_language,
+                graph_facts=graph_facts,
             )
             response_mode = "explain_visual"
         else:
@@ -615,6 +635,7 @@ async def ask_question(
 
     block = semantic_matches[0]["block"] if semantic_matches else None
     passages = [m["block"]["text"] for m in semantic_matches]
+    graph_facts = _get_graph_facts(doc_id, question_text, doc_language)
 
     # "who/when/where" questions ask for an entity (a name, date, place)
     # that typically shares NO vocabulary with the question itself --
@@ -634,7 +655,7 @@ async def ask_question(
             answer_text = fallback_answer
             matched_page = None
         elif block is not None:
-            answer_text = cognitive_engine.generate_answer_from_passages(question_text, passages, doc_language=doc_language)
+            answer_text = cognitive_engine.generate_answer_from_passages(question_text, passages, doc_language=doc_language, graph_facts=graph_facts)
             matched_page = block["page"]
         else:
             answer_text = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"])

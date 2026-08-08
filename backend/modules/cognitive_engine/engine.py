@@ -97,7 +97,9 @@ class CognitiveEngine:
 
         return answer
 
-    def generate_answer_from_passages(self, question: str, passages: list, doc_language: str = "en") -> str:
+    def generate_answer_from_passages(
+        self, question: str, passages: list, doc_language: str = "en", graph_facts: list | None = None,
+    ) -> str:
         """
         Like generate_answer, but grounded in MULTIPLE retrieved passages
         (top-k semantic retrieval, see document_store.find_relevant_blocks_semantic)
@@ -113,12 +115,25 @@ class CognitiveEngine:
         paraphrases using ALL passages joined as context, so a fact split
         across two retrieved blocks (or simply ranked second) still has a
         chance to reach the answer.
+
+        graph_facts: names of concepts the knowledge graph has recorded as
+        genuinely RELATES_TO the concept this question is about (see
+        graph_db.get_concept_neighborhood) -- structured, already-true
+        facts, not free text pulled from anywhere. Only reaches Tier 2's
+        prompt (as an explicitly labeled, separate line so the model can't
+        confuse it with the retrieved passage itself); Tier 1's baseline
+        is untouched, since it must stay pure extractive readback.
+        Whether a claimed relationship must actually match one of these
+        facts is a validation question for the grounding check, not this
+        function -- this only injects them as available context.
         """
         if not passages:
             return ""
 
         baseline = passages[0]
         combined_context = "\n".join(passages)
+        if graph_facts:
+            combined_context = f"Related concepts from the document's knowledge graph: {', '.join(graph_facts)}.\n{combined_context}"
 
         answer = baseline
         if _local_llm and doc_language == "en":
@@ -184,6 +199,7 @@ class CognitiveEngine:
 
     def explain_visual_element(
         self, element_type: str, context_text: str, description: str, doc_language: str = "en",
+        graph_facts: list | None = None,
     ) -> str:
         """
         On-demand comprehensive explanation of a figure/table, requested
@@ -211,12 +227,27 @@ class CognitiveEngine:
         a further generation call). This carries no additional
         hallucination risk: both halves were independently validated
         before this function ever runs.
+
+        graph_facts: names of concepts the knowledge graph has recorded as
+        genuinely RELATES_TO the concept this figure/table is about (see
+        graph_db.get_concept_neighborhood). Appended the same way as the
+        row/column count in generate_description -- plain string
+        concatenation of an already-true fact, not fed to the LLM, so this
+        cannot introduce a new hallucination risk.
         """
         if not context_text.strip():
             return description  # nothing to relate it to beyond its own description
 
         context_gist = self.simplify_text(context_text, doc_language=doc_language)
-        return f"{description} {context_gist}".strip()
+        explanation = f"{description} {context_gist}".strip()
+
+        if graph_facts:
+            if doc_language == "si":
+                explanation += f" මෙය {', '.join(graph_facts)} සමඟද සම්බන්ධ වේ."
+            else:
+                explanation += f" This also relates to {', '.join(graph_facts)}, covered elsewhere in this document."
+
+        return explanation
 
     def simplify_text(self, text: str, doc_language: str = "en") -> str:
         """

@@ -1,3 +1,4 @@
+from modules.cognitive_engine import engine as engine_module
 from modules.cognitive_engine import template_engine
 from modules.cognitive_engine.engine import CognitiveEngine
 
@@ -109,3 +110,80 @@ def test_generate_answer_from_passages_uses_top_passage_as_tier1_baseline():
 def test_generate_answer_from_passages_returns_empty_string_for_no_passages():
     engine = CognitiveEngine()
     assert engine.generate_answer_from_passages("anything", []) == ""
+
+
+def test_graph_facts_do_not_affect_the_tier1_baseline():
+    # Tier 1 must stay pure extractive readback regardless of graph_facts
+    # -- they're only ever allowed to reach Tier 2's prompt context.
+    engine = CognitiveEngine()
+    passages = ["Learning rate: 0.001. Batch size: 32.", "Some unrelated passage."]
+    answer = engine.generate_answer_from_passages(
+        "What was the learning rate?", passages, graph_facts=["Methodology", "Results"],
+    )
+    assert answer == passages[0]
+
+
+def test_graph_facts_are_prepended_to_the_tier2_prompt_context(monkeypatch):
+    fake_llm = type("FakeLLM", (), {})()
+    captured = {}
+
+    def fake_generate_answer(question, context):
+        captured["context"] = context
+        return "0.001"
+
+    fake_llm.generate_answer = fake_generate_answer
+    fake_llm.is_valid_answer = lambda text: True
+    fake_llm.is_grounded = lambda text, context: True
+    monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
+
+    engine = CognitiveEngine()
+    engine.generate_answer_from_passages(
+        "What was the learning rate?", ["Learning rate: 0.001."], doc_language="en",
+        graph_facts=["Methodology", "Training Configuration"],
+    )
+
+    assert "Methodology" in captured["context"]
+    assert "Training Configuration" in captured["context"]
+    assert "Learning rate: 0.001." in captured["context"]  # the retrieved passage is still there too
+
+
+def test_generate_answer_from_passages_works_without_graph_facts(monkeypatch):
+    """graph_facts is optional -- omitting it must not break the existing call sites."""
+    engine = CognitiveEngine()
+    answer = engine.generate_answer_from_passages("anything", ["A passage."])
+    assert answer == "A passage."
+
+
+def test_explain_visual_element_appends_graph_facts_alongside_context_gist():
+    engine = CognitiveEngine()
+    result = engine.explain_visual_element(
+        "table",
+        context_text="Three architectures are compared under an identical training regimen.",
+        description="This is a table about training configuration.",
+        graph_facts=["Results", "Discussion"],
+    )
+    assert "This is a table about training configuration." in result
+    assert "Results" in result
+    assert "Discussion" in result
+
+
+def test_explain_visual_element_without_graph_facts_is_unchanged():
+    engine = CognitiveEngine()
+    result = engine.explain_visual_element(
+        "table",
+        context_text="Three architectures are compared under an identical training regimen.",
+        description="This is a table about training configuration.",
+    )
+    assert "Results" not in result and "relates to" not in result.lower()
+
+
+def test_explain_visual_element_appends_graph_facts_in_sinhala():
+    engine = CognitiveEngine()
+    result = engine.explain_visual_element(
+        "table",
+        context_text="පුහුණු වින්‍යාසය පිළිබඳ තොරතුරු.",
+        description="මෙය පුහුණු වින්‍යාසය පිළිබඳ වගුවකි.",
+        doc_language="si",
+        graph_facts=["ප්‍රතිඵල"],
+    )
+    assert "ප්‍රතිඵල" in result
