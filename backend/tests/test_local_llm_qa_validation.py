@@ -53,3 +53,42 @@ def test_is_grounded_rejects_substring_false_positives():
     # Sanity check the fix doesn't over-correct: a genuine two-word overlap must still pass.
     genuine = "The training configuration uses a fixed batch size."
     assert local_llm.is_grounded(genuine, source, min_overlap_words=2) is True
+
+
+def test_is_graph_grounded_passes_with_no_subject_concept():
+    """No subject concept means no graph signal available -- must not block the answer."""
+    assert local_llm.is_graph_grounded("Related to Results.", None, ["Results", "Discussion"], []) is True
+
+
+def test_is_graph_grounded_passes_with_no_known_concepts():
+    assert local_llm.is_graph_grounded("Related to Results.", "Methodology", [], []) is True
+
+
+def test_is_graph_grounded_accepts_mentioning_only_the_subject_itself():
+    known = ["Methodology", "Results", "Discussion"]
+    assert local_llm.is_graph_grounded("This is part of Methodology.", "Methodology", known, []) is True
+
+
+def test_is_graph_grounded_accepts_a_real_neighbor():
+    known = ["Methodology", "Results", "Discussion"]
+    answer = "This relates to Results, discussed earlier."
+    assert local_llm.is_graph_grounded(answer, "Methodology", known, valid_neighbors=["Results"]) is True
+
+
+def test_is_graph_grounded_rejects_a_fabricated_relationship():
+    """
+    The real failure mode this check exists for: both "Methodology" and
+    "Discussion" are genuine concepts in the document (so a plain
+    text-overlap check would pass this fine), but the graph never
+    recorded a RELATES_TO edge between them -- claiming otherwise is a
+    fabricated relationship, not a fabricated fact out of nowhere.
+    """
+    known = ["Methodology", "Results", "Discussion"]
+    answer = "This relates to Discussion, covered elsewhere."
+    assert local_llm.is_graph_grounded(answer, "Methodology", known, valid_neighbors=["Results"]) is False
+
+
+def test_is_graph_grounded_ignores_concepts_not_mentioned_at_all():
+    known = ["Methodology", "Results", "Discussion"]
+    answer = "The learning rate was 0.001."
+    assert local_llm.is_graph_grounded(answer, "Methodology", known, valid_neighbors=["Results"]) is True

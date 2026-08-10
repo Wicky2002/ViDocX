@@ -472,22 +472,31 @@ def _detect_playback_command(text: str):
     return None
 
 
-def _get_graph_facts(doc_id: str, text: str, doc_language: str) -> list:
+def _get_graph_facts(doc_id: str, text: str, doc_language: str) -> dict:
     """
     Finds which known concept `text` (a question, or a figure/table's
-    context paragraph) relates to, then returns the names of every OTHER
-    concept the knowledge graph has recorded as genuinely connected to it
-    (graph_db.get_concept_neighborhood's RELATES_TO edges, not just "also
-    in this document"). Returns [] if there's no matching concept or no
-    recorded relationships -- callers must treat that as "no graph
-    context available", the same convention used throughout graph_db.py.
+    context paragraph) relates to, then returns everything needed both
+    for graph-fact injection AND the hybrid grounding check (Aug 10):
+
+      - "subject_concept": the matched concept, or None
+      - "known_concepts": every concept name known in this document --
+        needed so a generated answer mentioning one that ISN'T a real
+        neighbor can be caught as a fabricated relationship
+      - "neighbors": the subject's actual RELATES_TO neighbors
+        (graph_db.get_concept_neighborhood's edges, not just "also in
+        this document")
+
+    All empty/None if there's no matching concept -- callers must treat
+    that as "no graph context available", the same convention used
+    throughout graph_db.py.
     """
     concepts = graph_db.get_document_concepts(doc_id)
-    concept_name = best_matching_concept(text, concepts, doc_language=doc_language)
-    if not concept_name:
-        return []
-    neighborhood = graph_db.get_concept_neighborhood(doc_id, concept_name)
-    return [n["name"] for n in neighborhood]
+    known_concepts = [c["name"] for c in concepts]
+    subject_concept = best_matching_concept(text, concepts, doc_language=doc_language)
+    neighbors = []
+    if subject_concept:
+        neighbors = [n["name"] for n in graph_db.get_concept_neighborhood(doc_id, subject_concept)]
+    return {"subject_concept": subject_concept, "known_concepts": known_concepts, "neighbors": neighbors}
 
 
 @app.post("/api/v1/document/{doc_id}/ask")
@@ -593,10 +602,10 @@ async def ask_question(
         # registered figure/table description exactly.
         visual = document_store.find_visual_element(doc_id, context_text)
         if visual is not None:
-            graph_facts = _get_graph_facts(doc_id, visual["context"], doc_language)
+            graph_context = _get_graph_facts(doc_id, visual["context"], doc_language)
             simplified_text = cognitive_engine.explain_visual_element(
                 visual["type"], visual["context"], visual["text"], doc_language=doc_language,
-                graph_facts=graph_facts,
+                graph_facts=graph_context["neighbors"],
             )
             response_mode = "explain_visual"
         else:
@@ -635,7 +644,7 @@ async def ask_question(
 
     block = semantic_matches[0]["block"] if semantic_matches else None
     passages = [m["block"]["text"] for m in semantic_matches]
-    graph_facts = _get_graph_facts(doc_id, question_text, doc_language)
+    graph_context = _get_graph_facts(doc_id, question_text, doc_language)
 
     # "who/when/where" questions ask for an entity (a name, date, place)
     # that typically shares NO vocabulary with the question itself --
@@ -655,13 +664,21 @@ async def ask_question(
             answer_text = fallback_answer
             matched_page = None
         elif block is not None:
-            answer_text = cognitive_engine.generate_answer_from_passages(question_text, passages, doc_language=doc_language, graph_facts=graph_facts)
+            answer_text = cognitive_engine.generate_answer_from_passages(
+                question_text, passages, doc_language=doc_language,
+                graph_facts=graph_context["neighbors"], subject_concept=graph_context["subject_concept"],
+                known_concepts=graph_context["known_concepts"],
+            )
             matched_page = block["page"]
         else:
             answer_text = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"])
             matched_page = None
     else:
-        answer_text = cognitive_engine.generate_answer_from_passages(question_text, passages, doc_language=doc_language)
+        answer_text = cognitive_engine.generate_answer_from_passages(
+            question_text, passages, doc_language=doc_language,
+            graph_facts=graph_context["neighbors"], subject_concept=graph_context["subject_concept"],
+            known_concepts=graph_context["known_concepts"],
+        )
         matched_page = block["page"]
 
     answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"

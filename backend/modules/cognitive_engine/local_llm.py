@@ -202,6 +202,45 @@ def is_grounded(answer: str, source_text: str, min_overlap_words: int = 1) -> bo
     return overlap >= min_overlap_words
 
 
+def is_graph_grounded(answer: str, subject_concept: str | None, known_concepts: list, valid_neighbors: list) -> bool:
+    """
+    The second half of the hybrid grounding check: is_grounded() catches
+    text fabricated out of nowhere, but says nothing about a DIFFERENT
+    failure mode -- an answer that confidently claims a connection
+    between two real, correctly-spelled document concepts that aren't
+    actually related. A model can pass the word-overlap check while still
+    inventing a relationship, since both concept names genuinely do
+    appear "in the source" somewhere in the document, just never
+    connected to each other.
+
+    Checks every OTHER known concept name (whole-phrase match, case-
+    insensitive) mentioned in the answer against the subject concept's
+    real RELATES_TO neighbors (graph_db.get_concept_neighborhood) --
+    mentioning one that isn't a real neighbor is treated as a fabricated
+    relationship. This is necessarily approximate: mentioning a concept's
+    name isn't proof the answer is CLAIMING a relationship to it (it
+    could be incidental, e.g. quoting "as shown in Table 2"), so this can
+    reject some genuinely fine answers -- a false-positive rejection here
+    just falls back to the safe Tier 1 baseline, never straight to the
+    user, so the cost of being over-cautious is low.
+
+    Returns True (nothing to check) if there's no subject concept or no
+    known concepts at all -- callers must treat that as "no graph signal
+    available", the same convention as the rest of this module, not a
+    failure.
+    """
+    if not subject_concept or not known_concepts:
+        return True
+
+    valid = {subject_concept} | set(valid_neighbors)
+    for concept in known_concepts:
+        if concept == subject_concept or concept in valid:
+            continue
+        if re.search(rf"\b{re.escape(concept)}\b", answer, re.IGNORECASE):
+            return False
+    return True
+
+
 def is_valid(text: str) -> bool:
     """Guards against the small model rambling, going blank, echoing a bare
     noun phrase, or breaking Rule 1 (no visual aesthetics)."""

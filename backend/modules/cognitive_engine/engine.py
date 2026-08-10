@@ -99,6 +99,7 @@ class CognitiveEngine:
 
     def generate_answer_from_passages(
         self, question: str, passages: list, doc_language: str = "en", graph_facts: list | None = None,
+        subject_concept: str | None = None, known_concepts: list | None = None,
     ) -> str:
         """
         Like generate_answer, but grounded in MULTIPLE retrieved passages
@@ -123,9 +124,16 @@ class CognitiveEngine:
         prompt (as an explicitly labeled, separate line so the model can't
         confuse it with the retrieved passage itself); Tier 1's baseline
         is untouched, since it must stay pure extractive readback.
-        Whether a claimed relationship must actually match one of these
-        facts is a validation question for the grounding check, not this
-        function -- this only injects them as available context.
+
+        subject_concept / known_concepts: together with graph_facts (as
+        the subject's valid neighbors), these feed the HYBRID grounding
+        check -- text grounding (is_grounded, unchanged) catches fabricated
+        text, and is_graph_grounded additionally catches a candidate that
+        confidently claims a connection between two real document concepts
+        that were never actually linked in the graph. Both checks must
+        pass. Omitting these two params (main.py always supplies them, but
+        callers aren't required to) simply skips the graph half, same as
+        before this check existed.
         """
         if not passages:
             return ""
@@ -139,8 +147,14 @@ class CognitiveEngine:
         if _local_llm and doc_language == "en":
             try:
                 candidate = _local_llm.generate_answer(question, combined_context)
-                if _local_llm.is_valid_answer(candidate) and _local_llm.is_grounded(candidate, combined_context):
+                text_grounded = _local_llm.is_valid_answer(candidate) and _local_llm.is_grounded(candidate, combined_context)
+                graph_grounded = _local_llm.is_graph_grounded(
+                    candidate, subject_concept, known_concepts or [], graph_facts or [],
+                )
+                if text_grounded and graph_grounded:
                     answer = candidate
+                elif not graph_grounded:
+                    logger.info("Tier 2 multi-passage answer claimed an unverified graph relationship, falling back to the top passage.")
                 else:
                     logger.info("Tier 2 multi-passage answer failed validation/grounding, falling back to the top passage.")
             except Exception as e:

@@ -134,6 +134,7 @@ def test_graph_facts_are_prepended_to_the_tier2_prompt_context(monkeypatch):
     fake_llm.generate_answer = fake_generate_answer
     fake_llm.is_valid_answer = lambda text: True
     fake_llm.is_grounded = lambda text, context: True
+    fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: True
     monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
 
     engine = CognitiveEngine()
@@ -145,6 +146,49 @@ def test_graph_facts_are_prepended_to_the_tier2_prompt_context(monkeypatch):
     assert "Methodology" in captured["context"]
     assert "Training Configuration" in captured["context"]
     assert "Learning rate: 0.001." in captured["context"]  # the retrieved passage is still there too
+
+
+def test_generate_answer_from_passages_falls_back_when_graph_grounding_fails(monkeypatch):
+    """
+    The candidate passes text-grounding (both concept names genuinely
+    appear somewhere in the source) but the graph never actually recorded
+    a relationship between them -- the hybrid check must catch this and
+    fall back to the safe Tier 1 baseline, not just the text-only check.
+    """
+    fake_llm = type("FakeLLM", (), {})()
+    fake_llm.generate_answer = lambda question, context: "This relates to Discussion, covered elsewhere."
+    fake_llm.is_valid_answer = lambda text: True
+    fake_llm.is_grounded = lambda text, context: True
+    fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: False
+    monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
+
+    engine = CognitiveEngine()
+    passages = ["Methodology involves three architectures."]
+    answer = engine.generate_answer_from_passages(
+        "What does the methodology involve?", passages, doc_language="en",
+        graph_facts=["Results"], subject_concept="Methodology",
+        known_concepts=["Methodology", "Results", "Discussion"],
+    )
+
+    assert answer == passages[0]  # fell back to the Tier 1 baseline, not the fabricated candidate
+
+
+def test_generate_answer_from_passages_uses_candidate_when_graph_grounding_passes(monkeypatch):
+    fake_llm = type("FakeLLM", (), {})()
+    fake_llm.generate_answer = lambda question, context: "This relates to Results, covered earlier."
+    fake_llm.is_valid_answer = lambda text: True
+    fake_llm.is_grounded = lambda text, context: True
+    fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: True
+    monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
+
+    engine = CognitiveEngine()
+    answer = engine.generate_answer_from_passages(
+        "What does the methodology involve?", ["Methodology involves three architectures."], doc_language="en",
+        graph_facts=["Results"], subject_concept="Methodology",
+        known_concepts=["Methodology", "Results", "Discussion"],
+    )
+
+    assert answer == "This relates to Results, covered earlier."
 
 
 def test_generate_answer_from_passages_works_without_graph_facts(monkeypatch):

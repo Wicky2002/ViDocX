@@ -273,6 +273,10 @@ def test_get_graph_facts_returns_neighborhood_of_the_best_matching_concept(monke
     test_graph_db.py) -- this just verifies the composition wires them
     together correctly, using a real graph_db.py that's forced into "not
     connected" behavior by monkeypatching its own no-op-safe methods.
+
+    Returns a dict, not a bare list -- Aug 10's hybrid grounding check
+    also needs the matched subject concept and the full list of known
+    concepts, not just the neighbor names.
     """
     import main
 
@@ -284,12 +288,16 @@ def test_get_graph_facts_returns_neighborhood_of_the_best_matching_concept(monke
         [{"name": "Results", "definition": ""}] if concept_name == "Methodology" else []
     ))
 
-    facts = main._get_graph_facts("doc1", "As described in Methodology, three architectures are compared.", "en")
+    context = main._get_graph_facts("doc1", "As described in Methodology, three architectures are compared.", "en")
 
-    assert facts == ["Results"]
+    assert context == {
+        "subject_concept": "Methodology",
+        "known_concepts": ["Methodology", "Results"],
+        "neighbors": ["Results"],
+    }
 
 
-def test_get_graph_facts_returns_empty_list_when_nothing_matches(monkeypatch):
+def test_get_graph_facts_returns_empty_when_nothing_matches(monkeypatch):
     import main
 
     monkeypatch.setattr(main.graph_db, "get_document_concepts", lambda doc_id: [
@@ -297,9 +305,9 @@ def test_get_graph_facts_returns_empty_list_when_nothing_matches(monkeypatch):
     ])
     monkeypatch.setattr(main.graph_db, "get_concept_neighborhood", lambda doc_id, concept_name: [])
 
-    facts = main._get_graph_facts("doc1", "Completely unrelated text about the weather.", "en")
+    context = main._get_graph_facts("doc1", "Completely unrelated text about the weather.", "en")
 
-    assert facts == []
+    assert context == {"subject_concept": None, "known_concepts": ["Methodology"], "neighbors": []}
 
 
 def test_ask_with_no_question_or_audio_returns_400(sample_pdf):
