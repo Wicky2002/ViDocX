@@ -2,17 +2,17 @@
   {
     "file": "arxiv_2col_2504.01241v1.pdf",
     "process_ok": true,
-    "process_time_s": 203.3,
+    "process_time_s": 216.7,
     "pages": 5,
     "elements_narrated": 60,
     "language": "en",
     "ask_ok": true,
-    "answer_preview": "This is a figure. Refer to the surrounding text for context."
+    "answer_preview": "This is a figure related to '4 Evaluation and Measurement of Catastrophic Forgetting and Learning', a concept introduced earlier in this document."
   },
   {
     "file": "plos_one_journal.pone.0302424.pdf",
     "process_ok": true,
-    "process_time_s": 264.0,
+    "process_time_s": 249.9,
     "pages": 23,
     "elements_narrated": 60,
     "language": "en",
@@ -22,7 +22,7 @@
   {
     "file": "kdu_irc_conference_paper.pdf",
     "process_ok": true,
-    "process_time_s": 266.1,
+    "process_time_s": 261.4,
     "pages": 8,
     "elements_narrated": 60,
     "language": "en",
@@ -32,7 +32,7 @@
   {
     "file": "sinhala_grade10_buddhism_textbook.pdf",
     "process_ok": true,
-    "process_time_s": 382.9,
+    "process_time_s": 411.9,
     "pages": 144,
     "elements_narrated": 60,
     "language": "en",
@@ -42,7 +42,7 @@
   {
     "file": "scanned_grade5_scholarship_exam_2012.pdf",
     "process_ok": true,
-    "process_time_s": 137.5,
+    "process_time_s": 146.1,
     "pages": 19,
     "elements_narrated": 60,
     "language": "si",
