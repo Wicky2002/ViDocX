@@ -59,3 +59,40 @@ def test_earcon_generation_produces_short_mono_tone():
         tone = generate_earcon(frame_type)
         assert tone.channels == 1
         assert 100 <= len(tone) <= 300  # a short cue, not a long clip
+
+
+def test_earcon_defaults_to_tier1_and_is_unaffected_by_the_new_parameter():
+    """Omitting confidence must reproduce the exact original pure-sine tone -- no existing caller should be affected."""
+    for frame_type in ("new_topic", "continuation", "related_concept"):
+        assert generate_earcon(frame_type).raw_data == generate_earcon(frame_type, confidence="tier1").raw_data
+
+
+def test_tier2_earcon_has_a_different_waveform_than_tier1_at_the_same_pitch():
+    """The confidence cue is a timbre change (an added overtone), not a pitch change -- same frame_type, different waveform."""
+    for frame_type in ("new_topic", "continuation", "related_concept"):
+        tier1 = generate_earcon(frame_type, confidence="tier1")
+        tier2 = generate_earcon(frame_type, confidence="tier2")
+        assert tier1.raw_data != tier2.raw_data
+
+
+def test_tier1_and_tier2_earcons_have_matching_peak_loudness():
+    """
+    The confidence cue must read as a timbre difference, not a loudness
+    difference -- a louder tone would signal "more urgent", not "less
+    certain". Peak amplitude should match within a small tolerance despite
+    the added overtone.
+    """
+    import numpy as np
+
+    for frame_type in ("new_topic", "continuation", "related_concept"):
+        tier1 = generate_earcon(frame_type, confidence="tier1")
+        tier2 = generate_earcon(frame_type, confidence="tier2")
+        peak1 = np.abs(np.array(tier1.get_array_of_samples())).max()
+        peak2 = np.abs(np.array(tier2.get_array_of_samples())).max()
+        assert abs(int(peak1) - int(peak2)) / peak1 < 0.05
+
+
+def test_tier2_earcon_still_preserves_the_frame_type_pitch_distinction():
+    """The structural (pitch) cue must stay recognizable underneath the confidence (timbre) cue layered on top."""
+    tier2_tones = {ft: generate_earcon(ft, confidence="tier2") for ft in EARCON_FREQUENCIES_HZ}
+    assert len({t.raw_data for t in tier2_tones.values()}) == 3  # still three distinct tones, not collapsed together

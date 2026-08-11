@@ -67,9 +67,32 @@ EARCON_FREQUENCIES_HZ = {
 EARCON_DURATION_MS = 180
 EARCON_SAMPLE_RATE = 24000
 
+# Confidence dimension, independent of frame_type's pitch above -- a
+# listener learns the two cues separately over time: pitch says WHAT KIND
+# of content this is (structural framing), timbre says HOW CERTAIN it is
+# (provenance). "tier1" (deterministic templates / extractive readback,
+# cannot hallucinate) stays a single pure sine -- the simplest possible
+# tone, matching "this is a plain fact." "tier2" (a validated but still
+# generated paraphrase) adds a second partial one octave above the
+# fundamental at a third of its amplitude -- real additive synthesis, not
+# an arbitrary effect: a harmonic overtone measurably brightens/thickens
+# perceived timbre while the fundamental still anchors the same pitch
+# identity, so the frame_type cue stays recognizable underneath the
+# confidence cue layered on top of it.
+EARCON_OVERTONE_RATIO = 2.0
+EARCON_OVERTONE_AMPLITUDE = 1.0 / 3.0
 
-def generate_earcon(frame_type: str) -> "AudioSegment":
-    """Short mono tone marking the structural frame of the upcoming paragraph. Centering/positioning is the caller's job."""
+
+def generate_earcon(frame_type: str, confidence: str = "tier1") -> "AudioSegment":
+    """
+    Short mono tone marking the structural frame of the upcoming paragraph
+    (pitch, see EARCON_FREQUENCIES_HZ) and, independently, whether its
+    content is Tier 1 (certain, "tier1", the default) or a Tier 2
+    validated generation ("tier2") -- timbre. Centering/positioning is the
+    caller's job. Passing no confidence argument reproduces the exact
+    original pure-sine tone byte-for-byte, so every existing caller is
+    unaffected until deliberately wired to pass "tier2" (Aug 12).
+    """
     freq = EARCON_FREQUENCIES_HZ.get(frame_type, EARCON_FREQUENCIES_HZ["new_topic"])
     n_samples = int(EARCON_SAMPLE_RATE * EARCON_DURATION_MS / 1000.0)
     t = np.linspace(0, EARCON_DURATION_MS / 1000.0, n_samples, endpoint=False)
@@ -80,7 +103,23 @@ def generate_earcon(frame_type: str) -> "AudioSegment":
     envelope[:fade_samples] = np.linspace(0, 1, fade_samples)
     envelope[-fade_samples:] = np.linspace(1, 0, fade_samples)
 
-    tone = (np.sin(2 * np.pi * freq * t) * envelope * 0.3 * 32767).astype(np.int16)
+    waveform = np.sin(2 * np.pi * freq * t)
+    if confidence == "tier2":
+        overtone = np.sin(2 * np.pi * freq * EARCON_OVERTONE_RATIO * t)
+        waveform = waveform + EARCON_OVERTONE_AMPLITUDE * overtone
+        # Normalize to the waveform's OWN actual peak, not a divisor
+        # assuming the two partials peak simultaneously -- they don't:
+        # harmonically related sinusoids peak at different phases, so the
+        # true peak of the sum is less than the naive (1 + overtone
+        # amplitude) sum would suggest. Dividing by that naive sum was
+        # tried first and measurably under-loudened tier2 by ~13% (caught
+        # by a peak-matching test, not assumed correct). Normalizing to
+        # the real max guarantees an exact match by construction: the
+        # confidence cue is a timbre change, not a loudness change -- a
+        # quieter tone would read as "less important", the wrong signal.
+        waveform = waveform / np.max(np.abs(waveform))
+
+    tone = (waveform * envelope * 0.3 * 32767).astype(np.int16)
 
     return AudioSegment(
         data=tone.tobytes(),
@@ -330,7 +369,9 @@ class SpatialAudioEngine:
 
             raise
 
-    def render_frame_intro(self, frame_type: str, cue_text: str, element_id: str, lang: str = "en") -> str:
+    def render_frame_intro(
+        self, frame_type: str, cue_text: str, element_id: str, lang: str = "en", confidence: str = "tier1",
+    ) -> str:
         """
         Renders the "semantic retina" structural framing cue (earcon +
         short spoken label) as its own short audio clip, centered -- no
@@ -338,8 +379,13 @@ class SpatialAudioEngine:
         from the spatially-varying content that plays right after it via
         render_element. Raises on failure; callers must catch and skip the
         intro rather than lose the paragraph's actual content over it.
+
+        confidence: passed straight through to generate_earcon -- "tier1"
+        (default) preserves the exact original tone; wiring which value a
+        given paragraph actually gets is main.py's job (Aug 12), not this
+        rendering layer's.
         """
-        earcon = generate_earcon(frame_type)
+        earcon = generate_earcon(frame_type, confidence=confidence)
         cue_speech = _generate_speech_segment(cue_text, lang, f"{element_id}_cue")
         combined_mono = earcon + AudioSegment.silent(duration=80) + cue_speech
 
