@@ -25,7 +25,13 @@ def test_explain_visual_element_combines_description_and_context_gist(monkeypatc
     was shorter). The fix combines them deterministically instead --
     this test locks in that combination, not a model call.
     """
-    monkeypatch.setattr(CognitiveEngine, "simplify_text", lambda self, text, doc_language="en": "GIST_OF_CONTEXT")
+    # explain_visual_element_with_confidence (Aug 12) calls
+    # simplify_text_with_confidence internally, not the plain simplify_text
+    # wrapper -- patch the one actually on the call path.
+    monkeypatch.setattr(
+        CognitiveEngine, "simplify_text_with_confidence",
+        lambda self, text, doc_language="en": ("GIST_OF_CONTEXT", "tier2"),
+    )
     engine = CognitiveEngine()
     result = engine.explain_visual_element("figure", "some rich surrounding paragraph", "This is a figure.", doc_language="en")
     assert result == "This is a figure. GIST_OF_CONTEXT"

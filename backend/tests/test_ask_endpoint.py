@@ -43,6 +43,7 @@ def test_ask_with_typed_text_finds_relevant_passage(sample_pdf):
     assert result["answer"]
     assert "verbatim" in result["answer"].lower()  # the sample PDF's body paragraph mentions this
     assert result["matched_page"] == 0
+    assert result["confidence"] in ("tier1", "tier2")  # USE_LLM_TIER defaults false in tests -- expect tier1
     if result["audio_url"]:
         assert result["audio_url"].startswith("/audio/")
 
@@ -81,6 +82,7 @@ def test_ask_verbatim_intent_returns_the_supplied_context_unchanged(sample_pdf):
     result = response.json()
     assert result["mode"] == "verbatim"
     assert result["answer"] == original
+    assert result["confidence"] == "tier1"  # unmodified original text -- always certain
 
 
 def test_ask_unknown_doc_id_returns_404():
@@ -133,6 +135,12 @@ def test_ask_routes_simplify_intent_through_the_same_control(sample_pdf):
     result = response.json()
     assert result["mode"] == "simplify"
     assert result["answer"]  # never empty -- falls back to the original text if the model can't help
+    # simplify_text always attempts Tier 2 regardless of USE_LLM_TIER (see
+    # its own docstring -- otherwise "Simplify" would be a no-op), unlike
+    # generate_answer_from_passages which IS gated by that flag. So either
+    # confidence is legitimately possible here depending on whether this
+    # specific input passed validation/grounding.
+    assert result["confidence"] in ("tier1", "tier2")
 
 
 def test_ask_without_simplify_intent_ignores_context_text(sample_pdf):

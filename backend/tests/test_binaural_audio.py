@@ -1,3 +1,6 @@
+import os
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -72,3 +75,39 @@ def test_binaural_render_at_center_keeps_channels_close_in_level():
 
     # No ILD/head-shadow difference expected at dead center
     assert np.abs(left).mean() == pytest.approx(np.abs(right).mean(), rel=0.05)
+
+
+# --- Aug 12: on-demand Q&A/explain-visual confidence earcon ---
+# Tone-only (no gTTS/spoken label), so unlike render_frame_intro this is
+# testable without a network dependency.
+
+def test_render_confidence_earcon_writes_a_stereo_wav_file():
+    engine = SpatialAudioEngine()
+    output_path = None
+    try:
+        output_path = engine.render_confidence_earcon("tier1", "test_element_123")
+        assert Path(output_path).exists()
+        from pydub import AudioSegment
+        clip = AudioSegment.from_wav(output_path)
+        assert clip.channels == 2
+        assert 100 <= len(clip) <= 300  # a short cue, matching generate_earcon's duration
+    finally:
+        if output_path and Path(output_path).exists():
+            os.remove(output_path)
+
+
+def test_render_confidence_earcon_tier1_and_tier2_produce_different_audio():
+    engine = SpatialAudioEngine()
+    tier1_path = tier2_path = None
+    try:
+        tier1_path = engine.render_confidence_earcon("tier1", "test_element_tier1")
+        tier2_path = engine.render_confidence_earcon("tier2", "test_element_tier2")
+
+        from pydub import AudioSegment
+        tier1_clip = AudioSegment.from_wav(tier1_path)
+        tier2_clip = AudioSegment.from_wav(tier2_path)
+        assert tier1_clip.raw_data != tier2_clip.raw_data
+    finally:
+        for p in (tier1_path, tier2_path):
+            if p and Path(p).exists():
+                os.remove(p)

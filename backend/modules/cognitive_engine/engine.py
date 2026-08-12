@@ -101,7 +101,24 @@ class CognitiveEngine:
         self, question: str, passages: list, doc_language: str = "en", graph_facts: list | None = None,
         subject_concept: str | None = None, known_concepts: list | None = None,
     ) -> str:
+        """Thin wrapper over generate_answer_from_passages_with_confidence() for callers that don't need the confidence tag."""
+        return self.generate_answer_from_passages_with_confidence(
+            question, passages, doc_language=doc_language, graph_facts=graph_facts,
+            subject_concept=subject_concept, known_concepts=known_concepts,
+        )[0]
+
+    def generate_answer_from_passages_with_confidence(
+        self, question: str, passages: list, doc_language: str = "en", graph_facts: list | None = None,
+        subject_concept: str | None = None, known_concepts: list | None = None,
+    ) -> tuple[str, str]:
         """
+        Returns (answer, confidence) where confidence is "tier1" (the
+        extractive baseline, cannot hallucinate) or "tier2" (a validated
+        Tier 2 generation) -- used to pick which earcon timbre plays
+        before the spoken answer (Aug 12, see spatial_audio.py's
+        generate_earcon). generate_answer_from_passages() itself stays a
+        plain string return so no existing caller/test needed to change.
+
         Like generate_answer, but grounded in MULTIPLE retrieved passages
         (top-k semantic retrieval, see document_store.find_relevant_blocks_semantic)
         instead of one -- most of what a single-passage TF-IDF match
@@ -136,14 +153,14 @@ class CognitiveEngine:
         before this check existed.
         """
         if not passages:
-            return ""
+            return "", "tier1"
 
         baseline = passages[0]
         combined_context = "\n".join(passages)
         if graph_facts:
             combined_context = f"Related concepts from the document's knowledge graph: {', '.join(graph_facts)}.\n{combined_context}"
 
-        answer = baseline
+        answer, confidence = baseline, "tier1"
         if _local_llm and doc_language == "en":
             try:
                 candidate = _local_llm.generate_answer(question, combined_context)
@@ -152,7 +169,7 @@ class CognitiveEngine:
                     candidate, subject_concept, known_concepts or [], graph_facts or [],
                 )
                 if text_grounded and graph_grounded:
-                    answer = candidate
+                    answer, confidence = candidate, "tier2"
                 elif not graph_grounded:
                     logger.info("Tier 2 multi-passage answer claimed an unverified graph relationship, falling back to the top passage.")
                 else:
@@ -160,7 +177,7 @@ class CognitiveEngine:
             except Exception as e:
                 logger.warning(f"Tier 2 multi-passage answer generation failed, falling back to the top passage: {e}")
 
-        return answer
+        return answer, confidence
 
     def answer_from_full_document(self, question: str, full_document_text: str, doc_language: str = "en") -> str | None:
         """
@@ -215,7 +232,29 @@ class CognitiveEngine:
         self, element_type: str, context_text: str, description: str, doc_language: str = "en",
         graph_facts: list | None = None,
     ) -> str:
+        """Thin wrapper over explain_visual_element_with_confidence() for callers that don't need the confidence tag."""
+        return self.explain_visual_element_with_confidence(
+            element_type, context_text, description, doc_language=doc_language, graph_facts=graph_facts,
+        )[0]
+
+    def explain_visual_element_with_confidence(
+        self, element_type: str, context_text: str, description: str, doc_language: str = "en",
+        graph_facts: list | None = None,
+    ) -> tuple[str, str]:
         """
+        Returns (explanation, confidence) for the Aug 12 earcon wiring.
+        Simplification, disclosed rather than hidden: this response is a
+        composite (the figure/table's own stored description, generated
+        at /process time, plus a freshly-generated context gist) and
+        genuinely tracking the FIRST part's original tier would need
+        threading confidence through document_store's stored visual
+        elements too. Instead, this uses the freshly-generated context
+        gist's own confidence (simplify_text_with_confidence, computed
+        right now, not stored) as representative of the whole utterance --
+        the part that's actually being generated live, at the moment the
+        earcon plays, is the more relevant signal for "how certain is
+        what I'm about to hear", even if not a complete picture.
+
         On-demand comprehensive explanation of a figure/table, requested
         via "tell me about this figure"/"explain this table" -- distinct
         from generate_description() (the short blurb narrated
@@ -250,9 +289,9 @@ class CognitiveEngine:
         cannot introduce a new hallucination risk.
         """
         if not context_text.strip():
-            return description  # nothing to relate it to beyond its own description
+            return description, "tier1"  # nothing generated -- just the already-validated stored description
 
-        context_gist = self.simplify_text(context_text, doc_language=doc_language)
+        context_gist, confidence = self.simplify_text_with_confidence(context_text, doc_language=doc_language)
         explanation = f"{description} {context_gist}".strip()
 
         if graph_facts:
@@ -261,10 +300,19 @@ class CognitiveEngine:
             else:
                 explanation += f" This also relates to {', '.join(graph_facts)}, covered elsewhere in this document."
 
-        return explanation
+        return explanation, confidence
 
     def simplify_text(self, text: str, doc_language: str = "en") -> str:
+        """Thin wrapper over simplify_text_with_confidence() for callers that don't need the confidence tag."""
+        return self.simplify_text_with_confidence(text, doc_language=doc_language)[0]
+
+    def simplify_text_with_confidence(self, text: str, doc_language: str = "en") -> tuple[str, str]:
         """
+        Returns (text, confidence) for the Aug 12 earcon wiring --
+        confidence is "tier1" whenever this falls back to the original
+        text unchanged (any failure case below), "tier2" only when a
+        validated, grounded Tier 2 gist is actually used.
+
         On-demand plain-language rewrite of a paragraph, requested
         explicitly by the user via the UI's "Simplify" action -- NOT
         applied automatically to every paragraph. Verbatim narration
@@ -283,26 +331,26 @@ class CognitiveEngine:
         "give back what was asked, unmodified" is the safe floor here.
         """
         if doc_language != "en" or not text.strip():
-            return text  # flan-t5-small has no meaningful Sinhala capability
+            return text, "tier1"  # flan-t5-small has no meaningful Sinhala capability
 
         try:
             from . import local_llm
         except Exception as e:
             logger.warning(f"Simplification unavailable: {e}")
-            return text
+            return text, "tier1"
 
         try:
             candidate = local_llm.simplify(text)
         except Exception as e:
             logger.warning(f"Simplification generation failed: {e}")
-            return text
+            return text, "tier1"
 
         if not local_llm.is_valid_answer(candidate):
             logger.info("Simplified text failed validation, returning original.")
-            return text
+            return text, "tier1"
 
         if not local_llm.is_grounded(candidate, text, min_overlap_words=2):
             logger.info("Simplified text failed grounding check (looks fabricated), returning original.")
-            return text
+            return text, "tier1"
 
-        return candidate
+        return candidate, "tier2"

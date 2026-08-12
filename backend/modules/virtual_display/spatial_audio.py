@@ -67,6 +67,14 @@ EARCON_FREQUENCIES_HZ = {
 EARCON_DURATION_MS = 180
 EARCON_SAMPLE_RATE = 24000
 
+# Fixed pitch for on-demand Q&A/explain-visual confidence earcons (see
+# render_confidence_earcon below) -- these aren't a structural narration
+# frame, so they intentionally don't borrow new_topic/related_concept's
+# established meaning. "continuation" doubles as a reasonable semantic
+# fit too: an on-demand answer is conceptually continuing the
+# conversation, not introducing a new document topic.
+CONFIDENCE_EARCON_FRAME = "continuation"
+
 # Confidence dimension, independent of frame_type's pitch above -- a
 # listener learns the two cues separately over time: pitch says WHAT KIND
 # of content this is (structural framing), timbre says HOW CERTAIN it is
@@ -397,5 +405,29 @@ class SpatialAudioEngine:
         stereo = AudioSegment.from_mono_audiosegments(combined_mono, combined_mono)
 
         output_file = AUDIO_DIR / f"spatial_{element_id}_intro.wav"
+        stereo.export(str(output_file), format="wav")
+        return str(output_file)
+
+    def render_confidence_earcon(self, confidence: str, element_id: str) -> str:
+        """
+        Short, centered, TONE-ONLY cue (no spoken label) marking whether
+        the on-demand Q&A/explain-visual answer that follows is Tier 1
+        (certain) or Tier 2 (generated) -- see engine.py's Aug 12
+        _with_confidence methods for how confidence is determined.
+        Deliberately no spoken words: the whole point of conveying
+        confidence AS SOUND is doing it without extra spoken caveats
+        cluttering every answer.
+
+        Uses CONFIDENCE_EARCON_FRAME (a fixed neutral pitch) rather than
+        new_topic/continuation/related_concept -- a Q&A answer isn't a
+        structural narration frame, so borrowing one of those pitches'
+        established meanings here would be confusing, not informative.
+        Prepended to render_element's own output by the caller, same
+        concatenation pattern as render_frame_intro.
+        """
+        earcon = generate_earcon(CONFIDENCE_EARCON_FRAME, confidence=confidence)
+        stereo = AudioSegment.from_mono_audiosegments(earcon, earcon)
+
+        output_file = AUDIO_DIR / f"spatial_{element_id}_confidence.wav"
         stereo.export(str(output_file), format="wav")
         return str(output_file)

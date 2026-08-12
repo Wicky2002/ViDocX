@@ -231,3 +231,112 @@ def test_explain_visual_element_appends_graph_facts_in_sinhala():
         graph_facts=["ප්‍රතිඵල"],
     )
     assert "ප්‍රතිඵල" in result
+
+
+# --- Aug 12: confidence-tagged variants, for the earcon timbre wiring ---
+
+def test_simplify_with_confidence_reports_tier1_on_fallback():
+    """USE_LLM_TIER defaults to false in tests -- must fall back to the original text, tagged tier1."""
+    engine = CognitiveEngine()
+    text, confidence = engine.simplify_text_with_confidence("Some paragraph.", doc_language="en")
+    assert text == "Some paragraph."
+    assert confidence == "tier1"
+
+
+def test_simplify_with_confidence_reports_tier1_for_sinhala():
+    engine = CognitiveEngine()
+    text, confidence = engine.simplify_text_with_confidence("වාක්‍යයක්.", doc_language="si")
+    assert confidence == "tier1"
+
+
+def test_simplify_with_confidence_reports_tier2_on_successful_generation(monkeypatch):
+    # simplify_text_with_confidence does its own `from . import local_llm`
+    # (not the module-level `_local_llm` used by the passages/answer
+    # methods) -- patch the real, already-imported local_llm module's
+    # functions directly, since that's the exact object the local import
+    # re-binds to.
+    from modules.cognitive_engine import local_llm
+    monkeypatch.setattr(local_llm, "simplify", lambda text: "A shorter version.")
+    monkeypatch.setattr(local_llm, "is_valid_answer", lambda text: True)
+    monkeypatch.setattr(local_llm, "is_grounded", lambda text, source, min_overlap_words=1: True)
+
+    engine = CognitiveEngine()
+    text, confidence = engine.simplify_text_with_confidence("Some longer original paragraph.", doc_language="en")
+
+    assert text == "A shorter version."
+    assert confidence == "tier2"
+
+
+def test_simplify_text_wrapper_still_returns_a_plain_string():
+    """The pre-Aug-12 plain-string method must still work unchanged for existing callers."""
+    engine = CognitiveEngine()
+    assert engine.simplify_text("Some paragraph.", doc_language="en") == "Some paragraph."
+
+
+def test_generate_answer_from_passages_with_confidence_reports_tier1_on_baseline():
+    engine = CognitiveEngine()
+    passages = ["Learning rate: 0.001."]
+    answer, confidence = engine.generate_answer_from_passages_with_confidence("What was the learning rate?", passages)
+    assert answer == passages[0]
+    assert confidence == "tier1"
+
+
+def test_generate_answer_from_passages_with_confidence_reports_tier2_on_success(monkeypatch):
+    fake_llm = type("FakeLLM", (), {})()
+    fake_llm.generate_answer = lambda question, context: "0.001"
+    fake_llm.is_valid_answer = lambda text: True
+    fake_llm.is_grounded = lambda text, context: True
+    fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: True
+    monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
+
+    engine = CognitiveEngine()
+    answer, confidence = engine.generate_answer_from_passages_with_confidence(
+        "What was the learning rate?", ["Learning rate: 0.001."], doc_language="en",
+    )
+
+    assert answer == "0.001"
+    assert confidence == "tier2"
+
+
+def test_generate_answer_from_passages_with_confidence_reports_tier1_when_graph_check_fails(monkeypatch):
+    fake_llm = type("FakeLLM", (), {})()
+    fake_llm.generate_answer = lambda question, context: "This relates to Discussion."
+    fake_llm.is_valid_answer = lambda text: True
+    fake_llm.is_grounded = lambda text, context: True
+    fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: False
+    monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
+
+    engine = CognitiveEngine()
+    passages = ["Methodology involves three architectures."]
+    answer, confidence = engine.generate_answer_from_passages_with_confidence(
+        "What does the methodology involve?", passages, doc_language="en",
+    )
+
+    assert answer == passages[0]
+    assert confidence == "tier1"
+
+
+def test_generate_answer_from_passages_wrapper_still_returns_a_plain_string():
+    engine = CognitiveEngine()
+    assert engine.generate_answer_from_passages("anything", ["A passage."]) == "A passage."
+
+
+def test_explain_visual_element_with_confidence_reports_tier1_on_fallback():
+    engine = CognitiveEngine()
+    explanation, confidence = engine.explain_visual_element_with_confidence(
+        "table",
+        context_text="Three architectures are compared under an identical training regimen.",
+        description="This is a table about training configuration.",
+    )
+    assert "This is a table about training configuration." in explanation
+    assert confidence == "tier1"
+
+
+def test_explain_visual_element_with_confidence_when_context_is_empty():
+    """No context to gist -- just the already-validated stored description, tagged tier1."""
+    engine = CognitiveEngine()
+    explanation, confidence = engine.explain_visual_element_with_confidence(
+        "table", context_text="", description="This is a table about training.",
+    )
+    assert explanation == "This is a table about training."
+    assert confidence == "tier1"

@@ -499,6 +499,31 @@ def _get_graph_facts(doc_id: str, text: str, doc_language: str) -> dict:
     return {"subject_concept": subject_concept, "known_concepts": known_concepts, "neighbors": neighbors}
 
 
+def _render_answer_audio(text: str, element_id: str, lang: str, confidence: str) -> str | None:
+    """
+    Renders an on-demand Q&A/explain-visual/verbatim answer prefixed with
+    a confidence earcon (Aug 12) -- a tone-only cue (no spoken label)
+    signalling whether what follows is Tier 1 (certain) or Tier 2
+    (generated), the same concatenation pattern already used for the
+    passive narration loop's frame_type + content combination. Returns
+    None on any audio failure -- callers must still return the text
+    answer, audio is a enhancement, not a requirement for a response to
+    be useful.
+    """
+    try:
+        intro_path = audio_engine.render_confidence_earcon(confidence, element_id)
+        content_path = audio_engine.render_element(
+            text=text, bbox=[500, 500, 500, 500], element_id=element_id, lang=lang,
+        )
+        combined = AudioSegment.from_wav(intro_path) + AudioSegment.from_wav(content_path)
+        combined.export(content_path, format="wav")
+        os.remove(intro_path)
+        return f"/audio/{Path(content_path).name}"
+    except Exception as audio_error:
+        logger.error(f"Failed to generate answer audio for '{element_id}': {audio_error}")
+        return None
+
+
 @app.post("/api/v1/document/{doc_id}/ask")
 async def ask_question(
     doc_id: str,
@@ -574,20 +599,16 @@ async def ask_question(
 
     if context_text and context_text.strip() and VERBATIM_INTENT_PATTERN.search(question_text):
         answer_id = f"{doc_id}_verbatim_{uuid.uuid4().hex[:8]}"
-        audio_url = None
-        try:
-            audio_path = audio_engine.render_element(
-                text=context_text, bbox=[500, 500, 500, 500], element_id=answer_id, lang=doc_language,
-            )
-            audio_url = f"/audio/{Path(audio_path).name}"
-        except Exception as audio_error:
-            logger.error(f"Failed to generate verbatim audio: {audio_error}")
+        # Always "tier1" -- this is the unmodified original text, the
+        # ultimate ground truth, not a template or a generation.
+        audio_url = _render_answer_audio(context_text, answer_id, doc_language, "tier1")
 
         return {
             "doc_id": doc_id,
             "question": question_text,
             "answer": context_text,
             "mode": "verbatim",
+            "confidence": "tier1",
             "matched_page": None,
             "audio_url": audio_url,
         }
@@ -603,30 +624,24 @@ async def ask_question(
         visual = document_store.find_visual_element(doc_id, context_text)
         if visual is not None:
             graph_context = _get_graph_facts(doc_id, visual["context"], doc_language)
-            simplified_text = cognitive_engine.explain_visual_element(
+            simplified_text, confidence = cognitive_engine.explain_visual_element_with_confidence(
                 visual["type"], visual["context"], visual["text"], doc_language=doc_language,
                 graph_facts=graph_context["neighbors"],
             )
             response_mode = "explain_visual"
         else:
-            simplified_text = cognitive_engine.simplify_text(context_text, doc_language=doc_language)
+            simplified_text, confidence = cognitive_engine.simplify_text_with_confidence(context_text, doc_language=doc_language)
             response_mode = "simplify"
 
         answer_id = f"{doc_id}_simplify_{uuid.uuid4().hex[:8]}"
-        audio_url = None
-        try:
-            audio_path = audio_engine.render_element(
-                text=simplified_text, bbox=[500, 500, 500, 500], element_id=answer_id, lang=doc_language,
-            )
-            audio_url = f"/audio/{Path(audio_path).name}"
-        except Exception as audio_error:
-            logger.error(f"Failed to generate simplified-text audio: {audio_error}")
+        audio_url = _render_answer_audio(simplified_text, answer_id, doc_language, confidence)
 
         return {
             "doc_id": doc_id,
             "question": question_text,
             "answer": simplified_text,
             "mode": response_mode,
+            "confidence": confidence,
             "matched_page": None,
             "audio_url": audio_url,
         }
@@ -661,20 +676,25 @@ async def ask_question(
         full_text = document_store.get_full_document_text(doc_id)
         fallback_answer = cognitive_engine.answer_from_full_document(question_text, full_text, doc_language=doc_language)
         if fallback_answer:
-            answer_text = fallback_answer
+            # answer_from_full_document only ever returns non-None after a
+            # successful, validated, grounded generation -- there's no
+            # extractive Tier 1 baseline for "read the whole document",
+            # so a non-None result is always "tier2" by construction.
+            answer_text, confidence = fallback_answer, "tier2"
             matched_page = None
         elif block is not None:
-            answer_text = cognitive_engine.generate_answer_from_passages(
+            answer_text, confidence = cognitive_engine.generate_answer_from_passages_with_confidence(
                 question_text, passages, doc_language=doc_language,
                 graph_facts=graph_context["neighbors"], subject_concept=graph_context["subject_concept"],
                 known_concepts=graph_context["known_concepts"],
             )
             matched_page = block["page"]
         else:
-            answer_text = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"])
+            # A static, deterministic message -- not generated -- "tier1".
+            answer_text, confidence = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"]), "tier1"
             matched_page = None
     else:
-        answer_text = cognitive_engine.generate_answer_from_passages(
+        answer_text, confidence = cognitive_engine.generate_answer_from_passages_with_confidence(
             question_text, passages, doc_language=doc_language,
             graph_facts=graph_context["neighbors"], subject_concept=graph_context["subject_concept"],
             known_concepts=graph_context["known_concepts"],
@@ -682,25 +702,16 @@ async def ask_question(
         matched_page = block["page"]
 
     answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"
-    audio_url = None
-    try:
-        # Centered, no pan -- distinguishes the answer voice from the
-        # spatially-positioned document narration.
-        audio_path = audio_engine.render_element(
-            text=answer_text,
-            bbox=[500, 500, 500, 500],
-            element_id=answer_id,
-            lang=doc_language,
-        )
-        audio_url = f"/audio/{Path(audio_path).name}"
-    except Exception as audio_error:
-        logger.error(f"Failed to generate answer audio: {audio_error}")
+    # Centered, no pan -- distinguishes the answer voice from the
+    # spatially-positioned document narration.
+    audio_url = _render_answer_audio(answer_text, answer_id, doc_language, confidence)
 
     return {
         "doc_id": doc_id,
         "question": question_text,
         "answer": answer_text,
         "mode": "answer",
+        "confidence": confidence,
         "matched_page": matched_page,
         "audio_url": audio_url,
     }
