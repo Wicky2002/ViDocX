@@ -109,3 +109,10 @@ def test_ask_explain_visual_intent_end_to_end(sample_pdf):
     # The answer must at least contain the visual's own description --
     # explain_visual_element always leads with it, never discards it.
     assert visual["text"] in result["answer"]
+
+    # Aug 13: explaining a visual element must set it as the current
+    # focus -- the foundation for Aug 14's follow-up-question routing.
+    focus = document_store.get_current_focus(doc_id)
+    assert focus is not None
+    assert focus["type"] == visual["type"]
+    assert focus["text"] == visual["text"]

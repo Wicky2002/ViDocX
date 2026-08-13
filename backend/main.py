@@ -629,9 +629,15 @@ async def ask_question(
                 graph_facts=graph_context["neighbors"],
             )
             response_mode = "explain_visual"
+            document_store.set_current_focus(doc_id, {
+                "type": visual["type"], "text": visual["text"], "context": visual["context"], "page": visual["page"],
+            })
         else:
             simplified_text, confidence = cognitive_engine.simplify_text_with_confidence(context_text, doc_language=doc_language)
             response_mode = "simplify"
+            document_store.set_current_focus(doc_id, {
+                "type": "paragraph", "text": context_text, "context": context_text, "page": None,
+            })
 
         answer_id = f"{doc_id}_simplify_{uuid.uuid4().hex[:8]}"
         audio_url = _render_answer_audio(simplified_text, answer_id, doc_language, confidence)
@@ -689,8 +695,13 @@ async def ask_question(
                 known_concepts=graph_context["known_concepts"],
             )
             matched_page = block["page"]
+            document_store.set_current_focus(doc_id, {
+                "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
+            })
         else:
             # A static, deterministic message -- not generated -- "tier1".
+            # No single block was matched, so there's nothing new to focus
+            # on -- leave whatever was focused before as-is.
             answer_text, confidence = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"]), "tier1"
             matched_page = None
     else:
@@ -700,6 +711,9 @@ async def ask_question(
             known_concepts=graph_context["known_concepts"],
         )
         matched_page = block["page"]
+        document_store.set_current_focus(doc_id, {
+            "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
+        })
 
     answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"
     # Centered, no pan -- distinguishes the answer voice from the

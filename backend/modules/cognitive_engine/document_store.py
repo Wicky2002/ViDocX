@@ -137,6 +137,38 @@ def find_visual_element(doc_id: str, narrated_text: str):
     return None
 
 
+def set_current_focus(doc_id: str, focus: dict) -> None:
+    """
+    Records "the thing the user is currently engaged with" -- whichever
+    paragraph, figure, or table was most recently narrated OR explicitly
+    asked about. This is the foundation for routing an ambiguous
+    follow-up question ("why does it dip here?") to the right element's
+    own context, without the client needing to resend it (Aug 14).
+
+    focus: {"type": "header"|"body"|"figure"|"table", "text": str,
+    "context": str, "page": int}. "context" is the substantial
+    surrounding paragraph for a figure/table (same field already stored
+    by register_visual_elements), or the paragraph's own text for a
+    plain narrated paragraph.
+
+    Keyed by doc_id, same convention (and same disclosed scope caveat)
+    as every other per-document state in this module: single-operator,
+    process-lifetime only. A "current focus" is really per-USER, not
+    per-document -- two concurrent operators on the same doc_id would
+    overwrite each other's focus. Acceptable for this project's demo/
+    single-operator scope (see module docstring); a real multi-tenant
+    deployment would need this keyed by a session token instead of
+    doc_id, not attempted here.
+    """
+    entry = _STORE.setdefault(doc_id, {})
+    entry["current_focus"] = focus
+
+
+def get_current_focus(doc_id: str) -> dict | None:
+    """Returns the most recently set focus for doc_id, or None if nothing has been narrated/explained yet this session."""
+    return _STORE.get(doc_id, {}).get("current_focus")
+
+
 def get_document_language(doc_id: str) -> str:
     return _STORE.get(doc_id, {}).get("doc_language", "en")
 

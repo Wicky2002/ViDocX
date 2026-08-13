@@ -1,5 +1,7 @@
 import pytest
 
+from modules.cognitive_engine import document_store
+
 
 def _process_sample_pdf(client, sample_pdf):
     with open(sample_pdf, "rb") as f:
@@ -46,6 +48,13 @@ def test_ask_with_typed_text_finds_relevant_passage(sample_pdf):
     assert result["confidence"] in ("tier1", "tier2")  # USE_LLM_TIER defaults false in tests -- expect tier1
     if result["audio_url"]:
         assert result["audio_url"].startswith("/audio/")
+
+    # Aug 13: a confidently-matched Q&A answer must set the matched block
+    # as the current focus too, not just explain-visual -- the roadmap's
+    # own wording ("figure/table/PARAGRAPH") explicitly includes this path.
+    focus = document_store.get_current_focus(doc_id)
+    assert focus is not None
+    assert focus["page"] == 0
 
 
 def test_ask_verbatim_intent_returns_the_supplied_context_unchanged(sample_pdf):
