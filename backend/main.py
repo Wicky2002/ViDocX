@@ -499,6 +499,44 @@ def _get_graph_facts(doc_id: str, text: str, doc_language: str) -> dict:
     return {"subject_concept": subject_concept, "known_concepts": known_concepts, "neighbors": neighbors}
 
 
+def _enrich_with_focus(doc_id: str, passages: list, graph_context: dict, doc_language: str, current_focus: dict | None) -> tuple[list, dict]:
+    """
+    Routes an interrupted follow-up question through whatever's currently
+    focused too (Aug 13's document_store.get_current_focus) -- a short,
+    pronoun-laden follow-up ("why is it structured that way?" right after
+    explaining a specific table) often has near-zero keyword/semantic
+    similarity to anything in the document on its own, but the right
+    context is almost always "whatever we were just discussing".
+
+    Additive, never a replacement: the focus's own context is APPENDED as
+    an extra passage, never displacing a genuinely-matched passage from
+    the Tier 1 baseline's top spot (passages[0], see
+    generate_answer_from_passages_with_confidence) -- this only changes
+    the answer when a passage wouldn't otherwise have been found, or adds
+    helpful extra Tier 2 context otherwise. Graph neighbors are unioned
+    (order-preserving) rather than replaced, so the model has the fuller
+    relational picture regardless of whether the question's own literal
+    wording happened to match a concept.
+
+    No-op (returns the inputs unchanged) if there's no current focus.
+    """
+    if not current_focus:
+        return passages, graph_context
+
+    focus_text = current_focus.get("context") or current_focus.get("text") or ""
+    if focus_text and focus_text not in passages:
+        passages = passages + [focus_text]
+
+    focus_graph_context = _get_graph_facts(doc_id, focus_text, doc_language)
+    merged_neighbors = list(dict.fromkeys(graph_context["neighbors"] + focus_graph_context["neighbors"]))
+    graph_context = {
+        **graph_context,
+        "neighbors": merged_neighbors,
+        "subject_concept": graph_context["subject_concept"] or focus_graph_context["subject_concept"],
+    }
+    return passages, graph_context
+
+
 def _render_answer_audio(text: str, element_id: str, lang: str, confidence: str) -> str | None:
     """
     Renders an on-demand Q&A/explain-visual/verbatim answer prefixed with
@@ -666,6 +704,8 @@ async def ask_question(
     block = semantic_matches[0]["block"] if semantic_matches else None
     passages = [m["block"]["text"] for m in semantic_matches]
     graph_context = _get_graph_facts(doc_id, question_text, doc_language)
+    current_focus = document_store.get_current_focus(doc_id)
+    passages, graph_context = _enrich_with_focus(doc_id, passages, graph_context, doc_language, current_focus)
 
     # "who/when/where" questions ask for an entity (a name, date, place)
     # that typically shares NO vocabulary with the question itself --
@@ -688,20 +728,33 @@ async def ask_question(
             # so a non-None result is always "tier2" by construction.
             answer_text, confidence = fallback_answer, "tier2"
             matched_page = None
-        elif block is not None:
+        elif passages:
+            # Either a genuinely confident block was matched (block is not
+            # None), or plain retrieval found nothing but the currently-
+            # focused element's own context was appended above -- the
+            # concrete fix for a follow-up like "why is it structured that
+            # way?" that has near-zero similarity to anything in the
+            # document on its own. Recovers exactly the case that would
+            # otherwise silently fall through to "I couldn't find
+            # anything" despite a real, focus-grounded answer being available.
             answer_text, confidence = cognitive_engine.generate_answer_from_passages_with_confidence(
                 question_text, passages, doc_language=doc_language,
                 graph_facts=graph_context["neighbors"], subject_concept=graph_context["subject_concept"],
                 known_concepts=graph_context["known_concepts"],
             )
-            matched_page = block["page"]
-            document_store.set_current_focus(doc_id, {
-                "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
-            })
+            if block is not None:
+                matched_page = block["page"]
+                document_store.set_current_focus(doc_id, {
+                    "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
+                })
+            else:
+                # Answered purely from the existing focus -- it's already
+                # correctly set, nothing new to record.
+                matched_page = current_focus.get("page") if current_focus else None
         else:
             # A static, deterministic message -- not generated -- "tier1".
-            # No single block was matched, so there's nothing new to focus
-            # on -- leave whatever was focused before as-is.
+            # No block matched AND no focus to fall back on either --
+            # nothing new to focus on, leave whatever was focused before as-is.
             answer_text, confidence = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"]), "tier1"
             matched_page = None
     else:
