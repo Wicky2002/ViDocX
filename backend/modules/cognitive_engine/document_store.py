@@ -146,10 +146,14 @@ def set_current_focus(doc_id: str, focus: dict) -> None:
     own context, without the client needing to resend it (Aug 14).
 
     focus: {"type": "header"|"body"|"figure"|"table", "text": str,
-    "context": str, "page": int}. "context" is the substantial
-    surrounding paragraph for a figure/table (same field already stored
-    by register_visual_elements), or the paragraph's own text for a
-    plain narrated paragraph.
+    "context": str, "page": int, "region": str|None}. "context" is the
+    substantial surrounding paragraph for a figure/table (same field
+    already stored by register_visual_elements), or the paragraph's own
+    text for a plain narrated paragraph. "region" (Aug 17) is the
+    spatial-deixis grid label (see spatial_deixis.classify_region) for
+    that element's bbox -- None when the focus came from client-supplied
+    context_text with no matching stored block/visual element to derive
+    a bbox from.
 
     Keyed by doc_id, same convention (and same disclosed scope caveat)
     as every other per-document state in this module: single-operator,

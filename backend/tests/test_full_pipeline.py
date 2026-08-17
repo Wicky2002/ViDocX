@@ -35,7 +35,13 @@ def test_full_pipeline_end_to_end(sample_pdf):
     element_types = {el["type"] for page in data["pages"] for el in page["elements"]}
     assert element_types <= {"header", "body", "figure", "table"}
 
+    valid_regions = {
+        "top-left", "top", "top-right",
+        "left", "middle", "right",
+        "bottom-left", "bottom", "bottom-right",
+    }
     for page in data["pages"]:
         for el in page["elements"]:
             if el["audio_url"]:
                 assert el["audio_url"].startswith("/audio/")
+            assert el["region"] in valid_regions

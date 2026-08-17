@@ -32,6 +32,7 @@ from modules.artificial_retina.bbox_utils import normalize_bbox
 from modules.artificial_retina.language_detection import detect_document_language
 from modules.artificial_retina.semantic_framing import classify_frame
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
+from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
 from modules.cognitive_engine import document_store, speech_to_text
@@ -201,6 +202,7 @@ async def process_document(file: UploadFile = File(...)):
 
                 block_type = el["block_type"]
                 bbox_norm = normalize_bbox(el["bbox"], page["page_width"], page["page_height"])
+                region = classify_region(bbox_norm)
 
                 frame = None  # "semantic retina" structural frame -- only computed for body text, see below
 
@@ -220,6 +222,7 @@ async def process_document(file: UploadFile = File(...)):
                         retrievable_blocks.append({
                             "text": original_text,
                             "bbox": bbox_norm,
+                            "region": region,
                             "page": page_idx,
                             "type": block_type,
                         })
@@ -286,6 +289,7 @@ async def process_document(file: UploadFile = File(...)):
                         retrievable_blocks.append({
                             "text": el["text"],
                             "bbox": bbox_norm,
+                            "region": region,
                             "page": page_idx,
                             "type": "table",
                         })
@@ -307,6 +311,7 @@ async def process_document(file: UploadFile = File(...)):
                         "context": last_substantial_context,
                         "type": block_type,
                         "bbox": bbox_norm,
+                        "region": region,
                         "page": page_idx,
                     })
                     # Figures have no raw extractable text (they're
@@ -318,6 +323,7 @@ async def process_document(file: UploadFile = File(...)):
                         retrievable_blocks.append({
                             "text": narration_text,
                             "bbox": bbox_norm,
+                            "region": region,
                             "page": page_idx,
                             "type": "figure",
                         })
@@ -358,6 +364,7 @@ async def process_document(file: UploadFile = File(...)):
                     "original_text": original_text,
                     "frame_type": frame["frame_type"] if frame else None,
                     "bbox": bbox_norm,
+                    "region": region,
                     "audio_url": audio_url,
                 })
                 elements_rendered += 1
@@ -669,12 +676,14 @@ async def ask_question(
             response_mode = "explain_visual"
             document_store.set_current_focus(doc_id, {
                 "type": visual["type"], "text": visual["text"], "context": visual["context"], "page": visual["page"],
+                "region": visual.get("region"),
             })
         else:
             simplified_text, confidence = cognitive_engine.simplify_text_with_confidence(context_text, doc_language=doc_language)
             response_mode = "simplify"
             document_store.set_current_focus(doc_id, {
                 "type": "paragraph", "text": context_text, "context": context_text, "page": None,
+                "region": None,
             })
 
         answer_id = f"{doc_id}_simplify_{uuid.uuid4().hex[:8]}"
@@ -746,6 +755,7 @@ async def ask_question(
                 matched_page = block["page"]
                 document_store.set_current_focus(doc_id, {
                     "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
+                    "region": block.get("region"),
                 })
             else:
                 # Answered purely from the existing focus -- it's already
@@ -766,6 +776,7 @@ async def ask_question(
         matched_page = block["page"]
         document_store.set_current_focus(doc_id, {
             "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
+            "region": block.get("region"),
         })
 
     answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"
