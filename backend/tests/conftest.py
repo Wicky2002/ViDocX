@@ -125,3 +125,37 @@ def _build_table_value_pdf(path: Path) -> Path:
 @pytest.fixture
 def table_value_pdf(tmp_path) -> Path:
     return _build_table_value_pdf(tmp_path / "table_value.pdf")
+
+
+def _build_two_topic_pdf(path: Path) -> Path:
+    """
+    Regression fixture for the Aug 14 follow-up-focus routing: two
+    sections about genuinely different topics, so a vague follow-up
+    question ("why is that important?") has no strong keyword/semantic
+    anchor of its own -- the only way to answer it sensibly is by
+    knowing which section was just discussed (document_store's
+    current_focus).
+    """
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 80), "Section A", fontsize=16, fontname="helv")
+    page.insert_textbox(
+        fitz.Rect(72, 100, 500, 160),
+        "The convolutional neural network uses four blocks with batch normalization "
+        "in the initial architecture design.",
+        fontsize=11, fontname="helv",
+    )
+    page.insert_text((72, 200), "Section B", fontsize=16, fontname="helv")
+    page.insert_textbox(
+        fitz.Rect(72, 220, 500, 280),
+        "The catering budget for the annual conference was finalized last quarter.",
+        fontsize=11, fontname="helv",
+    )
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+@pytest.fixture
+def two_topic_pdf(tmp_path) -> Path:
+    return _build_two_topic_pdf(tmp_path / "two_topic.pdf")

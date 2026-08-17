@@ -327,6 +327,48 @@ def test_get_graph_facts_returns_empty_when_nothing_matches(monkeypatch):
     assert context == {"subject_concept": None, "known_concepts": ["Methodology"], "neighbors": []}
 
 
+def test_render_answer_audio_passes_the_confidence_through_to_the_earcon(monkeypatch):
+    """
+    _render_answer_audio (main.py) is the wiring between a generated
+    answer's confidence tag and Aug 12's render_confidence_earcon --
+    render_confidence_earcon/generate_earcon already prove tier1 vs tier2
+    produce different audio (test_binaural_audio.py); this proves the
+    CALLER actually passes the right value through, not a hardcoded one,
+    which is exactly the kind of thing that silently regresses if nothing
+    tests it directly.
+    """
+    import main
+
+    captured = {}
+    monkeypatch.setattr(main.audio_engine, "render_confidence_earcon", lambda confidence, element_id: captured.setdefault("confidence", confidence) or "fake_intro.wav")
+    monkeypatch.setattr(main.audio_engine, "render_element", lambda text, bbox, element_id, lang: "fake_content.wav")
+
+    class _FakeSegment:
+        def __add__(self, other):
+            return self
+
+        def export(self, path, format):
+            pass
+
+    monkeypatch.setattr(main.AudioSegment, "from_wav", lambda path: _FakeSegment())
+    monkeypatch.setattr(main.os, "remove", lambda path: None)
+
+    main._render_answer_audio("Some answer.", "test_element", "en", "tier2")
+
+    assert captured["confidence"] == "tier2"
+
+
+def test_render_answer_audio_returns_none_on_audio_failure(monkeypatch):
+    """Audio is an enhancement, not a requirement -- a failure here must never break the text answer."""
+    import main
+
+    monkeypatch.setattr(main.audio_engine, "render_confidence_earcon", lambda confidence, element_id: (_ for _ in ()).throw(RuntimeError("boom")))
+
+    result = main._render_answer_audio("Some answer.", "test_element", "en", "tier1")
+
+    assert result is None
+
+
 def test_ask_with_no_question_or_audio_returns_400(sample_pdf):
     try:
         from fastapi.testclient import TestClient

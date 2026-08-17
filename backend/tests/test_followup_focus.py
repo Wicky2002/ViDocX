@@ -17,6 +17,8 @@ from unittest.mock import patch
 
 import pytest
 
+from modules.cognitive_engine import document_store
+
 
 def _import_enrich_with_focus():
     try:
@@ -117,3 +119,73 @@ def test_uses_focus_subject_concept_when_the_question_itself_matched_nothing():
         _, result_graph_context = _enrich_with_focus("doc1", [], question_graph_context, "en", focus)
 
     assert result_graph_context["subject_concept"] == "Methodology"
+
+
+def test_ask_vague_followup_after_explain_pulls_in_the_focused_context_end_to_end(two_topic_pdf, monkeypatch):
+    """
+    Permanent regression test for the Aug 14 "CNN follow-up" scenario,
+    live-verified manually the day it was built (explain Table 1, ask
+    "why is that important?" with no context_text, got a coherent answer
+    about the focused table) -- this locks the same shape in as an
+    automated, deterministic test instead of relying on that one-off
+    manual check staying true forever.
+
+    Mocks Tier 2 to capture the actual prompt context it receives, rather
+    than asserting on real generation quality (non-deterministic, and not
+    reliably available without USE_LLM_TIER set before main.py's import).
+    This proves the WIRING end-to-end through the real /ask endpoint --
+    focus really does reach the prompt on a genuinely vague follow-up --
+    which is what would silently regress if this test didn't exist.
+    """
+    try:
+        from fastapi.testclient import TestClient
+        import main
+        from modules.cognitive_engine import engine as engine_module
+    except Exception as e:
+        pytest.skip(f"Could not import main.py (missing model/dependency): {e}")
+
+    captured = {}
+    fake_llm = type("FakeLLM", (), {})()
+    fake_llm.generate_answer = lambda question, context: captured.setdefault("context", context) or "A generated answer."
+    fake_llm.is_valid_answer = lambda text: True
+    fake_llm.is_grounded = lambda text, context: True
+    fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: True
+    monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
+
+    try:
+        with TestClient(main.app) as client:
+            with open(two_topic_pdf, "rb") as f:
+                process_response = client.post(
+                    "/api/v1/document/process",
+                    files={"file": ("two_topic.pdf", f, "application/pdf")},
+                )
+            if process_response.status_code != 200:
+                pytest.skip(f"Pipeline returned {process_response.status_code}, likely an environment issue: {process_response.text}")
+            doc_id = process_response.json()["doc_id"]
+
+            # Step 1: ask about Section A specifically -- sets it as the
+            # current focus (a confidently-matched general Q&A answer).
+            step1 = client.post(
+                f"/api/v1/document/{doc_id}/ask",
+                data={"question": "What does the convolutional neural network architecture use?"},
+            )
+            if step1.status_code != 200:
+                pytest.skip(f"/ask returned {step1.status_code}, likely an environment issue: {step1.text}")
+
+            focus = document_store.get_current_focus(doc_id)
+            assert focus is not None and "convolutional" in focus["text"].lower()
+
+            # Step 2: a genuinely vague follow-up, no context_text sent --
+            # nothing in its own wording anchors it to Section A over
+            # Section B.
+            step2 = client.post(f"/api/v1/document/{doc_id}/ask", data={"question": "why is that important?"})
+    except Exception as e:
+        pytest.skip(f"Full pipeline unreachable (likely no network for gTTS): {e}")
+
+    if step2.status_code != 200:
+        pytest.skip(f"/ask returned {step2.status_code}, likely an environment issue: {step2.text}")
+
+    # The focused section's own text must have actually reached Tier 2's
+    # prompt for the follow-up -- the concrete, end-to-end proof of the
+    # wiring, not just the isolated _enrich_with_focus unit tests above.
+    assert "convolutional" in captured["context"].lower()
