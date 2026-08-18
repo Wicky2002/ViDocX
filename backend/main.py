@@ -36,7 +36,7 @@ from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
 from modules.cognitive_engine import document_store, speech_to_text
-from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept
+from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_REGION_NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept
 
 # How many narrated elements (headers/body blocks/figures) to render audio
 # for, per document, in one request -- bounds live-demo runtime on long PDFs
@@ -479,6 +479,46 @@ def _detect_playback_command(text: str):
     return None
 
 
+# Spatial deixis, day 2 (Aug 18): "go back to the part on the left/top" --
+# queries the region tagging built on day 1 (spatial_deixis.classify_region,
+# threaded through main.py's /process loop and document_store) and jumps
+# playback to a matching element. Requires an explicit navigation cue as
+# well as a region word, so a genuine content question that happens to
+# mention "left" or "top" in passing ("what's on the left side of the
+# graph") isn't misread as a navigation command -- unlike playback control
+# above, these phrases are naturally longer than 4 words ("go back to the
+# part on the left"), so no length gate is needed here.
+SPATIAL_NAV_PATTERN = re.compile(r"\b(go|back|take me|jump|part)\b", re.IGNORECASE)
+_SPATIAL_ROW_WORDS = [("top", "top"), ("bottom", "bottom")]
+_SPATIAL_COL_WORDS = [("left", "left"), ("right", "right")]
+_SPATIAL_CENTER_PATTERN = re.compile(r"\b(middle|center|centre)\b", re.IGNORECASE)
+
+
+def _detect_spatial_region_request(text: str) -> str | None:
+    """
+    Returns the region label a navigation phrase refers to ("top-left",
+    "middle", "bottom-right", ...) in the exact same vocabulary
+    spatial_deixis.classify_region produces -- day 1's index and day 2's
+    query share one label space rather than two that happen to overlap.
+    Returns None if there's no navigation cue, or a cue but no recognized
+    region word (falls through to the ordinary content-question path).
+    """
+    if not SPATIAL_NAV_PATTERN.search(text):
+        return None
+
+    lower = text.lower()
+    row = next((label for word, label in _SPATIAL_ROW_WORDS if re.search(rf"\b{word}\b", lower)), "")
+    col = next((label for word, label in _SPATIAL_COL_WORDS if re.search(rf"\b{word}\b", lower)), "")
+
+    if row and col:
+        return f"{row}-{col}"
+    if row or col:
+        return row or col
+    if _SPATIAL_CENTER_PATTERN.search(lower):
+        return "middle"
+    return None
+
+
 def _get_graph_facts(doc_id: str, text: str, doc_language: str) -> dict:
     """
     Finds which known concept `text` (a question, or a figure/table's
@@ -640,6 +680,57 @@ async def ask_question(
             "command": playback_command,
             "matched_page": None,
             "audio_url": None,
+        }
+
+    spatial_region = _detect_spatial_region_request(question_text)
+    if spatial_region:
+        region_matches = document_store.find_blocks_by_region(doc_id, spatial_region)
+        if not region_matches:
+            return {
+                "doc_id": doc_id,
+                "question": question_text,
+                "answer": SPATIAL_REGION_NO_MATCH_ANSWER.get(doc_language, SPATIAL_REGION_NO_MATCH_ANSWER["en"]),
+                "mode": "spatial_jump",
+                "confidence": "tier1",
+                "region": spatial_region,
+                "matched_page": None,
+                "audio_url": None,
+            }
+
+        # First match in document order (see find_blocks_by_region's
+        # docstring) -- a real, extractive, already-narrated piece of the
+        # document, so this is always "tier1", the same reasoning as the
+        # verbatim path.
+        target = region_matches[0]
+        answer_id = f"{doc_id}_spatial_{uuid.uuid4().hex[:8]}"
+        audio_url = None
+        try:
+            # Re-rendered at the element's OWN stored bbox, not centered
+            # like _render_answer_audio's Q&A answers -- the entire point
+            # of spatial deixis is landing back at the true binaural
+            # position the element was originally narrated at.
+            audio_path = audio_engine.render_element(
+                text=target["text"], bbox=target["bbox"], element_id=answer_id, lang=doc_language,
+            )
+            audio_url = f"/audio/{Path(audio_path).name}"
+        except Exception as audio_error:
+            logger.error(f"Failed to generate spatial-jump audio for '{answer_id}': {audio_error}")
+
+        document_store.set_current_focus(doc_id, {
+            "type": target["type"], "text": target["text"],
+            "context": target.get("context", target["text"]), "page": target["page"],
+            "region": target.get("region"),
+        })
+
+        return {
+            "doc_id": doc_id,
+            "question": question_text,
+            "answer": target["text"],
+            "mode": "spatial_jump",
+            "confidence": "tier1",
+            "region": spatial_region,
+            "matched_page": target["page"],
+            "audio_url": audio_url,
         }
 
     if context_text and context_text.strip() and VERBATIM_INTENT_PATTERN.search(question_text):

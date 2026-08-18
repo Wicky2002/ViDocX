@@ -173,6 +173,37 @@ def get_current_focus(doc_id: str) -> dict | None:
     return _STORE.get(doc_id, {}).get("current_focus")
 
 
+def find_blocks_by_region(doc_id: str, region: str) -> list:
+    """
+    Spatial deixis, day 2: queries the region tagging built on Aug 17
+    (every registered block/visual element's "region" field, see
+    modules.virtual_display.spatial_deixis.classify_region) for whichever
+    ones were tagged with `region` -- the server-side half of "go back to
+    the part on the left."
+
+    Searches both register_document's blocks (body text, table cell text,
+    a figure's own description used as its Q&A proxy) and
+    register_visual_elements' visual_elements (figure/table descriptions
+    again, keyed for "explain this") -- a table legitimately shows up in
+    both, not de-duplicated, since either is a reasonable "found something
+    there" match for a spatial jump.
+
+    Returns matches in page order (ties keep each list's own original
+    append order, blocks before visual_elements on the same page -- a
+    deliberate simplicity choice for day 2, not "closest to where you are
+    now"; that's a real refinement left for later if it turns out to
+    matter). Returns [] if nothing is registered or nothing matches --
+    callers must treat that as "nothing narrated there", not an error.
+    """
+    entry = _STORE.get(doc_id)
+    if not entry:
+        return []
+    candidates = entry.get("blocks", []) + entry.get("visual_elements", [])
+    matches = [b for b in candidates if b.get("region") == region]
+    matches.sort(key=lambda b: b["page"])
+    return matches
+
+
 def get_document_language(doc_id: str) -> str:
     return _STORE.get(doc_id, {}).get("doc_language", "en")
 

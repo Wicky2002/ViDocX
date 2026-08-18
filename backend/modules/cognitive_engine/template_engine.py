@@ -43,6 +43,16 @@ NO_MATCH_ANSWER = {
     "si": "එම ප්‍රශ්නයට අදාළ කිසිවක් ලේඛනයේ සොයාගත නොහැකි විය.",
 }
 
+# Used by the /ask endpoint's spatial-deixis jump (Aug 18) when the
+# requested region (e.g. "top left") has no registered blocks tagged with
+# it -- distinct from NO_MATCH_ANSWER above, which is about a content
+# question finding no relevant passage, not a place on the page having
+# nothing narrated there.
+SPATIAL_REGION_NO_MATCH_ANSWER = {
+    "en": "I couldn't find anything narrated in that part of the document.",
+    "si": "ලේඛනයේ එම කොටසේ කථනය කළ කිසිවක් සොයාගත නොහැකි විය.",
+}
+
 # "Semantic retina" structural framing cues (see artificial_retina/
 # semantic_framing.py) -- spoken immediately before a paragraph's own
 # content, at a fixed spatial position, alongside a distinct earcon tone

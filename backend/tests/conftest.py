@@ -159,3 +159,53 @@ def _build_two_topic_pdf(path: Path) -> Path:
 @pytest.fixture
 def two_topic_pdf(tmp_path) -> Path:
     return _build_two_topic_pdf(tmp_path / "two_topic.pdf")
+
+
+def _build_spatial_layout_pdf(path: Path) -> Path:
+    """
+    Regression fixture for the Aug 18 spatial-deixis voice intents: four
+    body-text blocks deliberately placed near the four corners and the
+    dead center of a fixed-size (612x792pt) page, far enough apart that
+    PyMuPDF's own block segmentation keeps them as separate blocks, so
+    each one lands unambiguously in a known spatial_deixis.classify_region
+    cell -- "top-left", "top-right", "bottom-left", "middle".
+
+    Each block uses the same font size and no bold, and is well over
+    layout_heuristics.HEADER_MAX_WORDS (14) words, so all four reliably
+    classify as "body" text (not "header") regardless of baseline-size
+    comparisons -- headers aren't added to document_store's retrievable
+    blocks, so a header here would silently make find_blocks_by_region
+    find nothing.
+    """
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+
+    page.insert_textbox(
+        fitz.Rect(40, 40, 180, 90),
+        "This paragraph sits in the top left corner of the page and exists purely for spatial deixis testing.",
+        fontsize=9, fontname="helv",
+    )
+    page.insert_textbox(
+        fitz.Rect(450, 40, 600, 90),
+        "This paragraph sits in the top right corner of the page and exists purely for spatial deixis testing.",
+        fontsize=9, fontname="helv",
+    )
+    page.insert_textbox(
+        fitz.Rect(40, 700, 180, 760),
+        "This paragraph sits in the bottom left corner of the page and exists purely for spatial deixis testing.",
+        fontsize=9, fontname="helv",
+    )
+    page.insert_textbox(
+        fitz.Rect(250, 350, 400, 420),
+        "This paragraph sits in the exact middle of the page and exists purely for spatial deixis testing.",
+        fontsize=9, fontname="helv",
+    )
+
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+@pytest.fixture
+def spatial_layout_pdf(tmp_path) -> Path:
+    return _build_spatial_layout_pdf(tmp_path / "spatial_layout.pdf")
