@@ -25,6 +25,7 @@ scikit-learn==1.8.0       # TF-IDF concept matching for template_engine.py
 # Only needed if USE_LLM_TIER=true
 sentencepiece==0.2.0      # Required by the Flan-T5 tokenizer
 accelerate==0.34.2        # Speeds up local model loading/inference
+bitsandbytes==0.50.0      # 4-bit quantized loading for the Qwen2.5-7B-Instruct Tier 2 backend (TIER2_BACKEND=qwen2.5-7b)
 
 # --- Cognitive Engine (Q&A voice input) ---
 faster-whisper==1.2.1     # Local speech-to-text for the /ask endpoint -- no external API

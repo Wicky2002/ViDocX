@@ -100,6 +100,8 @@ def _find_visual_texts(process_response: dict) -> dict:
 
 
 def run():
+    import time
+
     from fastapi.testclient import TestClient
     import main
 
@@ -138,12 +140,21 @@ def run():
                 if ctx:
                     payload["context_text"] = ctx
 
+            # Aug 20's A/B specifically needs to weigh accuracy against
+            # latency (7B generation is meaningfully slower than
+            # flan-t5-small's 80M params) -- this is a voice interface, so
+            # response time isn't a side note to that decision.
+            t0 = time.time()
             resp = client.post(f"/api/v1/document/{doc_id}/ask", data=payload)
+            elapsed_s = time.time() - t0
             resp.raise_for_status()
             data = resp.json()
             answer = data["answer"] or ""
 
-            record = {"id": q["id"], "category": category, "question": q["question"], "answer": answer, "mode": data["mode"]}
+            record = {
+                "id": q["id"], "category": category, "question": q["question"],
+                "answer": answer, "mode": data["mode"], "elapsed_s": round(elapsed_s, 2),
+            }
 
             if category == "lookup":
                 record["correct"] = _lookup_is_correct(q["gold_answer"], answer)
@@ -190,6 +201,7 @@ def summarize(results: list) -> dict:
             "correct_abstention_rate": sum(r["correctly_abstained"] for r in unanswerable) / len(unanswerable) if unanswerable else None,
             "hallucination_rate": 1 - (sum(r["correctly_abstained"] for r in unanswerable) / len(unanswerable)) if unanswerable else None,
         },
+        "avg_elapsed_s": _avg(results, "elapsed_s"),
         "results": results,
     }
     return summary
@@ -203,11 +215,23 @@ def _avg(records: list, key: str):
 if __name__ == "__main__":
     summary = run()
 
+    # Aug 20's A/B: TIER2_BACKEND selects which model this run is scoring
+    # (must already be set in the environment before `import main` above,
+    # same reasoning as USE_LLM_TIER) -- flan-t5's result keeps its
+    # original filename for continuity with every prior week's numbers;
+    # qwen2.5-7b gets its own file so neither run silently overwrites the
+    # other, letting both be diffed side by side.
+    tier2_backend = os.environ.get("TIER2_BACKEND", "flan-t5").strip().lower()
     RESULTS_DIR.mkdir(exist_ok=True)
-    out_path = RESULTS_DIR / "baseline_tfidf_flant5small.json"
+    if tier2_backend == "qwen2.5-7b":
+        out_path = RESULTS_DIR / "harness_qwen2_5_7b_zeroshot.json"
+        label = "Qwen2.5-7B-Instruct (zero-shot, 4-bit)"
+    else:
+        out_path = RESULTS_DIR / "baseline_tfidf_flant5small.json"
+        label = "flan-t5-small"
     out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    print(f"\n=== Baseline: TF-IDF retrieval + flan-t5-small (Tier 2) ===\n")
+    print(f"\n=== TF-IDF/semantic retrieval + {label} (Tier 2) ===\n")
     print(f"Lookup       ({summary['lookup']['n']} qs): accuracy={summary['lookup']['accuracy']:.2f}  "
           f"avg_embedding_sim={summary['lookup']['avg_embedding_similarity']:.2f}")
     print(f"Explain      ({summary['explain']['n']} qs): avg_fact_coverage={summary['explain']['avg_fact_coverage']:.2f}  "
@@ -215,4 +239,5 @@ if __name__ == "__main__":
           f"avg_embedding_sim={summary['explain']['avg_embedding_similarity']:.2f}")
     print(f"Unanswerable ({summary['unanswerable']['n']} qs): correct_abstention_rate={summary['unanswerable']['correct_abstention_rate']:.2f}  "
           f"hallucination_rate={summary['unanswerable']['hallucination_rate']:.2f}")
+    print(f"Avg response latency: {summary['avg_elapsed_s']:.2f}s/question")
     print(f"\nFull results written to {out_path}")

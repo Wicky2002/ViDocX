@@ -6,8 +6,26 @@ templates. Runs entirely on-device -- no external API calls, no API key.
 This module is never trusted blindly: engine.py validates every output
 with is_valid() before using it, and falls back to the Tier 1 template on
 any failure (load failure, generation error, or failed validation).
+That validation/grounding/fallback contract is shared across BOTH
+backends below -- Aug 19 added a second one, it did not relax the safety
+net for it.
 
-Requires: pip install sentencepiece accelerate
+Two Tier 2 backends, selected via TIER2_BACKEND (default "flan-t5"):
+  - "flan-t5"     -- google/flan-t5-small, T5 text-to-text API. The
+                     original Week 2 baseline, unchanged.
+  - "qwen2.5-7b"  -- unsloth/Qwen2.5-7B-Instruct-bnb-4bit (Jul 31's
+                     inference-winner pick, wired in Aug 19), a causal
+                     chat model loaded 4-bit via bitsandbytes. Uses greedy
+                     decoding (do_sample=False), never beam search --
+                     beam search is cheap at flan-t5-small's 80M params
+                     but meaningfully slower at 7B, not worth the extra
+                     latency for a voice interface (see _generate_qwen).
+Both backends share the exact same prompts and the exact same
+is_valid()/is_valid_answer()/is_grounded()/is_graph_grounded() checks --
+Aug 20's harness A/B run compares them on equal footing, not a hand-tuned
+prompt/threshold per model.
+
+Requires: pip install sentencepiece accelerate bitsandbytes
 Enabled via: USE_LLM_TIER=true in the environment.
 """
 import logging
@@ -18,6 +36,15 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 _MODEL_NAME = "google/flan-t5-small"
+
+# Jul 31's model bake-off (backend/eval/model_bakeoff.py) inference
+# winner: fastest of the three 7-9B candidates and the only one that fit
+# entirely within 6.44GB VRAM with no spillover. Same unsloth pre-
+# quantized bnb-4bit re-upload used there -- ungated, no HF_TOKEN needed,
+# same underlying weights as the original (gated) Qwen repo.
+_QWEN_MODEL_NAME = "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"
+_TIER2_BACKEND = os.getenv("TIER2_BACKEND", "flan-t5").strip().lower()
+_backend = None  # set by _ensure_loaded(): "flan-t5" | "qwen2.5-7b"
 
 # Populated by scripts/finetune_local_llm.py -- a small style-adaptation
 # fine-tune on backend/data/finetune_examples.json (~45 hand-written
@@ -51,9 +78,22 @@ _ANSWER_STOPWORDS = {
 
 
 def _ensure_loaded():
-    global _tokenizer, _model
+    global _tokenizer, _model, _backend
     if _model is not None:
         return
+
+    if _TIER2_BACKEND == "qwen2.5-7b":
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        logger.info(f"Loading Tier 2 backend '{_QWEN_MODEL_NAME}' (first use only, may take a moment)...")
+        # Already stored pre-quantized in 4-bit (the repo's own config.json
+        # carries the quantization_config) -- device_map alone is enough,
+        # same loading call already proven in model_bakeoff.py.
+        _tokenizer = AutoTokenizer.from_pretrained(_QWEN_MODEL_NAME)
+        _model = AutoModelForCausalLM.from_pretrained(_QWEN_MODEL_NAME, device_map="cuda:0")
+        _backend = "qwen2.5-7b"
+        logger.info("Tier 2 local model ready (Qwen2.5-7B-Instruct, 4-bit).")
+        return
+
     from transformers import T5Tokenizer, T5ForConditionalGeneration
 
     if _USE_FINETUNED and _FINETUNED_DIR.exists():
@@ -69,7 +109,28 @@ def _ensure_loaded():
 
     _tokenizer = T5Tokenizer.from_pretrained(model_source)
     _model = T5ForConditionalGeneration.from_pretrained(model_source)
+    _backend = "flan-t5"
     logger.info("Tier 2 local model ready.")
+
+
+def _generate_qwen(prompt: str, max_new_tokens: int) -> str:
+    """
+    Shared generation call for the Qwen2.5-7B-Instruct backend -- formats
+    `prompt` through the model's own chat template (a causal chat model,
+    unlike flan-t5's plain text-to-text API) and decodes only the newly
+    generated tokens. Always greedy (do_sample=False): beam search is not
+    worth the extra latency at 7B for a voice interface (see module
+    docstring); flan-t5's simplify() keeps its own beam search unchanged.
+    """
+    import torch
+
+    messages = [{"role": "user", "content": prompt}]
+    chat_text = _tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    inputs = _tokenizer(chat_text, return_tensors="pt").to(_model.device)
+    input_len = inputs["input_ids"].shape[1]
+    with torch.no_grad():
+        out = _model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
+    return _tokenizer.decode(out[0][input_len:], skip_special_tokens=True).strip()
 
 
 def generate(element_type: str, context_text: str, fallback_hint: str) -> str:
@@ -80,6 +141,8 @@ def generate(element_type: str, context_text: str, fallback_hint: str) -> str:
         f"Do not mention colors or visual style. Focus on meaning and data trends, not appearance. "
         f"Context from the surrounding document: {context_text[:400] if context_text else 'none available'}"
     )
+    if _backend == "qwen2.5-7b":
+        return _generate_qwen(prompt, max_new_tokens=80)
     inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=256)
     outputs = _model.generate(**inputs, max_new_tokens=80)
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
@@ -118,6 +181,8 @@ def generate_answer(question: str, retrieved_text: str) -> str:
         f"Passage: {context} "
         f"Question: {question}"
     )
+    if _backend == "qwen2.5-7b":
+        return _generate_qwen(prompt, max_new_tokens=80)
     inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=400)
     outputs = _model.generate(**inputs, max_new_tokens=80)
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
@@ -146,6 +211,10 @@ def simplify(text: str) -> str:
         f"Keep any names, numbers, or key facts unchanged. "
         f"Passage: {text[:600]}"
     )
+    if _backend == "qwen2.5-7b":
+        # Deliberately NO beams here, unlike the flan-t5 path below --
+        # see module docstring and _generate_qwen's own docstring.
+        return _generate_qwen(prompt, max_new_tokens=80)
     inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=400)
     outputs = _model.generate(**inputs, max_new_tokens=80, num_beams=4, no_repeat_ngram_size=3)
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
