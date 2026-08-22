@@ -35,6 +35,22 @@ def test_is_abstention_detects_the_sentinel_regardless_of_formatting():
     assert local_llm.is_abstention("Dinuka Wickramasinghe") is False
 
 
+def test_is_abstention_catches_a_partial_answer_with_a_trailing_not_found():
+    """
+    Regression test for a real bug found live (Aug 22, generating
+    fine-tuning examples): 3 of 25 real Qwen2.5-7B-Instruct answers gave
+    a coherent partial answer and THEN appended a literal "NOT_FOUND"
+    anyway, e.g. "...it does not specify the exact number of sources.
+    NOT_FOUND". The original exact-match check normalized this to
+    "...sourcesnotfound", which isn't "notfound", so it silently passed
+    as a confident answer -- reaching answer_from_full_document's caller
+    with a nonsensical "NOT_FOUND" spoken at the end of an otherwise
+    normal-sounding answer.
+    """
+    mixed = "The passage indicates that the pollen grains came from different sources, but it does not specify the exact number of sources. NOT_FOUND"
+    assert local_llm.is_abstention(mixed) is True
+
+
 def test_is_grounded_rejects_substring_false_positives():
     """
     Regression test for a real bug found live: a fabricated gist of the

@@ -1,0 +1,31 @@
+{
+  "purpose": "Aug 22 go/no-go check: can Qwen2.5-7B-Instruct zero-shot serve as the fine-tuning-dataset 'teacher' for Sinhala describe/answer examples, the same role it plays for English (see qwen_vs_flant5.json)?",
+  "source_of_passages": "The only 3 real, genuinely Unicode-encoded (not legacy-font-corrupted) Sinhala sentences found anywhere in the repo's real/demo document set -- backend/data/demo_pdfs/sinhala_mixed_demo.pdf, a 2-page project-authored demo file.",
+  "prior_related_finding": "Jul 31 model bake-off (model_bakeoff.json): all three 7-9B candidates, including Qwen2.5-7B, tended to echo the Sinhala prompt back rather than answer it, under a generic bake-off prompt. Flagged then for a dedicated Week 5 Sinhala pass, not investigated further at the time.",
+  "probes": [
+    {
+      "function": "local_llm.generate() -- figure/table description prompt",
+      "context_text": "में लेखन। अंध सिसुन्सं संदहा प्रवेश्यताव पिळिबंड पर्येषणयकि (placeholder -- see Sinhala text below)",
+      "note": "See roadmap log / conversation for the exact Sinhala text (JSON escaping mangled it here) -- meaning: 'This document is research about accessibility for blind students.'",
+      "output_english": "The graph shows the percentage of people with visual impairment over the past decade, indicating an increase in reported cases.",
+      "is_valid": true,
+      "is_grounded": null,
+      "finding": "Responded entirely in English, and fabricated a specific statistical claim (a graph, a percentage, a decade-long trend) with zero basis in the actual passage. is_valid() passed it -- it never checks response language or grounding, only length/sentence-count/banned-word-list."
+    },
+    {
+      "function": "local_llm.generate_answer() -- Q&A prompt",
+      "question": "What problem do blind students face? (asked in Sinhala)",
+      "context_text": "It is a difficult task for blind students to read educational documents. New technology may be a solution to this problem. (asked in Sinhala)",
+      "output": "NOT_FOUND",
+      "is_valid_answer": true,
+      "is_grounded": false,
+      "looks_like_echo": false,
+      "finding": "Did NOT echo the question (contrary to Jul 31's generic-prompt finding) and did NOT fabricate -- correctly abstained via the NOT_FOUND sentinel. Safe, but means zero usable Sinhala answer-training-target was produced from this probe either way."
+    }
+  ],
+  "conclusion": {
+    "go_no_go": "no-go for today",
+    "reasoning": "Two independent, compounding blockers, not one: (1) the only large real Sinhala source (sinhala_grade10_buddhism_textbook.pdf) still has the Aug 11 legacy-font encoding bug -- PyMuPDF extracts zero genuine Unicode Sinhala characters from it, confirmed live today; the only clean source has just 3 real sentences total, far short of any useful volume. (2) Even with clean source text, Qwen2.5-7B zero-shot is not a reliable Sinhala teacher for the 'describe' task specifically -- it answers fluently but in the wrong language with fabricated, ungrounded content, and is_valid() does not catch this. The 'answer' task degrades safely (abstains) but produces nothing usable either.",
+    "decision": "Deferred to the already-planned Week 5 dedicated Sinhala pass (flagged Jul 31), which will need to address both the legacy-font extraction bug and Sinhala generation quality/prompting before any Sinhala fine-tuning data can be built this way. Not worked around or faked today."
+  }
+}

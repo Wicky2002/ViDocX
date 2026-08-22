@@ -221,9 +221,25 @@ def simplify(text: str) -> str:
 
 
 def is_abstention(text: str) -> bool:
-    """True if the model followed the NOT_FOUND instruction (in any casing/spacing it might mangle)."""
+    """
+    True if the model's response signals it couldn't answer -- either a
+    pure NOT_FOUND-style reply, or (a real, live bug found Aug 22 while
+    generating fine-tuning examples: 3 of 25 real Qwen2.5-7B answers hit
+    this) a partial prose answer with a stray trailing "NOT_FOUND" the
+    model appended anyway, e.g. "...it does not specify the exact number
+    of sources. NOT_FOUND". The original exact-match check missed this
+    entirely (the normalized string is "...sourcesnotfound", not
+    "notfound"), so a candidate like that passed straight through as a
+    confident answer -- reaching answer_from_full_document's caller with
+    a literal "NOT_FOUND" spoken/displayed at the end. Treated as a full
+    abstention either way, not partially trusted: a coherent-sounding
+    answer that inexplicably ends with "NOT_FOUND" is a worse experience
+    for a blind user than a clean fallback to Tier 1.
+    """
     normalized = re.sub(r"[^a-z]", "", text.lower())
-    return normalized in {"notfound", "noanswer", "na"}
+    if normalized in {"notfound", "noanswer", "na"}:
+        return True
+    return bool(re.search(r"\bnot[\s_-]*found\b", text, re.IGNORECASE))
 
 
 def is_valid_answer(text: str) -> bool:
