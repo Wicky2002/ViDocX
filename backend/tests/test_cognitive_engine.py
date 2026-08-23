@@ -50,6 +50,43 @@ def test_engine_falls_back_to_tier1_when_tier2_disabled():
     assert text  # non-empty, no exception
 
 
+def test_generate_description_falls_back_to_tier1_when_candidate_is_ungrounded(monkeypatch):
+    """
+    Regression test for a real gap found Aug 21 (fixed Aug 24): unlike
+    generate_answer_from_passages and simplify_text, generate_description
+    used to check is_valid() only, never is_grounded() -- a live Qwen
+    response for a real Sinhala passage passed is_valid() while
+    fabricating an entirely unrelated English claim. Must now fall back
+    to the safe Tier 1 template when the candidate shares nothing with
+    the actual context, the same standard the other two Tier 2 paths
+    already meet.
+    """
+    fake_llm = type("FakeLLM", (), {})()
+    fake_llm.generate = lambda element_type, context_text, fallback_hint: "This figure shows a completely unrelated fabricated claim about something else entirely."
+    fake_llm.is_valid = lambda text: True
+    fake_llm.is_grounded = lambda text, context, min_overlap_words=1: False
+    monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
+
+    engine = CognitiveEngine()
+    text = engine.generate_description("figure", "The training configuration used a batch size of 32.", [])
+
+    assert "fabricated" not in text  # the candidate was rejected, not returned
+    assert text == template_engine.generate_description("figure", "The training configuration used a batch size of 32.", [])
+
+
+def test_generate_description_uses_candidate_when_grounded(monkeypatch):
+    fake_llm = type("FakeLLM", (), {})()
+    fake_llm.generate = lambda element_type, context_text, fallback_hint: "The table shows the batch size used during training."
+    fake_llm.is_valid = lambda text: True
+    fake_llm.is_grounded = lambda text, context, min_overlap_words=1: True
+    monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
+
+    engine = CognitiveEngine()
+    text = engine.generate_description("table", "The training configuration used a batch size of 32.", [])
+
+    assert text == "The table shows the batch size used during training."
+
+
 def test_table_shape_is_appended_regardless_of_tier():
     engine = CognitiveEngine()
     text = engine.generate_description("table", "", [], table_shape=(3, 2))

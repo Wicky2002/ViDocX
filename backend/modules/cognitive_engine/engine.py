@@ -52,10 +52,21 @@ class CognitiveEngine:
         if _local_llm and doc_language == "en":
             try:
                 candidate = _local_llm.generate(element_type, context_text, baseline)
-                if _local_llm.is_valid(candidate):
+                # is_grounded added Aug 24 -- this was the one Tier 2 path
+                # (unlike generate_answer and simplify_text) that checked
+                # format validity only, never whether the description was
+                # actually grounded in context_text. Found and flagged
+                # Aug 21 while building the fine-tuning dataset: a
+                # real Qwen response for a Sinhala passage passed
+                # is_valid() while fabricating an entirely unrelated
+                # English claim. min_overlap_words=2, matching
+                # simplify_text_with_confidence's own threshold for the
+                # same "longer restated content" task shape (generate_answer
+                # uses 1, appropriate for much shorter answers).
+                if _local_llm.is_valid(candidate) and _local_llm.is_grounded(candidate, context_text, min_overlap_words=2):
                     description = candidate
                 else:
-                    logger.info("Tier 2 output failed validation, falling back to Tier 1 template.")
+                    logger.info("Tier 2 output failed validation/grounding, falling back to Tier 1 template.")
             except Exception as e:
                 logger.warning(f"Tier 2 generation failed, falling back to Tier 1 template: {e}")
 
