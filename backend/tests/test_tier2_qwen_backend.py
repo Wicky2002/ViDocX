@@ -15,6 +15,16 @@ to spend on every test run.
 """
 import importlib
 
+# Import order matters here, empirically (Aug 27): if `transformers` gets
+# imported before `peft` anywhere in this process, sys.modules["transformers"]
+# ends up replaced with a DIFFERENT module object partway through peft's own
+# initialization -- any monkeypatch applied to the transformers module a test
+# imports becomes invisible to code (like local_llm.py) that does its own
+# `import transformers` afterward, since it's no longer the same object.
+# Importing peft first avoids the replacement (transformers settles once, as
+# part of peft's own import, before anything else touches it).
+import peft  # noqa: F401
+import transformers  # noqa: F401
 import torch
 
 from modules.cognitive_engine import local_llm
@@ -46,6 +56,7 @@ class _FakeQwenModel:
 
     def __init__(self):
         self.last_kwargs = None
+        self.eval_called = False
 
     def generate(self, **kwargs):
         self.last_kwargs = kwargs
@@ -53,6 +64,10 @@ class _FakeQwenModel:
         # followed by 3 "generated" tokens -- _generate_qwen slices off
         # the prompt using input_len, so only the tail should get decoded.
         return torch.tensor([[1, 2, 3, 4, 5, 6]])
+
+    def eval(self):
+        self.eval_called = True
+        return self
 
 
 def _install_fake_qwen_backend(monkeypatch, reply: str = "This is a fake Qwen generated answer with enough words."):
@@ -178,3 +193,78 @@ def test_ensure_loaded_is_a_no_op_once_a_model_is_already_set(monkeypatch):
     local_llm._ensure_loaded()
 
     assert local_llm._model is sentinel
+
+
+def test_ensure_loaded_calls_eval_so_lora_dropout_is_inactive_at_inference(monkeypatch):
+    """
+    Regression guard for a real correctness concern found Aug 27: LoRA's
+    own dropout (see finetune_qwen_lora.py's LoraConfig) is only meant to
+    apply during training. Without .eval(), it would stay active at
+    inference, silently injecting randomness into what generate()'s
+    do_sample=False greedy decoding is supposed to make deterministic.
+    """
+    import transformers
+
+    fake_model = _FakeQwenModel()
+    monkeypatch.setattr(transformers, "AutoModelForCausalLM", type("M", (), {"from_pretrained": staticmethod(lambda name, device_map=None: fake_model)}))
+    monkeypatch.setattr(transformers, "AutoTokenizer", type("T", (), {"from_pretrained": staticmethod(lambda name: _FakeQwenTokenizer())}))
+    monkeypatch.setattr(local_llm, "_model", None)
+    monkeypatch.setattr(local_llm, "_tokenizer", None)
+    monkeypatch.setattr(local_llm, "_backend", None)
+    monkeypatch.setattr(local_llm, "_TIER2_BACKEND", "qwen2.5-7b")
+
+    local_llm._ensure_loaded()
+
+    assert fake_model.eval_called is True
+
+
+def test_ensure_loaded_selects_the_finetuned_qwen_3b_model_and_applies_the_lora_adapter(monkeypatch):
+    import transformers
+    import peft
+
+    loaded = {}
+
+    class _FakeAutoModel:
+        @staticmethod
+        def from_pretrained(name, device_map=None):
+            loaded["base_model_name"] = name
+            loaded["device_map"] = device_map
+            return "FAKE_BASE_MODEL"
+
+    class _FakePeftModel:
+        @staticmethod
+        def from_pretrained(base_model, adapter_dir):
+            loaded["base_model_passed_in"] = base_model
+            loaded["adapter_dir"] = adapter_dir
+            return _FakeQwenModel()
+
+    monkeypatch.setattr(transformers, "AutoModelForCausalLM", _FakeAutoModel)
+    monkeypatch.setattr(transformers, "AutoTokenizer", type("T", (), {"from_pretrained": staticmethod(lambda name: _FakeQwenTokenizer())}))
+    monkeypatch.setattr(peft, "PeftModel", _FakePeftModel)
+    monkeypatch.setattr(local_llm, "_model", None)
+    monkeypatch.setattr(local_llm, "_tokenizer", None)
+    monkeypatch.setattr(local_llm, "_backend", None)
+    monkeypatch.setattr(local_llm, "_TIER2_BACKEND", "qwen2.5-3b-finetuned")
+
+    local_llm._ensure_loaded()
+
+    assert local_llm._backend == "qwen2.5-3b-finetuned"
+    assert loaded["base_model_name"] == local_llm._QWEN_3B_MODEL_NAME
+    assert loaded["base_model_passed_in"] == "FAKE_BASE_MODEL"
+    assert loaded["adapter_dir"] == str(local_llm._QWEN_FINETUNED_ADAPTER_DIR)
+    assert local_llm._model.eval_called is True
+
+
+def test_finetuned_qwen_3b_backend_dispatches_through_generate_qwen_like_the_7b_backend(monkeypatch):
+    """The 3B fine-tuned backend shares _generate_qwen's chat-template/greedy-decode path -- the LoRA adapter is the only difference, not a separate generation shape."""
+    tokenizer = _FakeQwenTokenizer(reply="A fine-tuned style answer.")
+    model = _FakeQwenModel()
+    monkeypatch.setattr(local_llm, "_backend", "qwen2.5-3b-finetuned")
+    monkeypatch.setattr(local_llm, "_tokenizer", tokenizer)
+    monkeypatch.setattr(local_llm, "_model", model)
+
+    result = local_llm.generate("table", "Some context.", "fallback")
+
+    assert result == "A fine-tuned style answer."
+    assert model.last_kwargs["do_sample"] is False
+    assert "num_beams" not in model.last_kwargs

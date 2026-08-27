@@ -10,20 +10,33 @@ That validation/grounding/fallback contract is shared across BOTH
 backends below -- Aug 19 added a second one, it did not relax the safety
 net for it.
 
-Two Tier 2 backends, selected via TIER2_BACKEND (default "flan-t5"):
-  - "flan-t5"     -- google/flan-t5-small, T5 text-to-text API. The
-                     original Week 2 baseline, unchanged.
-  - "qwen2.5-7b"  -- unsloth/Qwen2.5-7B-Instruct-bnb-4bit (Jul 31's
-                     inference-winner pick, wired in Aug 19), a causal
-                     chat model loaded 4-bit via bitsandbytes. Uses greedy
-                     decoding (do_sample=False), never beam search --
-                     beam search is cheap at flan-t5-small's 80M params
-                     but meaningfully slower at 7B, not worth the extra
-                     latency for a voice interface (see _generate_qwen).
-Both backends share the exact same prompts and the exact same
+Three Tier 2 backends, selected via TIER2_BACKEND (default "flan-t5"):
+  - "flan-t5"               -- google/flan-t5-small, T5 text-to-text API.
+                               The original Week 2 baseline, unchanged.
+  - "qwen2.5-7b"            -- unsloth/Qwen2.5-7B-Instruct-bnb-4bit
+                               (Jul 31's inference-winner pick, wired in
+                               Aug 19), a causal chat model loaded 4-bit
+                               via bitsandbytes. Uses greedy decoding
+                               (do_sample=False), never beam search --
+                               beam search is cheap at flan-t5-small's
+                               80M params but meaningfully slower at 7B,
+                               not worth the extra latency for a voice
+                               interface (see _generate_qwen).
+  - "qwen2.5-3b-finetuned"  -- unsloth/Qwen2.5-3B-Instruct-bnb-4bit
+                               (Jul 31's fine-tuning-fallback pick, per
+                               VRAM) plus the LoRA adapter trained Aug 25
+                               on the 115-example curated set
+                               (backend/models/vidocx-qwen2.5-3b-lora/),
+                               loaded via peft.PeftModel.from_pretrained
+                               on top of the same 4-bit base. Shares
+                               _generate_qwen with the 7B backend (same
+                               chat-template + greedy-decode shape) --
+                               the adapter is the only difference at
+                               inference time.
+All three backends share the exact same prompts and the exact same
 is_valid()/is_valid_answer()/is_grounded()/is_graph_grounded() checks --
-Aug 20's harness A/B run compares them on equal footing, not a hand-tuned
-prompt/threshold per model.
+Aug 20's and Aug 27's harness A/B runs compare them on equal footing, not
+a hand-tuned prompt/threshold per model.
 
 Requires: pip install sentencepiece accelerate bitsandbytes
 Enabled via: USE_LLM_TIER=true in the environment.
@@ -43,8 +56,23 @@ _MODEL_NAME = "google/flan-t5-small"
 # quantized bnb-4bit re-upload used there -- ungated, no HF_TOKEN needed,
 # same underlying weights as the original (gated) Qwen repo.
 _QWEN_MODEL_NAME = "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"
+
+# Jul 31's pre-agreed fine-tuning fallback (7B QLoRA exceeded physical
+# VRAM during training; 3B fit with 3.1GB headroom to spare). The LoRA
+# adapter itself was trained Aug 25 on the curated 115-example set
+# (scripts/finetune_qwen_lora.py) -- gitignored like every other
+# fine-tuned checkpoint in this project (backend/models/), reproducible
+# from that script, not committed as binary weights.
+_QWEN_3B_MODEL_NAME = "unsloth/Qwen2.5-3B-Instruct-bnb-4bit"
+_QWEN_FINETUNED_ADAPTER_DIR = Path(__file__).resolve().parent.parent.parent / "models" / "vidocx-qwen2.5-3b-lora"
+
 _TIER2_BACKEND = os.getenv("TIER2_BACKEND", "flan-t5").strip().lower()
-_backend = None  # set by _ensure_loaded(): "flan-t5" | "qwen2.5-7b"
+_backend = None  # set by _ensure_loaded(): "flan-t5" | "qwen2.5-7b" | "qwen2.5-3b-finetuned"
+
+# Both Qwen variants share the exact same causal-LM/chat-template
+# generation shape (_generate_qwen) -- only flan-t5 uses the separate
+# T5 text-to-text path below.
+_QWEN_BACKENDS = {"qwen2.5-7b", "qwen2.5-3b-finetuned"}
 
 # Populated by scripts/finetune_local_llm.py -- a small style-adaptation
 # fine-tune on backend/data/finetune_examples.json (~45 hand-written
@@ -83,15 +111,47 @@ def _ensure_loaded():
         return
 
     if _TIER2_BACKEND == "qwen2.5-7b":
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        import transformers
         logger.info(f"Loading Tier 2 backend '{_QWEN_MODEL_NAME}' (first use only, may take a moment)...")
         # Already stored pre-quantized in 4-bit (the repo's own config.json
         # carries the quantization_config) -- device_map alone is enough,
         # same loading call already proven in model_bakeoff.py.
-        _tokenizer = AutoTokenizer.from_pretrained(_QWEN_MODEL_NAME)
-        _model = AutoModelForCausalLM.from_pretrained(_QWEN_MODEL_NAME, device_map="cuda:0")
+        #
+        # Attribute access (transformers.X), not `from transformers import
+        # X` -- a real, empirically-confirmed quirk (Aug 27): once `peft`
+        # has been imported anywhere in the process, transformers' lazy
+        # module machinery makes a subsequent `from transformers import
+        # AutoModelForCausalLM` resolve to the real class even after
+        # monkeypatching `transformers.AutoModelForCausalLM` directly,
+        # while plain attribute access still respects the patch. Doesn't
+        # matter for real runs (nothing here is mocked), but it's what
+        # makes the qwen2.5-3b-finetuned branch below (which imports
+        # peft) actually testable.
+        _tokenizer = transformers.AutoTokenizer.from_pretrained(_QWEN_MODEL_NAME)
+        _model = transformers.AutoModelForCausalLM.from_pretrained(_QWEN_MODEL_NAME, device_map="cuda:0")
+        _model.eval()
         _backend = "qwen2.5-7b"
         logger.info("Tier 2 local model ready (Qwen2.5-7B-Instruct, 4-bit).")
+        return
+
+    if _TIER2_BACKEND == "qwen2.5-3b-finetuned":
+        import transformers
+        import peft
+        logger.info(
+            f"Loading Tier 2 backend '{_QWEN_3B_MODEL_NAME}' + LoRA adapter "
+            f"from '{_QWEN_FINETUNED_ADAPTER_DIR}' (first use only, may take a moment)..."
+        )
+        _tokenizer = transformers.AutoTokenizer.from_pretrained(_QWEN_3B_MODEL_NAME)
+        base_model = transformers.AutoModelForCausalLM.from_pretrained(_QWEN_3B_MODEL_NAME, device_map="cuda:0")
+        _model = peft.PeftModel.from_pretrained(base_model, str(_QWEN_FINETUNED_ADAPTER_DIR))
+        # LoRA's own dropout (0.05, see finetune_qwen_lora.py's LoraConfig)
+        # is only meant to apply during training -- without .eval(), it
+        # would stay active at inference, silently injecting randomness
+        # into what generate()'s do_sample=False greedy decoding is
+        # supposed to make deterministic.
+        _model.eval()
+        _backend = "qwen2.5-3b-finetuned"
+        logger.info("Tier 2 local model ready (Qwen2.5-3B-Instruct + LoRA fine-tune).")
         return
 
     from transformers import T5Tokenizer, T5ForConditionalGeneration
@@ -141,7 +201,7 @@ def generate(element_type: str, context_text: str, fallback_hint: str) -> str:
         f"Do not mention colors or visual style. Focus on meaning and data trends, not appearance. "
         f"Context from the surrounding document: {context_text[:400] if context_text else 'none available'}"
     )
-    if _backend == "qwen2.5-7b":
+    if _backend in _QWEN_BACKENDS:
         return _generate_qwen(prompt, max_new_tokens=80)
     inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=256)
     outputs = _model.generate(**inputs, max_new_tokens=80)
@@ -181,7 +241,7 @@ def generate_answer(question: str, retrieved_text: str) -> str:
         f"Passage: {context} "
         f"Question: {question}"
     )
-    if _backend == "qwen2.5-7b":
+    if _backend in _QWEN_BACKENDS:
         return _generate_qwen(prompt, max_new_tokens=80)
     inputs = _tokenizer(prompt, return_tensors="pt", truncation=True, max_length=400)
     outputs = _model.generate(**inputs, max_new_tokens=80)
@@ -211,7 +271,7 @@ def simplify(text: str) -> str:
         f"Keep any names, numbers, or key facts unchanged. "
         f"Passage: {text[:600]}"
     )
-    if _backend == "qwen2.5-7b":
+    if _backend in _QWEN_BACKENDS:
         # Deliberately NO beams here, unlike the flan-t5 path below --
         # see module docstring and _generate_qwen's own docstring.
         return _generate_qwen(prompt, max_new_tokens=80)

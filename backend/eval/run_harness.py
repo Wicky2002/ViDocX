@@ -42,6 +42,18 @@ RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
 NO_MATCH_PHRASE = "couldn't find anything in the document related to that question"
 
+# Aug 20's/Aug 27's A/B: TIER2_BACKEND selects which model a run is
+# scoring (must already be set in the environment before `import main`
+# below, same reasoning as USE_LLM_TIER) -- each backend gets its own
+# results file so no run silently overwrites another, letting all of
+# them be diffed side by side (flan-t5 keeps its original filename for
+# continuity with every prior week's numbers).
+BACKEND_RESULT_FILES = {
+    "flan-t5": ("baseline_tfidf_flant5small.json", "flan-t5-small"),
+    "qwen2.5-7b": ("harness_qwen2_5_7b_zeroshot.json", "Qwen2.5-7B-Instruct (zero-shot, 4-bit)"),
+    "qwen2.5-3b-finetuned": ("harness_qwen2_5_3b_finetuned.json", "Qwen2.5-3B-Instruct (LoRA fine-tuned)"),
+}
+
 
 def _extract_candidates(gold_answer: str) -> list[str]:
     """
@@ -215,20 +227,10 @@ def _avg(records: list, key: str):
 if __name__ == "__main__":
     summary = run()
 
-    # Aug 20's A/B: TIER2_BACKEND selects which model this run is scoring
-    # (must already be set in the environment before `import main` above,
-    # same reasoning as USE_LLM_TIER) -- flan-t5's result keeps its
-    # original filename for continuity with every prior week's numbers;
-    # qwen2.5-7b gets its own file so neither run silently overwrites the
-    # other, letting both be diffed side by side.
     tier2_backend = os.environ.get("TIER2_BACKEND", "flan-t5").strip().lower()
+    filename, label = BACKEND_RESULT_FILES.get(tier2_backend, BACKEND_RESULT_FILES["flan-t5"])
     RESULTS_DIR.mkdir(exist_ok=True)
-    if tier2_backend == "qwen2.5-7b":
-        out_path = RESULTS_DIR / "harness_qwen2_5_7b_zeroshot.json"
-        label = "Qwen2.5-7B-Instruct (zero-shot, 4-bit)"
-    else:
-        out_path = RESULTS_DIR / "baseline_tfidf_flant5small.json"
-        label = "flan-t5-small"
+    out_path = RESULTS_DIR / filename
     out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"\n=== TF-IDF/semantic retrieval + {label} (Tier 2) ===\n")

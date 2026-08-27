@@ -1,0 +1,37 @@
+{
+  "baseline (flan-t5)": {
+    "lookup_accuracy": 0.42857142857142855,
+    "explain_fact_coverage": 0.3958333333333333,
+    "correct_abstention_rate": 0.0,
+    "hallucination_rate": 1.0,
+    "avg_elapsed_s": 1.9332142857142858
+  },
+  "RAG-only": {
+    "lookup_accuracy": 0.42857142857142855,
+    "explain_fact_coverage": 0.3958333333333333,
+    "correct_abstention_rate": 0.0,
+    "hallucination_rate": 1.0,
+    "avg_elapsed_s": null
+  },
+  "RAG+Graph": {
+    "lookup_accuracy": 0.42857142857142855,
+    "explain_fact_coverage": 0.3958333333333333,
+    "correct_abstention_rate": 0.0,
+    "hallucination_rate": 1.0,
+    "avg_elapsed_s": null
+  },
+  "zero-shot 7B": {
+    "lookup_accuracy": 0.7857142857142857,
+    "explain_fact_coverage": 0.6041666666666666,
+    "correct_abstention_rate": 0.0,
+    "hallucination_rate": 1.0,
+    "avg_elapsed_s": 50.25964285714286
+  },
+  "fine-tuned 3B": {
+    "lookup_accuracy": 0.8571428571428571,
+    "explain_fact_coverage": 0.6166666666666667,
+    "correct_abstention_rate": 0.0,
+    "hallucination_rate": 1.0,
+    "avg_elapsed_s": 9.309642857142858
+  }
+}
