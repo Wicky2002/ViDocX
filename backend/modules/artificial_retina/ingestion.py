@@ -159,6 +159,27 @@ def _block_text(block: dict) -> str:
     return " ".join(parts).strip()
 
 
+def _block_font_names(block: dict) -> list:
+    """
+    Distinct PostScript font names used in a text block, e.g. "FMAbhaya"
+    or "TimesNewRomanPSMT". Not used for layout classification (that
+    stays purely typographic/position-based, language-agnostic) -- kept
+    for language_detection.py's legacy-font heuristic, which needs the
+    font's NAME specifically: a legacy Sinhala font maps its glyphs to
+    Latin-range codepoints, so the extracted TEXT looks like ordinary
+    (garbled) Latin characters and gives no signal on its own that
+    anything is wrong. The font name is the only place that information
+    survives extraction.
+    """
+    names = set()
+    for line in block.get("lines", []):
+        for span in line.get("spans", []):
+            font = span.get("font", "")
+            if font:
+                names.add(font)
+    return sorted(names)
+
+
 def _mostly_inside(inner_bbox, outer_bbox, threshold: float = TABLE_OVERLAP_THRESHOLD) -> bool:
     """True if `threshold` fraction of inner_bbox's area falls inside outer_bbox."""
     ix0 = max(inner_bbox[0], outer_bbox[0])
@@ -284,6 +305,7 @@ def parse_pdf(file_path: str):
                     "bbox": bbox,
                     "avg_font_size": _block_avg_font_size(block),
                     "bold_ratio": _block_bold_ratio(block),
+                    "fonts": _block_font_names(block),
                 })
             elif block.get("type") == 1:
                 elements.append({

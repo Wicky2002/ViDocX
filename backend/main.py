@@ -29,7 +29,7 @@ from modules.artificial_retina.ingestion import parse_pdf
 from modules.artificial_retina.semantic_classifier import DocumentSemanticClassifier
 from modules.artificial_retina.layout_heuristics import classify_elements, compute_baseline_font_size
 from modules.artificial_retina.bbox_utils import normalize_bbox
-from modules.artificial_retina.language_detection import detect_document_language
+from modules.artificial_retina.language_detection import detect_document_language, uses_legacy_sinhala_font
 from modules.artificial_retina.semantic_framing import classify_frame
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules.virtual_display.spatial_deixis import classify_region
@@ -160,10 +160,26 @@ async def process_document(file: UploadFile = File(...)):
         # Drives TTS voice (gTTS lang code) and which Tier 1 template set is
         # used -- this narrates a Sinhala-authored document in Sinhala, it
         # does not translate an English document into Sinhala or vice versa.
-        document_language = detect_document_language(
-            [page["elements"] for page in extracted_data["pages"]]
-        )
+        all_pages_elements = [page["elements"] for page in extracted_data["pages"]]
+        document_language = detect_document_language(all_pages_elements)
         logger.info(f"Detected document language: {document_language}")
+
+        # Aug 11/29's disclosed, unfixed limitation: a legacy (pre-Unicode)
+        # Sinhala font decodes to garbled-but-alphabetic Latin characters,
+        # so the check above sees no Sinhala and confidently (wrongly)
+        # calls the document "en" -- with no indication to the operator
+        # that anything is wrong. Surfaced here as an explicit warning
+        # rather than silently narrating nonsense as if it were English;
+        # does not change document_language itself (see
+        # uses_legacy_sinhala_font's own docstring for why relabeling
+        # wouldn't actually help).
+        document_language_warning = None
+        if document_language == "en" and uses_legacy_sinhala_font(all_pages_elements):
+            document_language_warning = (
+                "This document appears to use a legacy (pre-Unicode) Sinhala font that cannot be "
+                "read correctly yet -- narration below may be garbled, not genuine English."
+            )
+            logger.warning(f"doc_id will use legacy-Sinhala-font warning: {document_language_warning}")
 
         for page_idx, page in enumerate(extracted_data["pages"]):
             logger.info(f"Processing page {page_idx + 1}...")
@@ -390,6 +406,7 @@ async def process_document(file: UploadFile = File(...)):
             "status": "Successfully parsed, classified, described, and spatialized",
             "elements_narrated": elements_rendered,
             "document_language": document_language,
+            "document_language_warning": document_language_warning,
             "pages": rendered_pages,
         }
 
