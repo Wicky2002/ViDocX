@@ -1,6 +1,6 @@
 """
 Deterministic typographic heuristics for classifying document blocks
-into Header / Body / Figure / Table.
+into Header / Body / Figure / Table / Equation.
 
 This exists because the LayoutLMv3 classification head loaded in
 semantic_classifier.py is untrained (randomly initialized `num_labels=4`
@@ -13,6 +13,8 @@ semantic_classifier.py) as the foundation for a fine-tuned classifier in
 a later milestone.
 """
 from statistics import median
+
+from modules.artificial_retina.math_detection import is_math_block
 
 HEADER_SIZE_RATIO = 1.15   # header font must be this much larger than the document's median body size
 HEADER_MAX_WORDS = 14      # headers are short
@@ -41,7 +43,7 @@ def classify_elements(elements: list, baseline_size: float | None = None) -> lis
     """
     Takes the "elements" list produced by ingestion.parse_pdf for a single
     page and returns the same elements with a "block_type" field added:
-    one of "header", "body", "figure", "table".
+    one of "header", "body", "figure", "table", "equation".
 
     baseline_size: document-wide median font size from
     compute_baseline_font_size(). If omitted, falls back to this page's
@@ -62,6 +64,15 @@ def classify_elements(elements: list, baseline_size: float | None = None) -> lis
 
         if el["kind"] == "table":
             classified.append({**el, "block_type": "table"})
+            continue
+
+        # Checked before header/body -- a standalone displayed equation
+        # (its own block in most LaTeX-produced PDFs) is neither a
+        # section heading nor ordinary prose to read verbatim. Doesn't
+        # attempt to catch an inline equation mixed into a normal
+        # paragraph -- see math_detection.py's module docstring for why.
+        if is_math_block(el["text"], el.get("fonts", [])):
+            classified.append({**el, "block_type": "equation"})
             continue
 
         word_count = len(el["text"].split())

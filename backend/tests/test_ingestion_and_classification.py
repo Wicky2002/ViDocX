@@ -63,9 +63,33 @@ def test_classification_assigns_only_known_block_types(sample_pdf):
     classified = classify_elements(data["pages"][0]["elements"], baseline_size=baseline)
 
     block_types = {el["block_type"] for el in classified}
-    assert block_types <= {"header", "body", "figure", "table"}
+    assert block_types <= {"header", "body", "figure", "table", "equation"}
     assert "header" in block_types  # the 20pt title should clear the header threshold
     assert "body" in block_types
+
+
+def test_math_dominant_block_is_classified_as_equation():
+    """
+    Regression test for the Aug 29 math-accessibility build: a block
+    whose font is a known LaTeX math marker must be classified
+    "equation", not "body" -- distinct handling downstream (main.py
+    narrates a category description instead of reading fragmented glyph
+    text verbatim).
+    """
+    elements = [
+        {
+            "kind": "text",
+            "text": "This is an ordinary sentence of body text with enough words to look like a real paragraph.",
+            "bbox": [0, 0, 100, 20], "avg_font_size": 10, "bold_ratio": 0.0, "fonts": ["Times-Roman"],
+        },
+        {
+            "kind": "text", "text": "k ≤ T",
+            "bbox": [0, 30, 100, 50], "avg_font_size": 10, "bold_ratio": 0.0, "fonts": ["CMMI7"],
+        },
+    ]
+    classified = classify_elements(elements, baseline_size=10)
+    block_types = [el["block_type"] for el in classified]
+    assert block_types == ["body", "equation"]
 
 
 def test_document_wide_baseline_avoids_short_page_misclassification(sample_pdf):

@@ -33,7 +33,7 @@ def test_full_pipeline_end_to_end(sample_pdf):
     assert len(data["pages"]) == 1
 
     element_types = {el["type"] for page in data["pages"] for el in page["elements"]}
-    assert element_types <= {"header", "body", "figure", "table"}
+    assert element_types <= {"header", "body", "figure", "table", "equation"}
 
     valid_regions = {
         "top-left", "top", "top-right",

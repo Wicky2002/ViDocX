@@ -36,7 +36,7 @@ from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
 from modules.cognitive_engine import document_store, speech_to_text
-from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_REGION_NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept
+from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_REGION_NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept, describe_math_expression
 
 # How many narrated elements (headers/body blocks/figures) to render audio
 # for, per document, in one request -- bounds live-demo runtime on long PDFs
@@ -295,6 +295,36 @@ async def process_document(file: UploadFile = File(...)):
                             definition="",
                         )
                         current_section_concept = original_text
+                elif block_type == "equation":
+                    if over_narration_cap:
+                        continue  # skip the description call for elements we won't narrate anyway
+                    # Category-level structural description only (Aug 5
+                    # spike: "GO on a scoped version") -- Tier 1 only, no
+                    # Tier 2/LLM enhancement attempted for math, same as
+                    # the roadmap's explicit scoping decision. The raw
+                    # glyph text is fragmented and meaningless read
+                    # verbatim (see describe_math_expression's docstring),
+                    # so there's no separate "verbatim" concept here,
+                    # same as figure/table's own generated descriptions.
+                    narration_text = describe_math_expression(
+                        el["text"], el.get("fonts", []), doc_language=document_language,
+                    )
+                    original_text = narration_text
+                    visual_elements.append({
+                        "text": narration_text,
+                        "context": last_substantial_context,
+                        "type": "equation",
+                        "bbox": bbox_norm,
+                        "region": region,
+                        "page": page_idx,
+                    })
+                    retrievable_blocks.append({
+                        "text": narration_text,
+                        "bbox": bbox_norm,
+                        "region": region,
+                        "page": page_idx,
+                        "type": "equation",
+                    })
                 else:  # figure or table
                     # Raw table cell text costs nothing to index (no LLM
                     # call) -- do it regardless of the narration cap, same

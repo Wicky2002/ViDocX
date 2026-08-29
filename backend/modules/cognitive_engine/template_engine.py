@@ -53,6 +53,36 @@ SPATIAL_REGION_NO_MATCH_ANSWER = {
     "si": "ලේඛනයේ එම කොටසේ කථනය කළ කිසිවක් සොයාගත නොහැකි විය.",
 }
 
+# Math/formula accessibility (Aug 5 spike: "GO on a scoped version", Aug
+# 29 build). Category-level structural description of an equation block
+# (modules/artificial_retina/math_detection.py decides WHICH blocks these
+# apply to) -- names which kinds of notation are present, never attempts
+# semantic translation ("x squared plus one"), so this stays deterministic
+# and cannot hallucinate, same philosophy as FIGURE_TEMPLATES/TABLE_TEMPLATES.
+MATH_CATEGORY_PHRASES = {
+    "comparison": "an inequality or comparison",
+    "set_notation": "set notation",
+    "summation": "a summation",
+    "integral": "an integral",
+    "product": "a product",
+    "root": "a square root",
+    "subscript_superscript": "subscripted or superscripted variables",
+}
+MATH_GENERIC_TEMPLATE = "This is a mathematical expression. Refer to the surrounding text for context."
+
+# Hand-translated -- not native-speaker-reviewed, same caveat as the
+# figure/table Sinhala templates above.
+MATH_CATEGORY_PHRASES_SI = {
+    "comparison": "අසමානතාවයක් හෝ සැසඳීමක්",
+    "set_notation": "කුලක අංකනය",
+    "summation": "එකතුවක්",
+    "integral": "අනුකලනයක්",
+    "product": "ගුණිතයක්",
+    "root": "වර්ගමූලයක්",
+    "subscript_superscript": "උප හෝ ඉහළ අංක සහිත විචල්‍යයන්",
+}
+MATH_GENERIC_TEMPLATE_SI = "මෙය ගණිතමය ප්‍රකාශනයකි. වැඩි විස්තර සඳහා අවට පෙළ බලන්න."
+
 # "Semantic retina" structural framing cues (see artificial_retina/
 # semantic_framing.py) -- spoken immediately before a paragraph's own
 # content, at a fixed spatial position, alongside a distinct earcon tone
@@ -146,3 +176,53 @@ def generate_description(element_type: str, context_text: str, concepts: list, d
     if concept_name:
         return templates["with_concept"].format(concept=concept_name)
     return templates["generic"]
+
+
+def describe_math_expression(text: str, fonts: list | None = None, doc_language: str = "en") -> str:
+    """
+    Category-level structural description of an equation block, e.g.
+    "This expression contains an inequality or comparison, and
+    subscripted or superscripted variables." Real math spans extracted
+    from a PDF's text layer are fragmented glyph-level pieces (see
+    eval/math_detection_spike.py's docstring) -- there's no reliable way
+    to reconstruct actual mathematical meaning from them, so this only
+    names which recognizable categories of notation are present,
+    matched via simple, deterministic symbol checks against `text` (plus
+    `fonts` for the subscript/superscript signal specifically -- see
+    below). Never reads the raw glyph soup verbatim -- that would sound
+    like meaningless noise to a listener, not a helpful description.
+    """
+    fonts = fonts or []
+    phrases = MATH_CATEGORY_PHRASES_SI if doc_language == "si" else MATH_CATEGORY_PHRASES
+    categories = []
+    if any(c in text for c in "≤≥<>≠"):
+        categories.append(phrases["comparison"])
+    if "{" in text or "}" in text:
+        categories.append(phrases["set_notation"])
+    if "∑" in text:
+        categories.append(phrases["summation"])
+    if "∫" in text:
+        categories.append(phrases["integral"])
+    if "∏" in text:
+        categories.append(phrases["product"])
+    if "√" in text:
+        categories.append(phrases["root"])
+    # TeX math-italic/math-symbol fonts ("CMMI7", "CMSY8", etc.) are
+    # emitted at a smaller design size specifically for subscripts and
+    # superscripts -- validated against real spans from the arXiv paper
+    # in the Aug 5 spike (eval/math_detection_spike.py), not a newly
+    # guessed heuristic.
+    if any(f.endswith(("7", "8")) for f in fonts if "CMMI" in f or "CMSY" in f):
+        categories.append(phrases["subscript_superscript"])
+
+    if not categories:
+        return MATH_GENERIC_TEMPLATE_SI if doc_language == "si" else MATH_GENERIC_TEMPLATE
+
+    if len(categories) == 1:
+        category_text = categories[0]
+    else:
+        category_text = ", ".join(categories[:-1]) + f", and {categories[-1]}"
+
+    if doc_language == "si":
+        return f"මෙම ප්‍රකාශනයේ {category_text} අඩංගු වේ."
+    return f"This expression contains {category_text}."

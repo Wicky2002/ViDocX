@@ -377,3 +377,45 @@ def test_explain_visual_element_with_confidence_when_context_is_empty():
     )
     assert explanation == "This is a table about training."
     assert confidence == "tier1"
+
+
+# --- describe_math_expression (Aug 29 math accessibility build) ------------
+
+def test_describes_an_inequality_and_subscript_using_the_real_spike_example():
+    """
+    Regression test using the EXACT real example validated in the Aug 5
+    spike (eval/math_detection_spike.py's roadmap log): the arXiv paper's
+    actual raw glyph span "k≤T ak,t −aT,t" correctly produced "an
+    inequality or comparison, and subscripted or superscripted
+    variables".
+    """
+    text = "k≤T ak,t −aT,t"
+    fonts = ["CMMI7", "CMSY10"]
+    result = template_engine.describe_math_expression(text, fonts)
+    assert result == "This expression contains an inequality or comparison, and subscripted or superscripted variables."
+
+
+def test_describes_set_notation_using_the_real_spike_example():
+    """The Aug 5 spike's other validated example: "{T1, T2, . . . , Tn}" -> "set notation, and subscripted or superscripted variables"."""
+    text = "{T1, T2, . . . , Tn}"
+    fonts = ["CMMI8"]
+    result = template_engine.describe_math_expression(text, fonts)
+    assert result == "This expression contains set notation, and subscripted or superscripted variables."
+
+
+def test_falls_back_to_the_generic_template_when_no_category_is_recognized():
+    """Honest generic fallback, never fabricates a category that isn't actually there."""
+    result = template_engine.describe_math_expression("xyz", fonts=["CMMI10"])
+    assert result == template_engine.MATH_GENERIC_TEMPLATE
+
+
+def test_describe_math_expression_defaults_to_no_fonts():
+    """fonts is optional -- a caller that only has the text (no font metadata) must not crash."""
+    result = template_engine.describe_math_expression("∑ x")
+    assert result == "This expression contains a summation."
+
+
+def test_math_description_is_in_sinhala_for_a_sinhala_document():
+    result = template_engine.describe_math_expression("∫ f(x)", doc_language="si")
+    assert "අනුකලනයක්" in result
+    assert "integral" not in result.lower()
