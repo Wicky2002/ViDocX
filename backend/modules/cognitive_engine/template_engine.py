@@ -83,6 +83,24 @@ MATH_CATEGORY_PHRASES_SI = {
 }
 MATH_GENERIC_TEMPLATE_SI = "මෙය ගණිතමය ප්‍රකාශනයකි. වැඩි විස්තර සඳහා අවට පෙළ බලන්න."
 
+# Persistent cross-document concept graph (Aug 31 backup item). Concept
+# nodes in Neo4j are already MERGEd globally by name (graph_db.py), so
+# the graph has been able to answer "has this concept appeared before,
+# in a different document" since Week 2 -- it just was never queried or
+# narrated. Deterministic, template-based, same cannot-hallucinate
+# philosophy as every other Tier 1 template here: it only ever states
+# that a concept name recurs and names the other document, never
+# characterizes HOW the two treatments of the concept relate (that would
+# require actually comparing content across documents, real, unattempted
+# future work -- see generate_cross_document_callout's docstring).
+CROSS_DOCUMENT_CALLOUT_TEMPLATE = "You've also seen '{concept}' before, in '{title}'."
+CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE = "You've also seen '{concept}' before, in '{title}' and {n} other document(s)."
+
+# Hand-translated -- not native-speaker-reviewed, same caveat as every
+# other Sinhala template set in this project.
+CROSS_DOCUMENT_CALLOUT_TEMPLATE_SI = "ඔබ '{concept}' මීට පෙර '{title}' තුළද දැක ඇත."
+CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE_SI = "ඔබ '{concept}' මීට පෙර '{title}' සහ තවත් ලේඛන {n} ක තුළද දැක ඇත."
+
 # "Semantic retina" structural framing cues (see artificial_retina/
 # semantic_framing.py) -- spoken immediately before a paragraph's own
 # content, at a fixed spatial position, alongside a distinct earcon tone
@@ -226,3 +244,35 @@ def describe_math_expression(text: str, fonts: list | None = None, doc_language:
     if doc_language == "si":
         return f"මෙම ප්‍රකාශනයේ {category_text} අඩංගු වේ."
     return f"This expression contains {category_text}."
+
+
+def generate_cross_document_callout(concept_name: str, prior_documents: list, doc_language: str = "en") -> str:
+    """
+    Persistent cross-document concept graph (Aug 31 backup item): "You've
+    also seen 'Backpropagation' before, in 'Week 3 Slides'." Only ever
+    states that the concept NAME recurs and names one other document --
+    never claims the two documents' treatments of the concept relate in
+    any particular way (agree, build on each other, contradict), since
+    that would require actually comparing content across documents,
+    which is real, unattempted future work, not this backup item's scope.
+    Deterministic and cannot hallucinate, same as every other Tier 1
+    template in this module.
+
+    prior_documents: graph_db.get_concept_history()'s return shape,
+    [{"doc_id", "title"}, ...] -- every OTHER document that has already
+    introduced this exact concept name. Empty list means no history;
+    callers should simply not narrate a callout in that case (this
+    function still returns a sensible value, but there's nothing to say).
+    """
+    if not prior_documents:
+        return ""
+
+    first = prior_documents[0]
+    remaining = len(prior_documents) - 1
+
+    if remaining <= 0:
+        template = CROSS_DOCUMENT_CALLOUT_TEMPLATE_SI if doc_language == "si" else CROSS_DOCUMENT_CALLOUT_TEMPLATE
+        return template.format(concept=concept_name, title=first["title"])
+
+    template = CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE_SI if doc_language == "si" else CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE
+    return template.format(concept=concept_name, title=first["title"], n=remaining)

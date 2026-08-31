@@ -36,7 +36,7 @@ from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
 from modules.cognitive_engine import document_store, speech_to_text
-from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_REGION_NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept, describe_math_expression
+from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_REGION_NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept, describe_math_expression, generate_cross_document_callout
 
 # How many narrated elements (headers/body blocks/figures) to render audio
 # for, per document, in one request -- bounds live-demo runtime on long PDFs
@@ -221,6 +221,7 @@ async def process_document(file: UploadFile = File(...)):
                 region = classify_region(bbox_norm)
 
                 frame = None  # "semantic retina" structural frame -- only computed for body text, see below
+                cross_document_callout_text = None  # persistent cross-document concept graph (Aug 31) -- only ever set for headers, see below
 
                 if block_type in ("header", "body"):
                     original_text = el["text"]
@@ -289,6 +290,19 @@ async def process_document(file: UploadFile = File(...)):
                         # structurally distinct, short marker; simplifying or
                         # framing "Introduction" would be noise, not signal.
                         narration_text = original_text
+                        # Persistent cross-document concept graph (Aug 31
+                        # backup item): checked BEFORE this document
+                        # records its own CONTAINS edge below, so a
+                        # concept introduced for the very first time here
+                        # correctly finds no history. Concept nodes are
+                        # already MERGEd globally by name (graph_db.py),
+                        # so this has been answerable since Week 2 --
+                        # today just wires it up and narrates it.
+                        prior_documents = graph_db.get_concept_history(doc_id, original_text)
+                        if prior_documents:
+                            cross_document_callout_text = generate_cross_document_callout(
+                                original_text, prior_documents, doc_language=document_language,
+                            )
                         graph_db.create_concept_relationship(
                             doc_id=doc_id,
                             concept_name=original_text,
@@ -400,6 +414,22 @@ async def process_document(file: UploadFile = File(...)):
                             element_id=element_id,
                             lang=document_language,
                         )
+                        # Persistent cross-document concept graph (Aug 31):
+                        # appended after the header's own (unchanged,
+                        # verbatim) narration, never mixed into
+                        # narration_text itself -- "headers stay pure
+                        # verbatim" is a deliberate, pre-existing design
+                        # decision this doesn't override.
+                        if cross_document_callout_text:
+                            callout_path = audio_engine.render_element(
+                                text=cross_document_callout_text,
+                                bbox=bbox_norm,
+                                element_id=f"{element_id}_crossdoc",
+                                lang=document_language,
+                            )
+                            combined = AudioSegment.from_wav(audio_path) + AudioSegment.from_wav(callout_path)
+                            combined.export(audio_path, format="wav")
+                            os.remove(callout_path)
                         audio_url = f"/audio/{Path(audio_path).name}"
                 except Exception as audio_error:
                     logger.error(f"Failed to generate audio for element '{element_id}': {audio_error}")
@@ -409,6 +439,7 @@ async def process_document(file: UploadFile = File(...)):
                     "text": narration_text,
                     "original_text": original_text,
                     "frame_type": frame["frame_type"] if frame else None,
+                    "cross_document_note": cross_document_callout_text,
                     "bbox": bbox_norm,
                     "region": region,
                     "audio_url": audio_url,

@@ -149,6 +149,42 @@ class Neo4jClient:
             logger.warning(f"get_concept_neighborhood failed, continuing without graph context: {e}")
             return []
 
+    def get_concept_history(self, doc_id: str, concept_name: str) -> list:
+        """
+        Persistent cross-document concept graph (Aug 31 backup item):
+        which OTHER documents (if any) already introduced this exact
+        concept name, before this one. Concept nodes are already MERGEd
+        globally by name (see create_concept_relationship) -- Neo4j has
+        been holding this cross-document connection since Week 2, it has
+        simply never been queried or surfaced anywhere until now. Every
+        other graph read in this module deliberately SCOPES to the
+        current document (get_concept_neighborhood, get_document_concepts)
+        specifically to avoid a same-named-but-unrelated concept from a
+        different document leaking in as a false relationship; this
+        query is the one deliberate exception, since "you've seen this
+        concept before, in another document" is the whole point here,
+        not a bug to guard against.
+
+        Returns [] if not connected, if the concept name is empty, or if
+        no other document has ever introduced this concept -- callers
+        must treat that as "no prior history", not an error, same
+        convention as every other read in this module.
+        """
+        if not self.driver or not concept_name:
+            return []
+        query = """
+        MATCH (other:Document)-[:CONTAINS]->(c:Concept {name: $concept_name})
+        WHERE other.id <> $doc_id
+        RETURN DISTINCT other.id AS doc_id, other.title AS title
+        """
+        try:
+            with self.driver.session() as session:
+                result = session.run(query, doc_id=doc_id, concept_name=concept_name)
+                return [{"doc_id": r["doc_id"], "title": r["title"] or r["doc_id"]} for r in result]
+        except Exception as e:
+            logger.warning(f"get_concept_history failed, continuing without cross-document context: {e}")
+            return []
+
     def get_document_concepts(self, doc_id: str) -> list:
         """
         Fetch every concept already linked to a document, for the Cognitive

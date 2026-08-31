@@ -419,3 +419,46 @@ def test_math_description_is_in_sinhala_for_a_sinhala_document():
     result = template_engine.describe_math_expression("∫ f(x)", doc_language="si")
     assert "අනුකලනයක්" in result
     assert "integral" not in result.lower()
+
+
+# --- generate_cross_document_callout (Aug 31: persistent cross-document concept graph) --
+
+def test_returns_empty_string_when_there_is_no_prior_history():
+    assert template_engine.generate_cross_document_callout("Backpropagation", []) == ""
+
+
+def test_names_the_one_prior_document():
+    result = template_engine.generate_cross_document_callout(
+        "Backpropagation", [{"doc_id": "doc1", "title": "Week 3 Slides"}],
+    )
+    assert result == "You've also seen 'Backpropagation' before, in 'Week 3 Slides'."
+
+
+def test_names_the_first_document_and_counts_the_rest_when_there_are_several():
+    result = template_engine.generate_cross_document_callout(
+        "Backpropagation",
+        [
+            {"doc_id": "doc1", "title": "Week 3 Slides"},
+            {"doc_id": "doc3", "title": "Week 5 Notes"},
+            {"doc_id": "doc4", "title": "Midterm Review"},
+        ],
+    )
+    assert result == "You've also seen 'Backpropagation' before, in 'Week 3 Slides' and 2 other document(s)."
+
+
+def test_cross_document_callout_is_in_sinhala_for_a_sinhala_document():
+    result = template_engine.generate_cross_document_callout(
+        "Backpropagation", [{"doc_id": "doc1", "title": "Week 3 Slides"}], doc_language="si",
+    )
+    assert "ඔබ" in result
+    assert "Week 3 Slides" in result
+    assert "also seen" not in result.lower()
+
+
+def test_never_characterizes_how_the_two_treatments_relate():
+    """Deliberately stays at 'this concept recurs' -- never claims agreement, contradiction, or any comparison between documents, since that isn't actually checked."""
+    result = template_engine.generate_cross_document_callout(
+        "Backpropagation", [{"doc_id": "doc1", "title": "Week 3 Slides"}],
+    )
+    for word in ("agrees", "contradicts", "builds on", "differs", "same as", "consistent"):
+        assert word not in result.lower()

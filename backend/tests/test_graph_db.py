@@ -100,3 +100,56 @@ def test_get_concept_neighborhood_returns_empty_list_on_exception():
     client, session = _client_with_mock_driver()
     session.run.side_effect = RuntimeError("connection dropped")
     assert client.get_concept_neighborhood("doc1", "Introduction") == []
+
+
+# --- get_concept_history (Aug 31: persistent cross-document concept graph) --
+
+def test_get_concept_history_is_empty_without_a_driver():
+    client = Neo4jClient()
+    client.driver = None
+    assert client.get_concept_history("doc2", "Backpropagation") == []
+
+
+def test_get_concept_history_is_empty_for_an_empty_concept_name():
+    client, session = _client_with_mock_driver()
+    assert client.get_concept_history("doc2", "") == []
+    session.run.assert_not_called()
+
+
+def test_get_concept_history_shapes_records_into_dicts():
+    client, session = _client_with_mock_driver()
+    session.run.return_value = [{"doc_id": "doc1", "title": "Week 3 Slides"}]
+
+    result = client.get_concept_history("doc2", "Backpropagation")
+
+    assert result == [{"doc_id": "doc1", "title": "Week 3 Slides"}]
+
+
+def test_get_concept_history_falls_back_to_doc_id_when_title_is_missing():
+    client, session = _client_with_mock_driver()
+    session.run.return_value = [{"doc_id": "doc1", "title": None}]
+
+    result = client.get_concept_history("doc2", "Backpropagation")
+
+    assert result == [{"doc_id": "doc1", "title": "doc1"}]
+
+
+def test_get_concept_history_excludes_the_current_document():
+    """
+    The deliberate opposite of get_concept_neighborhood's same-document
+    scoping above -- this query exists specifically to find OTHER
+    documents, so it must exclude the current doc_id, not restrict to it.
+    """
+    client, session = _client_with_mock_driver()
+    session.run.return_value = []
+    client.get_concept_history("doc2", "Backpropagation")
+
+    query, kwargs = session.run.call_args[0][0], session.run.call_args[1]
+    assert "<>" in query
+    assert kwargs == {"doc_id": "doc2", "concept_name": "Backpropagation"}
+
+
+def test_get_concept_history_returns_empty_list_on_exception():
+    client, session = _client_with_mock_driver()
+    session.run.side_effect = RuntimeError("connection dropped")
+    assert client.get_concept_history("doc2", "Backpropagation") == []
