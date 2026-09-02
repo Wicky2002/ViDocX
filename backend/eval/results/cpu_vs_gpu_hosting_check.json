@@ -1,0 +1,220 @@
+{
+  "gpu_load_s": 21.1,
+  "cpu_load_s": 4.6,
+  "gpu_summary": {
+    "n": 20,
+    "avg_s": 8.6,
+    "min_s": 4.1,
+    "max_s": 13.3
+  },
+  "cpu_summary": {
+    "n": 20,
+    "avg_s": 290.0,
+    "min_s": 148.0,
+    "max_s": 445.9
+  },
+  "gpu_results": [
+    {
+      "task": "describe",
+      "elapsed_s": 8.6,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 4.3,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 7.8,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 6.9,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 6.3,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 8.4,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 7.9,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 13.3,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 5.8,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 12.2,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 7.9,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 10.6,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 10.4,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 11.9,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 9.1,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 9.4,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 8.7,
+      "ok": true
+    },
+    {
+      "task": "answer",
+      "elapsed_s": 6.7,
+      "ok": true
+    },
+    {
+      "task": "answer",
+      "elapsed_s": 10.7,
+      "ok": true
+    },
+    {
+      "task": "answer",
+      "elapsed_s": 4.1,
+      "ok": true
+    }
+  ],
+  "cpu_results": [
+    {
+      "task": "describe",
+      "elapsed_s": 339.7,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 184.2,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 291.6,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 239.9,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 239.0,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 287.1,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 243.6,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 445.9,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 209.3,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 385.7,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 245.2,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 370.4,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 339.8,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 364.5,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 268.9,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 273.1,
+      "ok": true
+    },
+    {
+      "task": "describe",
+      "elapsed_s": 282.8,
+      "ok": true
+    },
+    {
+      "task": "answer",
+      "elapsed_s": 262.7,
+      "ok": true
+    },
+    {
+      "task": "answer",
+      "elapsed_s": 379.0,
+      "ok": true
+    },
+    {
+      "task": "answer",
+      "elapsed_s": 148.0,
+      "ok": true
+    }
+  ]
+}
