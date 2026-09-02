@@ -1,0 +1,62 @@
+[
+  {
+    "file": "arxiv_2col_2504.01241v1.pdf",
+    "process_ok": true,
+    "process_time_s": 638.3,
+    "pages": 5,
+    "elements_narrated": 60,
+    "language": "en",
+    "document_language_warning": null,
+    "equation_blocks_narrated": 4,
+    "ask_ok": true,
+    "answer_preview": "This document discusses the use of prompts to guide model performance and provides detailed instructions for training models on various tasks."
+  },
+  {
+    "file": "plos_one_journal.pone.0302424.pdf",
+    "process_ok": true,
+    "process_time_s": 668.3,
+    "pages": 23,
+    "elements_narrated": 60,
+    "language": "en",
+    "document_language_warning": null,
+    "equation_blocks_narrated": 0,
+    "ask_ok": true,
+    "answer_preview": "This document is about a research paper that has been accepted for publication. It mentions funding sources and acknowledgments related to the research."
+  },
+  {
+    "file": "kdu_irc_conference_paper.pdf",
+    "process_ok": true,
+    "process_time_s": 829.1,
+    "pages": 8,
+    "elements_narrated": 60,
+    "language": "en",
+    "document_language_warning": null,
+    "equation_blocks_narrated": 0,
+    "ask_ok": true,
+    "answer_preview": "This document describes a proposed framework workflow with its components, focusing on key aspects and policy requirements."
+  },
+  {
+    "file": "sinhala_grade10_buddhism_textbook.pdf",
+    "process_ok": true,
+    "process_time_s": 742.9,
+    "pages": 144,
+    "elements_narrated": 60,
+    "language": "en",
+    "document_language_warning": "This document appears to use a legacy (pre-Unicode) Sinhala font that cannot be read correctly yet -- narration below may be garbled, not genuine English.",
+    "equation_blocks_narrated": 0,
+    "ask_ok": true,
+    "answer_preview": "my; ±lafjk j.=j iïmQ¾K lrkak'"
+  },
+  {
+    "file": "scanned_grade5_scholarship_exam_2012.pdf",
+    "process_ok": true,
+    "process_time_s": 125.7,
+    "pages": 19,
+    "elements_narrated": 60,
+    "language": "si",
+    "document_language_warning": null,
+    "equation_blocks_narrated": 0,
+    "ask_ok": true,
+    "answer_preview": "ශිෂ්‍යත්ව විභාගය - 2012 අගෝස්තු II - පත්‍රය 600) ර005"
+  }
+]
