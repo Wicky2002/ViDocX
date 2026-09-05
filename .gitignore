@@ -13,6 +13,7 @@ __pycache__/
 *.wav
 backend/data/audio/
 backend/data/temp/
+backend/data/logs/
 
 # Fine-tuned model checkpoints (300MB+ binary weights -- reproducible via
 # scripts/finetune_local_llm.py + data/finetune_examples.json, not committed)

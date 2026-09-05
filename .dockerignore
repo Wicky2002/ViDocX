@@ -19,6 +19,7 @@ backend/__pycache__/
 # mutable data shouldn't be baked into the image.
 backend/data/audio/
 backend/data/temp/
+backend/data/logs/
 backend/models/
 
 # Static reference data reproduced fresh in the Dockerfile itself (see

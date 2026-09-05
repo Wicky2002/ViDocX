@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
+import contextvars
 import shutil
 import os
 import re
 import uuid
 import logging
+from logging.handlers import RotatingFileHandler
 import traceback
 from pathlib import Path
 from pydub import AudioSegment
@@ -17,11 +19,37 @@ from pydub import AudioSegment
 # must run first or every setting in .env silently falls back to defaults.
 load_dotenv()
 
-# Setup logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+# Sep 5 hardening: every log line is tagged with the request that produced
+# it, so a bad remote session (a student's upload failing partway through,
+# a garbled voice question) is traceable after the fact from the log file
+# alone -- set per-request by add_request_id_middleware below, "-" for
+# anything logged outside a request (startup, background init).
+_REQUEST_ID_CTX: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+
+
+class _RequestIdFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.request_id = _REQUEST_ID_CTX.get()
+        return True
+
+
+# Setup logging -- both console (captured by `docker logs`) and a rotating
+# file under data/logs/ (bind-mounted in docker-compose.yml) so history
+# survives a container restart, not just whatever docker's own log
+# retention still has.
+LOG_DIR = Path("data/logs")
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+_log_format = logging.Formatter("%(asctime)s - [%(request_id)s] - %(name)s - %(levelname)s - %(message)s")
+
+_console_handler = logging.StreamHandler()
+_console_handler.setFormatter(_log_format)
+_console_handler.addFilter(_RequestIdFilter())
+
+_file_handler = RotatingFileHandler(LOG_DIR / "backend.log", maxBytes=10 * 1024 * 1024, backupCount=5, encoding="utf-8")
+_file_handler.setFormatter(_log_format)
+_file_handler.addFilter(_RequestIdFilter())
+
+logging.basicConfig(level=logging.INFO, handlers=[_console_handler, _file_handler])
 logger = logging.getLogger(__name__)
 
 # Import your modules
@@ -43,6 +71,25 @@ from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_RE
 # without limiting which pages/blocks get *processed and classified*.
 DEMO_MAX_ELEMENTS = int(os.getenv("DEMO_MAX_ELEMENTS", "60"))
 
+# Sep 5 upload hardening: caps a single upload's disk footprint (real
+# concern after a full CUDA build once ran this dev machine's disk to 0
+# bytes free) and rejects non-PDF uploads before they ever reach parse_pdf.
+MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "50"))
+_UPLOAD_CHUNK_SIZE = 1024 * 1024
+
+
+def _sanitize_upload_filename(raw_filename: str | None) -> str:
+    """
+    Reduces a client-supplied filename to a safe basename: Path(...).name
+    strips any directory components (blocking path traversal via a
+    filename like "../../evil.pdf"), then only word characters, dots, and
+    dashes survive -- everything else (including any leftover path
+    separators) becomes "_". Never returns an empty string.
+    """
+    name = Path(raw_filename or "").name
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", name)
+    return name if name and name not in (".", "..") else "upload.pdf"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -53,6 +100,19 @@ async def lifespan(app: FastAPI):
     graph_db.close()
 
 app = FastAPI(title="ViDocX Core API", version="1.2", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def add_request_id(request: Request, call_next):
+    request_id = uuid.uuid4().hex[:8]
+    token = _REQUEST_ID_CTX.set(request_id)
+    try:
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        _REQUEST_ID_CTX.reset(token)
+
 
 TEMP_DIR = Path("data/temp")
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -111,16 +171,36 @@ def read_root():
 
 @app.post("/api/v1/document/process")
 async def process_document(file: UploadFile = File(...)):
-    safe_filename = file.filename if file.filename else "temp_upload.pdf"
-    temp_file_path = TEMP_DIR / safe_filename
-    doc_id = Path(safe_filename).stem.replace(" ", "_")
+    safe_filename = _sanitize_upload_filename(file.filename)
+    if not safe_filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=415, detail={"error": "Only .pdf uploads are accepted."})
 
-    logger.info(f"Processing document: {safe_filename}")
+    # Sep 5 hardening: a uuid-prefixed temp path, not the bare (sanitized)
+    # filename, so two concurrent uploads of same-named files (a real risk
+    # once multiple remote users can upload at once -- two students both
+    # naming a file "worksheet.pdf") never write to the same path and
+    # corrupt/truncate each other's in-flight upload.
+    temp_file_path = TEMP_DIR / f"{uuid.uuid4().hex}_{safe_filename}"
+    base_doc_id = Path(safe_filename).stem.replace(" ", "_")
+    doc_id = document_store.reserve_doc_id(base_doc_id)
+    if doc_id != base_doc_id:
+        logger.warning(f"doc_id '{base_doc_id}' already in use, this upload assigned '{doc_id}' instead")
+
+    logger.info(f"Processing document: {safe_filename} (doc_id={doc_id})")
 
     try:
+        max_upload_bytes = MAX_UPLOAD_MB * 1024 * 1024
+        bytes_written = 0
         with open(temp_file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-        logger.info(f"File saved to: {temp_file_path}")
+            while chunk := file.file.read(_UPLOAD_CHUNK_SIZE):
+                bytes_written += len(chunk)
+                if bytes_written > max_upload_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail={"error": f"Upload exceeds the {MAX_UPLOAD_MB}MB limit."},
+                    )
+                buffer.write(chunk)
+        logger.info(f"File saved to: {temp_file_path} ({bytes_written} bytes)")
 
         graph_db.create_document_node(doc_id=doc_id, title=safe_filename)
 
@@ -481,6 +561,16 @@ async def process_document(file: UploadFile = File(...)):
                 logger.info(f"Cleaned up temp file after error: {temp_file_path}")
         except Exception as cleanup_error:
             logger.warning(f"Failed to cleanup temp file after error: {cleanup_error}")
+
+        # Failure happened before register_document() ever ran (it's the
+        # last step before the success return above), so the reservation
+        # from reserve_doc_id() must be released -- otherwise a failed
+        # upload permanently squats on doc_id with a half-empty, crash-
+        # prone entry (see reserve_doc_id/release_doc_id's own docstrings).
+        document_store.release_doc_id(doc_id)
+
+        if isinstance(e, HTTPException):
+            raise
 
         raise HTTPException(
             status_code=500,

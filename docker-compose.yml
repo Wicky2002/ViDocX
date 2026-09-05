@@ -52,6 +52,11 @@ services:
       # container restart rather than vanishing on every `docker compose
       # down`.
       - ./backend/data/audio:/app/data/audio
+      # Sep 5 hardening: rotating request-correlated log file (main.py),
+      # bind-mounted so a bad remote session is still debuggable from the
+      # host after a container restart, not just whatever `docker logs`'
+      # own retention still has.
+      - ./backend/data/logs:/app/data/logs
       # Hugging Face model cache (the ~2GB Qwen2.5-3B base weights) --
       # without this, every `docker compose up --build` would re-download
       # multi-GB weights from scratch. Named volume, not a bind mount:

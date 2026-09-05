@@ -13,6 +13,7 @@ server restart just means re-processing the PDF again), not intended as
 a persistence layer.
 """
 import logging
+import threading
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -21,6 +22,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 logger = logging.getLogger(__name__)
 
 _STORE: dict = {}
+_STORE_LOCK = threading.Lock()
 
 # Below this, a match is treated as too weak to trust -- callers should
 # fall back to the whole-document Q&A path instead. Calibrated against a
@@ -96,6 +98,50 @@ def register_document(doc_id: str, blocks: list, doc_language: str = "en") -> No
 
 def is_registered(doc_id: str) -> bool:
     return doc_id in _STORE
+
+
+def reserve_doc_id(base_id: str) -> str:
+    """
+    Atomically claims a unique doc_id starting from `base_id`, appending
+    "_2", "_3", ... if it's already taken. Sep 5's concurrency-hardening
+    fix: doc_id is derived from the uploaded filename's stem (main.py),
+    so two uploads sharing a filename -- a real risk once multiple remote
+    users can upload at once, e.g. two students both naming a file
+    "worksheet.pdf" -- would otherwise silently clobber each other's
+    registration. Reserves a placeholder entry immediately, under a lock,
+    so a second concurrent call sees the reservation rather than a stale
+    "not yet registered" view (closing the check-then-act race a plain
+    `is_registered()` check followed by `register_document()` would have).
+
+    Callers MUST eventually call either register_document() (which
+    overwrites the placeholder with real data) or release_doc_id() (if
+    processing fails before that) -- an abandoned placeholder left behind
+    by a failed upload would otherwise permanently squat on that id and
+    make is_registered() wrongly report it as a usable document.
+    """
+    with _STORE_LOCK:
+        if base_id not in _STORE:
+            _STORE[base_id] = {}
+            return base_id
+        n = 2
+        while f"{base_id}_{n}" in _STORE:
+            n += 1
+        candidate = f"{base_id}_{n}"
+        _STORE[candidate] = {}
+        return candidate
+
+
+def release_doc_id(doc_id: str) -> None:
+    """
+    Releases a reservation made by reserve_doc_id() that never completed
+    registration (e.g. processing failed after reserving but before
+    register_document() ran) -- without this, the placeholder would linger
+    forever as a half-empty entry that is_registered() reports as real but
+    that every actual lookup (find_relevant_block, get_full_document_text,
+    etc.) would crash on for missing keys like "blocks".
+    """
+    with _STORE_LOCK:
+        _STORE.pop(doc_id, None)
 
 
 def register_visual_elements(doc_id: str, elements: list) -> None:
