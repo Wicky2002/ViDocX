@@ -1,0 +1,46 @@
+# Repo-root .dockerignore (the backend image's build context is the repo
+# root, not backend/, so requirements.txt -- kept at root as this
+# project's single source of truth -- is actually reachable by COPY).
+# Real bug found live on Sep 3: a `context: ./backend` compose config
+# fails outright ("requirements.txt: not found") since requirements.txt
+# was never inside that directory. Fixed at the root by moving the
+# context, not by duplicating requirements.txt into backend/.
+
+# Without this file, `COPY backend/ /app/` would pull the local Windows
+# dev venv (multi-GB, useless in a Linux container) into the build
+# context -- this dev machine has under 15GB of free disk, so that's a
+# real build failure, not a theoretical one.
+backend/venv/
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Bind-mounted at runtime instead (see docker-compose.yml) -- generated/
+# mutable data shouldn't be baked into the image.
+backend/data/audio/
+backend/data/temp/
+backend/models/
+
+# Static reference data reproduced fresh in the Dockerfile itself (see
+# its comments) -- avoids depending on whatever happens to exist in this
+# specific local checkout.
+backend/data/tessdata/
+
+# Copyrighted third-party generalization-test documents -- never meant
+# to leave this machine, let alone ship inside a built image.
+backend/eval/real_documents/
+
+# Personal/process docs -- not needed at runtime, several are gitignored
+# entirely (POST_VIVA_ROADMAP.md) and must never end up baked into an
+# image that could get pushed/shared.
+*.md
+.claude/
+.vscode/
+
+# Editor/VCS noise
+.git/
+.pytest_cache/
+
+# Secrets -- never bake these into an image layer even if one happens to
+# exist in this local checkout.
+.env

@@ -38,7 +38,7 @@ is_valid()/is_valid_answer()/is_grounded()/is_graph_grounded() checks --
 Aug 20's and Aug 27's harness A/B runs compare them on equal footing, not
 a hand-tuned prompt/threshold per model.
 
-Requires: pip install sentencepiece accelerate bitsandbytes
+Requires: pip install sentencepiece accelerate bitsandbytes peft
 Enabled via: USE_LLM_TIER=true in the environment.
 """
 import logging

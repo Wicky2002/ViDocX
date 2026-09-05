@@ -1,0 +1,83 @@
+services:
+  neo4j:
+    image: neo4j:5.20
+    container_name: vidocx-neo4j
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env (copy .env.example)}
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      # Repo root, not ./backend -- requirements.txt lives at the root as
+      # this project's single shared source of truth, and the Dockerfile
+      # needs it in its build context to COPY it in. See .dockerignore
+      # (also root-level) for what's excluded from that wider context.
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: vidocx-backend
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env (copy .env.example)}
+      USE_LLM_TIER: ${USE_LLM_TIER:-true}
+      # qwen2.5-3b-finetuned is the Sep 1 architecture-freeze pick (86%
+      # lookup / 62% explain / 9.3s avg latency, beating even zero-shot
+      # 7B) -- see POST_VIVA_ROADMAP.md's freeze section for the full
+      # five-stage comparison this default is based on.
+      TIER2_BACKEND: ${TIER2_BACKEND:-qwen2.5-3b-finetuned}
+      HF_TOKEN: ${HF_TOKEN:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      # The LoRA adapter (backend/models/, gitignored -- see that
+      # directory's .gitignore comment) is mounted rather than baked into
+      # the image: it's runtime data the image shouldn't need rebuilding
+      # to pick up a newly retrained adapter.
+      - ./backend/models:/app/models
+      # Generated narration audio -- ephemeral, but worth surviving a
+      # container restart rather than vanishing on every `docker compose
+      # down`.
+      - ./backend/data/audio:/app/data/audio
+      # Hugging Face model cache (the ~2GB Qwen2.5-3B base weights) --
+      # without this, every `docker compose up --build` would re-download
+      # multi-GB weights from scratch. Named volume, not a bind mount:
+      # this is pure cache, not something to inspect/edit from the host.
+      - hf_cache:/root/.cache/huggingface
+    # Sep 2's hosting decision: GPU is a hard requirement (CPU measured
+    # 33.7x slower per Tier 2 call, ~4.8hr/document). Live-verified this
+    # reservation syntax actually reaches the container on this dev
+    # machine's Docker Desktop via a plain `docker run --gpus all
+    # nvidia/cuda:... nvidia-smi` smoke test (Sep 3) -- not just written
+    # and assumed.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: ["gpu"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
+  hf_cache:

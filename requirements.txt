@@ -1,20 +1,27 @@
 # --- Core API ---
-fastapi==0.110.0
-uvicorn[standard]==0.27.1
-python-multipart==0.0.9  # Required by FastAPI for handling PDF file uploads
+fastapi==0.135.3
+uvicorn[standard]==0.42.0
+python-multipart==0.0.22  # Required by FastAPI for handling PDF file uploads
 
 # --- PDF Ingestion & Vision ---
-PyMuPDF==1.23.26         # For extracting text, images, and bounding boxes
-Pillow==10.2.0           # For image processing
+PyMuPDF==1.27.2.2        # For extracting text, images, and bounding boxes
+Pillow==12.2.0           # For image processing
 pytesseract==0.3.13      # OCR fallback for scanned/image-only pages with no text layer (requires the Tesseract binary; see README)
 
 # --- Document AI (The Artificial Retina) ---
-torch==2.2.1             # PyTorch (Core ML framework)
-transformers==4.38.2     # Hugging Face (For LayoutLMv3)
+# torch/torchvision/torchaudio are deliberately NOT pinned here -- Sep 2's
+# hosting decision locked GPU as a hard requirement (CPU measured 33.7x
+# slower, ~4.8hr/document), so the CUDA build must be installed from
+# PyTorch's own wheel index, not plain PyPI (which only hosts CPU wheels
+# under the bare `torch==` version). See backend/Dockerfile's dedicated
+# `pip install --index-url https://download.pytorch.org/whl/cu128 ...`
+# step, which installs the exact torch==2.11.0+cu128 already proven
+# working on this project's dev GPU (Jul 29).
+transformers==5.4.0      # Hugging Face (Qwen2.5 chat models, tokenizers)
 
 # --- Spatial Audio Engine (The Virtual Display) ---
 pydub==0.25.1            # For spatial mapping and audio manipulation
-gTTS==2.5.1              # Google Text-to-Speech
+gTTS==2.5.4              # Google Text-to-Speech
 numpy==2.4.4             # Sample-level array manipulation for binaural rendering
 scipy==1.17.1            # Head-shadow low-pass filter (butter/lfilter) for binaural rendering
 
@@ -23,9 +30,14 @@ scikit-learn==1.8.0       # TF-IDF concept matching for template_engine.py
 
 # --- Cognitive Engine (Tier 2, optional: local generative model) ---
 # Only needed if USE_LLM_TIER=true
-sentencepiece==0.2.0      # Required by the Flan-T5 tokenizer
-accelerate==0.34.2        # Speeds up local model loading/inference
-bitsandbytes==0.50.0      # 4-bit quantized loading for the Qwen2.5-7B-Instruct Tier 2 backend (TIER2_BACKEND=qwen2.5-7b)
+sentencepiece==0.2.2      # Required by the Flan-T5 tokenizer
+accelerate==1.14.0        # Speeds up local model loading/inference
+bitsandbytes==0.50.0      # 4-bit quantized loading for the Qwen2.5 Tier 2 backends
+peft==0.20.0              # LoRA adapter loading for TIER2_BACKEND=qwen2.5-3b-finetuned (the
+                           # frozen, architecture-freeze production backend, Sep 1) -- was
+                           # missing from this file entirely until Sep 3's Dockerization pass
+                           # found it (present in the dev venv only because it was installed
+                           # ad hoc on Aug 25/27, never recorded here)
 
 # --- Cognitive Engine (Q&A voice input) ---
 faster-whisper==1.2.1     # Local speech-to-text for the /ask endpoint -- no external API
@@ -33,7 +45,9 @@ faster-whisper==1.2.1     # Local speech-to-text for the /ask endpoint -- no ext
 # --- Utilities ---
 python-dotenv==1.2.2     # For managing environment variables -- main.py must call load_dotenv() before any module reads os.getenv()
 
-neo4j==5.18.0
+neo4j==6.1.0             # Pinned to match the version whose auth object behavior Aug 7's
+                          # basic_auth() fix was written against -- neo4j==5.18.0 (this
+                          # file's old pin) was never actually re-tested after that fix.
 
 # --- Testing ---
-pytest==8.3.3
+pytest==9.1.1
