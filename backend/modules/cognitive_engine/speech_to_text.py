@@ -15,6 +15,42 @@ logger = logging.getLogger(__name__)
 _MODEL_SIZE = "small"
 _model = None
 
+# Sep 7 hardening, the next layer after the VAD-hallucination fix below:
+# OpenAI Whisper's own reference decoding logic uses exactly these
+# thresholds to judge whether a segment's transcription is trustworthy
+# (openai/whisper: `logprob_threshold=-1.0`, `no_speech_threshold=0.6`).
+# faster-whisper is a reimplementation of the same model producing the
+# same fields with the same meaning, so they're reused here as-is rather
+# than freshly tuned against this project's specific mic/room -- which
+# would need real audio fixtures, a convention this project deliberately
+# doesn't commit (see this module's test file's own docstring).
+MIN_AVG_LOGPROB = -1.0
+MAX_NO_SPEECH_PROB = 0.6
+
+
+class LowConfidenceTranscriptionError(Exception):
+    """
+    Raised when Whisper decoded non-empty text but its own confidence
+    signals say not to trust it -- a different failure mode from an empty
+    transcript (silence/noise-only, already handled by the VAD-fallback
+    retry below): here Whisper DID produce something fluent-sounding, but
+    likely garbled or hallucinated from a noisy/mumbled/overlapping-speech
+    clip that wasn't quiet enough for VAD to strip.
+
+    main.py's /ask endpoint already catches this the same way as any
+    other STT failure (falls back to typed `question` text if provided,
+    otherwise a clear 422) -- no special-casing needed there, same as the
+    VAD-fallback logic needing no changes outside this module.
+    """
+    def __init__(self, text: str, avg_logprob: float, no_speech_prob: float):
+        self.text = text
+        self.avg_logprob = avg_logprob
+        self.no_speech_prob = no_speech_prob
+        super().__init__(
+            f"Low-confidence transcription rejected (avg_logprob={avg_logprob:.2f}, "
+            f"no_speech_prob={no_speech_prob:.2f})"
+        )
+
 
 def _ensure_loaded():
     global _model
@@ -58,10 +94,14 @@ def transcribe(audio_path: str, language: str | None = None) -> str:
     risk it being wrong for another, treat VAD as a first attempt only:
     if it strips the clip down to nothing, retry once without it so a
     real recording is never silently discarded.
+
+    Raises LowConfidenceTranscriptionError if the final (post-fallback)
+    non-empty result fails Whisper's own confidence check -- see that
+    class's docstring.
     """
     _ensure_loaded()
 
-    def _run(vad_filter: bool) -> str:
+    def _run(vad_filter: bool):
         segments, _info = _model.transcribe(
             audio_path,
             language=language,
@@ -69,11 +109,32 @@ def transcribe(audio_path: str, language: str | None = None) -> str:
             vad_parameters={"min_silence_duration_ms": 300} if vad_filter else None,
             condition_on_previous_text=False,
         )
-        return " ".join(segment.text.strip() for segment in segments).strip()
+        segments = list(segments)
+        text = " ".join(segment.text.strip() for segment in segments).strip()
+        if not segments:
+            return text, None
+        # Mean avg_logprob across segments (matches openai-whisper's own
+        # aggregation for this decision); max no_speech_prob rather than
+        # mean -- a single suspect segment is reason enough to distrust a
+        # short clip, consistent with this project's "prefer honest
+        # abstention over a risky answer" approach everywhere else
+        # (is_valid/is_grounded/is_abstention in local_llm.py).
+        avg_logprob = sum(s.avg_logprob for s in segments) / len(segments)
+        no_speech_prob = max(s.no_speech_prob for s in segments)
+        return text, (avg_logprob, no_speech_prob)
 
-    text = _run(vad_filter=True)
-    if text:
-        return text
+    text, confidence = _run(vad_filter=True)
+    if not text:
+        logger.info("VAD filter stripped the entire clip as non-speech; retrying without it.")
+        text, confidence = _run(vad_filter=False)
 
-    logger.info("VAD filter stripped the entire clip as non-speech; retrying without it.")
-    return _run(vad_filter=False)
+    if text and confidence is not None:
+        avg_logprob, no_speech_prob = confidence
+        if avg_logprob < MIN_AVG_LOGPROB or no_speech_prob > MAX_NO_SPEECH_PROB:
+            logger.warning(
+                f"Rejecting low-confidence transcription (avg_logprob={avg_logprob:.2f}, "
+                f"no_speech_prob={no_speech_prob:.2f}): '{text}'"
+            )
+            raise LowConfidenceTranscriptionError(text, avg_logprob, no_speech_prob)
+
+    return text
