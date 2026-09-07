@@ -82,6 +82,37 @@ services:
       retries: 5
       start_period: 60s
 
+  # Sep 4: HTTPS for remote mic access (getUserMedia refuses to run over
+  # plain HTTP for any origin that isn't localhost). This laptop stays the
+  # actual host -- no domain purchase, no router port-forwarding, no
+  # separate TLS cert to manage -- Cloudflare's free anonymous "Quick
+  # Tunnel" terminates HTTPS on their edge and proxies straight to the
+  # backend container by service name. Since the demo UI (`/demo`) is
+  # served by the SAME FastAPI app as the API, one tunnel URL covers both
+  # -- no CORS configuration needed.
+  # Opt-in via a compose profile (`docker compose --profile tunnel up -d`)
+  # rather than always-on: local/offline dev work shouldn't depend on an
+  # outbound connection to Cloudflare succeeding.
+  # Anonymous Quick Tunnels get a random *.trycloudflare.com hostname,
+  # reassigned every restart -- read it from this container's own logs
+  # (`docker compose logs cloudflared`) each session; there is no stable
+  # custom hostname without owning a domain in a Cloudflare account,
+  # which the earlier hosting decision explicitly ruled out as needed.
+  # Disclosed, not fixed here: this makes /process reachable by anyone
+  # who has the URL, with none of this project's own auth -- acceptable
+  # for a short, supervised fieldwork window (Sep 23-29), not a genuine
+  # multi-tenant deployment (same disclosed single-operator scope as
+  # document_store.py's own docstrings).
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: vidocx-tunnel
+    command: tunnel --no-autoupdate --url http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles: ["tunnel"]
+
 volumes:
   neo4j_data:
   neo4j_logs:
