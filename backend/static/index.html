@@ -166,6 +166,17 @@
   }
   #status[aria-busy="true"]::after { content: " …working"; }
 
+  #languageWarning {
+    margin: 0.9rem 0 0;
+    padding: 0.85rem 1.05rem;
+    border-radius: 10px;
+    background: #fff3e0;
+    border: 1px solid #f0b95a;
+    color: #7a4a0a;
+    font-size: 0.95rem;
+  }
+  #languageWarning:empty { display: none; }
+
   /* --- Teacher guide: visually distinct from the technical cards --- */
   .teacher-card {
     background: var(--color-teacher-bg);
@@ -331,6 +342,7 @@
       <button type="button" id="playAllBtn" disabled>Play Document in Order</button>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
+    <p id="languageWarning" role="alert"></p>
   </section>
 
   <section class="teacher-card">
@@ -359,6 +371,21 @@
         <code>read that exactly</code> always recovers the original wording if a student needs the
         precise text, e.g. to quote it.
       </div>
+      <div class="teacher-note">
+        <strong>For the normal, in-person session</strong> (teacher and student sharing this laptop):
+        open this page as <code>http://localhost:8000/demo</code> directly on this machine. Browsers
+        already treat <code>localhost</code> as secure, so voice recording works with no extra setup —
+        you don't need a <code>trycloudflare.com</code> link for this.
+      </div>
+      <div class="teacher-note">
+        <strong>Optional — checking this remotely before a session:</strong> a
+        <code>trycloudflare.com</code> link (if one was shared with you) lets you preview this page and
+        ask it questions from another device without being at this laptop. It changes every time the
+        tunnel restarts, and it can only be used for <em>asking questions</em>, not for the
+        <strong>Process Document</strong> step above — a full document takes several minutes to
+        process, and Cloudflare's free tunnel cuts off any request after about 100 seconds. Always
+        process a document on this laptop directly.
+      </div>
     </details>
   </section>
 
@@ -375,6 +402,7 @@
       <tr><td><code>simplify this</code> / <code>explain that</code></td><td>Plain-language rewrite of whatever was last heard</td></tr>
       <tr><td><code>tell me about this figure</code> / <code>describe that table</code></td><td>Comprehensive explanation relating it to the surrounding text</td></tr>
       <tr><td><code>read that exactly</code></td><td>Hear the original wording, word for word</td></tr>
+      <tr><td><code>go back to the part on the left</code> / <code>take me to the top right</code></td><td>Jump straight to whatever was narrated in that area of the page — top/bottom, left/right, or middle, in any combination</td></tr>
       <tr><td><em>(anything else)</em></td><td>Treated as a question about the document</td></tr>
     </table>
     <p style="margin-bottom:0">

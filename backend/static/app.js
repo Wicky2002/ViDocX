@@ -1,5 +1,6 @@
 const form = document.getElementById("uploadForm");
 const statusEl = document.getElementById("status");
+const languageWarningEl = document.getElementById("languageWarning");
 const resultsEl = document.getElementById("results");
 const playAllBtn = document.getElementById("playAllBtn");
 
@@ -47,6 +48,7 @@ form.addEventListener("submit", async (event) => {
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
   statusEl.setAttribute("aria-busy", "true");
   statusEl.textContent = "Processing document";
+  languageWarningEl.textContent = "";
 
   try {
     const response = await fetch("/api/v1/document/process", {
@@ -62,6 +64,15 @@ form.addEventListener("submit", async (event) => {
 
     statusEl.removeAttribute("aria-busy");
     statusEl.textContent = `Done — ${data.elements_narrated} elements narrated across ${data.pages.length} page(s). Document language: ${data.document_language}.`;
+
+    // Surfaced here, not spoken -- this upload step is already disclosed as
+    // the one sighted-operator step in the workflow (see the teacher guide),
+    // and this specific warning (legacy pre-Unicode Sinhala font) is exactly
+    // the kind of thing a teacher should notice and judge before handing off
+    // to a student, rather than the student silently hearing garbled audio.
+    languageWarningEl.textContent = data.document_language_warning
+      ? `⚠️ ${data.document_language_warning}`
+      : "";
 
     currentDocId = data.doc_id;
     askSection.classList.remove("hidden");
