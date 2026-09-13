@@ -34,6 +34,12 @@ THESIS_*.md
 SPEAKER_SCRIPT.md
 POST_VIVA_ROADMAP.md
 
+# Fieldwork materials (consent/assent forms, ethics submission draft,
+# adapted instruments, comparison protocol) -- contains the real school
+# name, real student index number, and will eventually reference real
+# participant data. Kept locally only, not part of the public repo.
+fieldwork/
+
 # Generated demo PDFs (reproducible via scripts/build_demo_pdfs.py) -- the
 # generator script is committed, its binary output isn't.
 backend/data/demo_pdfs/
