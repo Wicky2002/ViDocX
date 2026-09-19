@@ -132,6 +132,22 @@ python scripts/seed_demo_graph.py path/to/your_demo.pdf scripts/demo_concepts.js
 request time, unless a filename collision forces a disambiguated id — see
 `document_store.reserve_doc_id`.)
 
+## Configuration
+
+Set via environment variables (`.env` at the repo root for Docker Compose, or
+`backend/.env` for a manual run). Defaults shown are the bare-code defaults;
+`docker-compose.yml` overrides a few (noted below).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `USE_LLM_TIER` | `false` (`true` under Compose) | Enables the Tier 2 generative model. |
+| `TIER2_BACKEND` | `flan-t5` (`qwen2.5-3b-finetuned` under Compose) | Which Tier 2 model: `flan-t5`, `qwen2.5-7b`, or `qwen2.5-3b-finetuned`. |
+| `USE_FINETUNED_TIER2` | `false` | Opt in to the fine-tuned flan-t5 checkpoint (flan-t5 backend only). |
+| `NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD` | `bolt://localhost:7687` / `neo4j` / `password` | Knowledge-graph connection. Compose requires `NEO4J_PASSWORD` to be set explicitly. |
+| `MAX_UPLOAD_MB` | `50` | Maximum accepted PDF upload size. |
+| `DEMO_MAX_ELEMENTS` | `60` | Caps how many elements get audio narration per document (indexing for Q&A still covers the whole document). |
+| `HF_TOKEN` | *(unset)* | Only needed for gated Hugging Face models; the default models are ungated. |
+
 ## Known limitations (current milestone)
 
 - **LayoutLMv3's classification head is untrained** (randomly initialized). Header
