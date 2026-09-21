@@ -1,0 +1,90 @@
+{
+  "document": "data\\demo_pdfs\\english_academic_demo.pdf",
+  "shingle_n": 6,
+  "verbatim_threshold": 0.6,
+  "splits": {
+    "train": {
+      "total": 115,
+      "leaked": 4,
+      "by_source": {
+        "generated_en_aug21": {
+          "n": 80,
+          "leaked": 4
+        },
+        "original_handwritten": {
+          "n": 35,
+          "leaked": 0
+        }
+      }
+    },
+    "heldout": {
+      "total": 20,
+      "leaked": 2,
+      "by_source": {
+        "original_handwritten": {
+          "n": 8,
+          "leaked": 0
+        },
+        "generated_en_aug21": {
+          "n": 12,
+          "leaked": 2
+        }
+      }
+    }
+  },
+  "benchmark": {
+    "questions": 28,
+    "questions_whose_gold_appears_in_a_leaked_training_target": 0,
+    "ids": []
+  },
+  "leaked_examples_sample": [
+    {
+      "split": "train",
+      "source": "generated_en_aug21",
+      "task": "describe",
+      "overlap": 1.0,
+      "context_text": "Earlier skin lesion classification systems relied on hand-crafted color and texture features paired with classical classifiers such as support vector machines. ",
+      "target": "The table compares the performance of different skin lesion classification methods, showing how traditional approaches using hand-crafted features and classical classifiers like support vector machines were later surpassed by methods using convolutional neural networks directly on image data. It highlights improvements in accuracy and efficiency as newer techniques were applied."
+    },
+    {
+      "split": "train",
+      "source": "generated_en_aug21",
+      "task": "describe",
+      "overlap": 1.0,
+      "context_text": "In this work, convolutional neural networks are trained on a dataset of labelled skin lesion images collected from dermatology clinics. The dataset is split int",
+      "target": "This figure shows a dataset used to train convolutional neural networks for identifying skin lesions. The dataset is divided into three parts: training, validation, and testing, with ratios of 80%, 10%, and 10% respectively."
+    },
+    {
+      "split": "train",
+      "source": "generated_en_aug21",
+      "task": "describe",
+      "overlap": 1.0,
+      "context_text": "These results, summarized in Table 1 and Figure 1, confirm that transfer learning from ImageNet-pretrained weights provides a substantial advantage over trainin",
+      "target": "Table 1 shows the performance metrics of different machine learning models, highlighting that using pre-trained weights from ImageNet significantly improves accuracy compared to training from scratch, especially when dealing with imbalanced classes. The data also indicate that while some models perform well overall, rare malignant categories still pose challenges even for the best architectures."
+    },
+    {
+      "split": "train",
+      "source": "generated_en_aug21",
+      "task": "describe",
+      "overlap": 1.0,
+      "context_text": "This study confirms that transfer learning from a pretrained convolutional neural network outperforms training a small custom network from scratch on this skin ",
+      "target": "The graph shows that using a pretrained model for transfer learning results in better performance than training a new small model from scratch, especially when the amount of labeled data is limited and the data is unevenly distributed across different diagnostic categories for skin lesions."
+    },
+    {
+      "split": "heldout",
+      "source": "generated_en_aug21",
+      "task": "describe",
+      "overlap": 1.0,
+      "context_text": "This paper presents a comparative study of convolutional neural network architectures for classifying dermoscopic images of skin lesions across seven diagnostic",
+      "target": "The table compares three convolutional neural network architectures for classifying skin lesion images into seven diagnostic categories. It shows accuracy, precision, and recall scores for each architecture, along with detailed error analyses per category."
+    },
+    {
+      "split": "heldout",
+      "source": "generated_en_aug21",
+      "task": "describe",
+      "overlap": 1.0,
+      "context_text": "The fine-tuned EfficientNet-B0 achieved the highest overall accuracy at ninety-four percent, compared to eighty-nine percent for the fine-tuned ResNet-18 and se",
+      "target": "Figure 1 shows the validation accuracy of three models over training epochs. The fine-tuned EfficientNet-B0 model has the highest accuracy, reaching nearly 94%, while the fine-tuned ResNet-18 model achieves around 89%, and the custom network trained from scratch reaches about 78%."
+    }
+  ]
+}
