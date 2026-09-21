@@ -7,6 +7,7 @@ import logging
 import numpy as np
 from scipy.signal import butter, lfilter
 from pathlib import Path
+from modules.virtual_display.channel_config import CENTRED_BBOX
 
 # Setup logging
 logging.basicConfig(level=logging.INFO)
@@ -266,13 +267,19 @@ class SpatialAudioEngine:
             channels=2,
         )
 
-    def render_element(self, text: str, bbox: list, element_id: str, lang: str = "en"):
+    def render_element(self, text: str, bbox: list, element_id: str, lang: str = "en", spatial: bool = True):
         """
         Takes text and its bounding box, generates speech, and applies spatial mapping.
 
         lang: gTTS language code (e.g. "en", "si" for Sinhala) -- narration
         is spoken in the document's own detected language, not translated.
+
+        spatial: False renders at the neutral centre position (azimuth 0,
+        mid-depth) regardless of bbox -- the "spatial channel off" ablation
+        condition (see channel_config.py). Default True is unchanged behaviour.
         """
+        if not spatial:
+            bbox = CENTRED_BBOX
         temp_file = AUDIO_DIR / f"temp_{element_id}.mp3"
         output_file = AUDIO_DIR / f"spatial_{element_id}.wav"
 

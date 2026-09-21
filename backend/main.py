@@ -60,6 +60,7 @@ from modules.artificial_retina.bbox_utils import normalize_bbox
 from modules.artificial_retina.language_detection import detect_document_language, uses_legacy_sinhala_font
 from modules.artificial_retina.semantic_framing import classify_frame
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
+from modules.virtual_display.channel_config import ChannelConfig, default_config, parse_channels
 from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
@@ -170,7 +171,15 @@ def read_root():
 
 
 @app.post("/api/v1/document/process")
-async def process_document(file: UploadFile = File(...)):
+async def process_document(file: UploadFile = File(...), channels: str = Form(None)):
+    # Audio-channel ablation condition (see channel_config.py) -- parsed
+    # before any side effect so a mistyped study condition fails loudly
+    # instead of silently running the wrong one.
+    try:
+        channel_config = parse_channels(channels)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail={"error": str(e)})
+
     safe_filename = _sanitize_upload_filename(file.filename)
     if not safe_filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=415, detail={"error": "Only .pdf uploads are accepted."})
@@ -477,11 +486,12 @@ async def process_document(file: UploadFile = File(...)):
                 element_id = f"{doc_id}_p{page_idx}_{el_idx}"
                 audio_url = None
                 try:
-                    if frame is not None:
+                    if frame is not None and channel_config.framing:
                         cue_text = generate_frame_cue(frame["frame_type"], frame["concept_name"], doc_language=document_language)
                         intro_path = audio_engine.render_frame_intro(frame["frame_type"], cue_text, element_id, lang=document_language)
                         content_path = audio_engine.render_element(
                             text=narration_text, bbox=bbox_norm, element_id=element_id, lang=document_language,
+                            spatial=channel_config.spatial,
                         )
                         combined = AudioSegment.from_wav(intro_path) + AudioSegment.from_wav(content_path)
                         combined.export(content_path, format="wav")
@@ -493,6 +503,7 @@ async def process_document(file: UploadFile = File(...)):
                             bbox=bbox_norm,
                             element_id=element_id,
                             lang=document_language,
+                            spatial=channel_config.spatial,
                         )
                         # Persistent cross-document concept graph (Aug 31):
                         # appended after the header's own (unchanged,
@@ -506,6 +517,7 @@ async def process_document(file: UploadFile = File(...)):
                                 bbox=bbox_norm,
                                 element_id=f"{element_id}_crossdoc",
                                 lang=document_language,
+                                spatial=channel_config.spatial,
                             )
                             combined = AudioSegment.from_wav(audio_path) + AudioSegment.from_wav(callout_path)
                             combined.export(audio_path, format="wav")
@@ -531,7 +543,9 @@ async def process_document(file: UploadFile = File(...)):
                 "elements": page_elements_out,
             })
 
-        document_store.register_document(doc_id, retrievable_blocks, doc_language=document_language)
+        document_store.register_document(
+            doc_id, retrievable_blocks, doc_language=document_language, channels=channel_config.to_dict(),
+        )
         document_store.register_visual_elements(doc_id, visual_elements)
 
         try:
@@ -548,6 +562,7 @@ async def process_document(file: UploadFile = File(...)):
             "elements_narrated": elements_rendered,
             "document_language": document_language,
             "document_language_warning": document_language_warning,
+            "channels": {**channel_config.to_dict(), "label": channel_config.label},
             "pages": rendered_pages,
         }
 
@@ -752,7 +767,15 @@ def _enrich_with_focus(doc_id: str, passages: list, graph_context: dict, doc_lan
     return passages, graph_context
 
 
-def _render_answer_audio(text: str, element_id: str, lang: str, confidence: str) -> str | None:
+def _channels_for(doc_id: str) -> ChannelConfig:
+    """The channel condition a document was processed under, or the environment default if none was stored."""
+    stored = document_store.get_channels(doc_id)
+    return ChannelConfig.from_dict(stored) if stored else default_config()
+
+
+def _render_answer_audio(
+    text: str, element_id: str, lang: str, confidence: str, channels: ChannelConfig | None = None,
+) -> str | None:
     """
     Renders an on-demand Q&A/explain-visual/verbatim answer prefixed with
     a confidence earcon (Aug 12) -- a tone-only cue (no spoken label)
@@ -762,15 +785,21 @@ def _render_answer_audio(text: str, element_id: str, lang: str, confidence: str)
     None on any audio failure -- callers must still return the text
     answer, audio is a enhancement, not a requirement for a response to
     be useful.
+
+    channels: the document's audio-channel condition (channel_config.py).
+    With the confidence channel off the answer plays with no tone. Answers
+    are already rendered centred, so the spatial channel changes nothing here.
     """
+    channels = channels or default_config()
     try:
-        intro_path = audio_engine.render_confidence_earcon(confidence, element_id)
+        intro_path = audio_engine.render_confidence_earcon(confidence, element_id) if channels.confidence else None
         content_path = audio_engine.render_element(
             text=text, bbox=[500, 500, 500, 500], element_id=element_id, lang=lang,
         )
-        combined = AudioSegment.from_wav(intro_path) + AudioSegment.from_wav(content_path)
-        combined.export(content_path, format="wav")
-        os.remove(intro_path)
+        if intro_path:
+            combined = AudioSegment.from_wav(intro_path) + AudioSegment.from_wav(content_path)
+            combined.export(content_path, format="wav")
+            os.remove(intro_path)
         return f"/audio/{Path(content_path).name}"
     except Exception as audio_error:
         logger.error(f"Failed to generate answer audio for '{element_id}': {audio_error}")
@@ -879,6 +908,7 @@ async def ask_question(
             # position the element was originally narrated at.
             audio_path = audio_engine.render_element(
                 text=target["text"], bbox=target["bbox"], element_id=answer_id, lang=doc_language,
+                spatial=_channels_for(doc_id).spatial,
             )
             audio_url = f"/audio/{Path(audio_path).name}"
         except Exception as audio_error:
@@ -905,7 +935,7 @@ async def ask_question(
         answer_id = f"{doc_id}_verbatim_{uuid.uuid4().hex[:8]}"
         # Always "tier1" -- this is the unmodified original text, the
         # ultimate ground truth, not a template or a generation.
-        audio_url = _render_answer_audio(context_text, answer_id, doc_language, "tier1")
+        audio_url = _render_answer_audio(context_text, answer_id, doc_language, "tier1", _channels_for(doc_id))
 
         return {
             "doc_id": doc_id,
@@ -946,7 +976,7 @@ async def ask_question(
             })
 
         answer_id = f"{doc_id}_simplify_{uuid.uuid4().hex[:8]}"
-        audio_url = _render_answer_audio(simplified_text, answer_id, doc_language, confidence)
+        audio_url = _render_answer_audio(simplified_text, answer_id, doc_language, confidence, _channels_for(doc_id))
 
         return {
             "doc_id": doc_id,
@@ -1041,7 +1071,7 @@ async def ask_question(
     answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"
     # Centered, no pan -- distinguishes the answer voice from the
     # spatially-positioned document narration.
-    audio_url = _render_answer_audio(answer_text, answer_id, doc_language, confidence)
+    audio_url = _render_answer_audio(answer_text, answer_id, doc_language, confidence, _channels_for(doc_id))
 
     return {
         "doc_id": doc_id,

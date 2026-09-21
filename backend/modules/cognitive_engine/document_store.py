@@ -51,11 +51,15 @@ def _ensure_embedder_loaded():
     logger.info("Semantic retrieval embedder ready.")
 
 
-def register_document(doc_id: str, blocks: list, doc_language: str = "en") -> None:
+def register_document(doc_id: str, blocks: list, doc_language: str = "en", channels: dict | None = None) -> None:
     """
     blocks: [{"text": str, "bbox": [...], "page": int, "type": str}, ...] --
     every header/body element narrated for this document, the retrievable
     knowledge base for /ask.
+
+    channels: the audio-channel ablation condition this document was
+    processed under (see channel_config.py) -- kept here so /ask renders
+    its answers in the same condition. None means "environment default".
     """
     texts = [b["text"] for b in blocks]
     vectorizer = None
@@ -92,8 +96,14 @@ def register_document(doc_id: str, blocks: list, doc_language: str = "en") -> No
         "matrix": matrix,
         "block_embeddings": block_embeddings,
         "doc_language": doc_language,
+        "channels": channels,
     }
     logger.info(f"Registered {len(blocks)} retrievable blocks for doc_id '{doc_id}' (language={doc_language})")
+
+
+def get_channels(doc_id: str) -> dict | None:
+    """The channel condition dict stored at process time, or None (caller falls back to the environment default)."""
+    return _STORE.get(doc_id, {}).get("channels")
 
 
 def is_registered(doc_id: str) -> bool:

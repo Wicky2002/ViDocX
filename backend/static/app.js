@@ -39,6 +39,10 @@ form.addEventListener("submit", async (event) => {
 
   const formData = new FormData();
   formData.append("file", fileInput.files[0]);
+  // Study/ablation condition, e.g. /demo/?channels=no_spatial -- see
+  // modules/virtual_display/channel_config.py. Absent means the server default.
+  const channelsParam = new URLSearchParams(window.location.search).get("channels");
+  if (channelsParam) formData.append("channels", channelsParam);
 
   resultsEl.innerHTML = "";
   playAllBtn.disabled = true;
