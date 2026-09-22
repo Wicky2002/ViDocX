@@ -35,6 +35,27 @@ LEGACY_SINHALA_FONT_NAME_SUBSTRINGS = (
 )
 
 
+SINHALA_TEXT_THRESHOLD = 0.3   # lower than the document threshold: a paragraph that is mostly Sinhala should get the Sinhala voice
+MIN_LETTERS_FOR_DETECTION = 3  # a bare number or a symbol carries no language signal
+
+
+def detect_text_language(text: str, default: str = "en") -> str:
+    """
+    Language ("si" or "en") of a single piece of text, for choosing the TTS
+    voice per paragraph. Detect_document_language decides ONE language for
+    a whole document, which is wrong for the realistic Sri Lankan mixed
+    document (English title/abstract, Sinhala body, English technical terms):
+    the English abstract got the Sinhala voice. Falls back to `default`
+    (normally the document language) when the text has too few letters to
+    tell -- e.g. "12" or "Fig. 3".
+    """
+    letters = [ch for ch in text if ch.isalpha()]
+    if len(letters) < MIN_LETTERS_FOR_DETECTION:
+        return default
+    sinhala = sum(1 for ch in letters if SINHALA_BLOCK[0] <= ord(ch) <= SINHALA_BLOCK[1])
+    return "si" if (sinhala / len(letters)) >= SINHALA_TEXT_THRESHOLD else "en"
+
+
 def detect_document_language(pages_elements: list) -> str:
     """
     pages_elements: a list of each page's "elements" list, as produced by
@@ -60,6 +81,22 @@ def detect_document_language(pages_elements: list) -> str:
         return "en"
 
     return "si" if (sinhala_chars / alphabetic_chars) >= SINHALA_THRESHOLD else "en"
+
+
+def is_legacy_sinhala_font(font_name: str) -> bool:
+    """
+    True if a single PostScript font name matches a known legacy (pre-Unicode)
+    Sinhala font family -- the per-font building block of
+    uses_legacy_sinhala_font, also used by ingestion.py to decide, page by
+    page, that native text extraction is unusable and OCR should take over.
+    Same disclosed scope: "FM" prefix verified on a real document, the other
+    names on documented general knowledge only.
+    """
+    if not font_name:
+        return False
+    return font_name.startswith(LEGACY_SINHALA_FONT_PREFIXES) or any(
+        name in font_name.lower() for name in LEGACY_SINHALA_FONT_NAME_SUBSTRINGS
+    )
 
 
 def uses_legacy_sinhala_font(pages_elements: list) -> bool:
@@ -90,13 +127,8 @@ def uses_legacy_sinhala_font(pages_elements: list) -> bool:
             if el["kind"] != "text" or not el["text"].strip():
                 continue
             text_blocks += 1
-            for font in el.get("fonts", []):
-                font_lower = font.lower()
-                if font.startswith(LEGACY_SINHALA_FONT_PREFIXES) or any(
-                    name in font_lower for name in LEGACY_SINHALA_FONT_NAME_SUBSTRINGS
-                ):
-                    legacy_font_blocks += 1
-                    break
+            if any(is_legacy_sinhala_font(font) for font in el.get("fonts", [])):
+                legacy_font_blocks += 1
 
     if text_blocks == 0:
         return False

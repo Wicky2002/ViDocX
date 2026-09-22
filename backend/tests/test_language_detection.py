@@ -91,3 +91,28 @@ def test_detects_other_named_legacy_font_families_by_substring():
         ("More text.", ["MalithiWeb"]),
     )]
     assert uses_legacy_sinhala_font(pages) is True
+
+
+# --- detect_text_language: per-paragraph voice choice -----------------------
+
+from modules.artificial_retina.language_detection import detect_text_language  # noqa: E402
+
+
+def test_english_and_sinhala_paragraphs_are_told_apart():
+    assert detect_text_language("This study evaluates three architectures.") == "en"
+    assert detect_text_language("මෙම අධ්‍යයනය ගැඹුරු ඉගෙනුම් ආකෘති තුනක් ඇගයීමට ලක් කරයි.") == "si"
+
+
+def test_a_mostly_sinhala_paragraph_with_an_english_term_stays_sinhala():
+    assert detect_text_language("මෙම ආකෘතිය CNN භාවිතා කරයි සහ ඉතා හොඳින් ක්‍රියා කරයි.") == "si"
+
+
+def test_a_mostly_english_paragraph_with_one_sinhala_word_stays_english():
+    assert detect_text_language("The word ආකෘතිය means model, and this sentence is otherwise written in plain English.") == "en"
+
+
+def test_too_few_letters_falls_back_to_the_default():
+    assert detect_text_language("12", default="si") == "si"
+    assert detect_text_language("Fig. 3", default="si") == "en"      # 3 letters is enough to tell: English
+    assert detect_text_language("", default="si") == "si"
+    assert detect_text_language("---", default="en") == "en"

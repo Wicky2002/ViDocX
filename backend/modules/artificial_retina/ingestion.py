@@ -7,6 +7,10 @@ import fitz  # PyMuPDF
 import pytesseract
 from PIL import Image
 
+from modules.artificial_retina.language_detection import is_legacy_sinhala_font
+from modules.artificial_retina.page_furniture import strip_furniture
+from modules.artificial_retina.reading_order import order_reading
+
 logger = logging.getLogger(__name__)
 
 # Set up a temporary directory to store extracted images/files
@@ -16,6 +20,16 @@ TEMP_DIR.mkdir(parents=True, exist_ok=True)
 BOLD_FLAG = 1 << 4  # bit 4 of PyMuPDF span "flags" marks bold
 TABLE_OVERLAP_THRESHOLD = 0.6  # a text/image block is "absorbed" into a table if this much of its area falls inside it
 OCR_MIN_NATIVE_TEXT_CHARS = 20  # a page with less embedded text than this is treated as scanned/image-only
+# A page whose native text is mostly in a legacy (pre-Unicode) Sinhala font
+# has a text layer that decodes to garbage Latin characters (confirmed on a
+# real Grade 10 textbook, Aug 11/22). OCR reads glyph shapes instead of the
+# font's internal encoding, so it sidesteps the problem entirely -- but only
+# when most of the page is affected, so an ordinary page that merely uses one
+# such font for a stray heading is left alone.
+LEGACY_PAGE_CHAR_SHARE = 0.5
+# Sinhala script is intricate; Tesseract is noticeably more accurate at ~216 dpi
+# than at the 144 dpi used for the LayoutLMv3 raster. Used only on this path.
+LEGACY_OCR_ZOOM = 3.0
 
 # Local, project-bundled language data (English + Sinhala, matching this
 # project's supported narration languages) -- deliberately NOT relying on
@@ -180,6 +194,19 @@ def _block_font_names(block: dict) -> list:
     return sorted(names)
 
 
+def _legacy_font_char_share(elements: list) -> float:
+    """Fraction of a page's native text CHARACTERS that sit in blocks using a legacy Sinhala font."""
+    total = legacy = 0
+    for el in elements:
+        if el["kind"] != "text":
+            continue
+        n = len(el["text"].strip())
+        total += n
+        if any(is_legacy_sinhala_font(f) for f in el.get("fonts", [])):
+            legacy += n
+    return (legacy / total) if total else 0.0
+
+
 def _mostly_inside(inner_bbox, outer_bbox, threshold: float = TABLE_OVERLAP_THRESHOLD) -> bool:
     """True if `threshold` fraction of inner_bbox's area falls inside outer_bbox."""
     ix0 = max(inner_bbox[0], outer_bbox[0])
@@ -335,14 +362,33 @@ def parse_pdf(file_path: str):
         # the page is blank. OCR only the pages that actually need it;
         # ordinary digital PDFs never pay this cost.
         native_text_len = sum(len(el["text"]) for el in elements if el["kind"] == "text")
+        ocr_recovered_legacy = False
         if native_text_len < OCR_MIN_NATIVE_TEXT_CHARS:
             ocr_elements = _ocr_page(pix, zoom_x, zoom_y)
             if ocr_elements:
                 logger.info(f"Page {page_num}: no text layer found, OCR recovered {len(ocr_elements)} block(s).")
                 elements = [el for el in elements if el["kind"] != "image"]
                 elements.extend(ocr_elements)
+        elif _legacy_font_char_share(elements) >= LEGACY_PAGE_CHAR_SHARE:
+            # Digital page, but its text layer is legacy-encoded garbage. Re-read
+            # the page from its rendered glyphs instead. Unlike a scanned page,
+            # real embedded figures are kept (the page is not one big image);
+            # only the unreadable native text and tables built from it are replaced.
+            hi_pix = page.get_pixmap(matrix=fitz.Matrix(LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM))
+            ocr_elements = _ocr_page(hi_pix, LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM)
+            if ocr_elements:
+                logger.info(
+                    f"Page {page_num}: legacy Sinhala font detected, native text unusable -- "
+                    f"OCR recovered {len(ocr_elements)} block(s)."
+                )
+                elements = [el for el in elements if el["kind"] == "image"]
+                elements.extend(ocr_elements)
+                ocr_recovered_legacy = True
 
-        elements.sort(key=lambda el: el["bbox"][1])  # restore top-to-bottom reading order
+        # Human reading order: columns read column by column, full-width blocks splitting
+        # the page into bands (see reading_order.py) -- not a bare top-edge sort, which
+        # interleaves the two columns of a paper line by line.
+        elements = order_reading(elements, page_width)
 
         extracted_data["pages"].append({
             "page_number": page_num,
@@ -351,7 +397,11 @@ def parse_pdf(file_path: str):
             "page_height": page_height,
             "text_blocks": text_blocks,
             "elements": elements,
+            "ocr_recovered_legacy": ocr_recovered_legacy,
         })
 
     doc.close()
+    # Running headers, footers and page numbers repeat across pages and are not content
+    # (see page_furniture.py) -- removed once every page is known, since detection is by repetition.
+    extracted_data["furniture_removed"] = strip_furniture(extracted_data["pages"])
     return extracted_data
