@@ -223,6 +223,117 @@ def _select_context_window(full_text: str, max_chars: int = 800) -> str:
     return full_text[:half] + "\n...\n" + full_text[-half:]
 
 
+# How much retrieved text an answer/verification prompt may carry. 800 chars was
+# sized for flan-t5's 400-token input; applied to Qwen (32k context) it meant
+# the model saw only the first and last 400 chars of the joined top-5 passages
+# -- measured (eval/abstention_verifier_experiment.py): 3 of 14 answerable
+# lookup questions had their answer cut out of the prompt (lookup accuracy
+# 78.6% at 800 vs 100% at 3000), and a "who funded this?" question saw only
+# the abstract. QWEN_CONTEXT_CHARS overrides; longer text still keeps its
+# start and end (see _select_context_window).
+_FLAN_CONTEXT_CHARS = 800
+_QWEN_CONTEXT_CHARS = int(os.getenv("QWEN_CONTEXT_CHARS", "3000"))
+
+
+def _context_window_chars() -> int:
+    return _QWEN_CONTEXT_CHARS if _backend in _QWEN_BACKENDS else _FLAN_CONTEXT_CHARS
+
+
+_VERIFIER_PROMPT = (
+    "You are checking an answer against a passage.\n"
+    "Passage: {context}\n"
+    "Question: {question}\n"
+    "Proposed answer: {answer}\n"
+    "The answer is SUPPORTED if everything it claims can be found in, or directly inferred from, the passage, "
+    "and it addresses the question. The answer is NOT supported if it states any fact, name, number or comparison "
+    "that the passage does not contain (even if it sounds plausible), or if it does not address the question.\n"
+    "Is the answer supported? Reply with only YES or NO."
+)
+
+_WORD_RE = re.compile(r"[A-Za-z0-9]+")
+_NUMBER_RE = re.compile(r"(?<![A-Za-z0-9.])\d+(?:\.\d+)?")  # standalone numbers only: the 100 in "V100" is part of a name
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+
+
+def novel_specific_terms(answer: str, context: str, question: str = "") -> list:
+    """
+    Numbers and proper-name-like words that the ANSWER introduces but neither
+    the passage nor the question contains. Deterministic, explainable, and
+    deliberately narrow: only specifics that a fabrication is made of.
+
+      - every number in the answer must appear as a number in the source;
+      - every capitalised word that is not the first word of its sentence
+        (names, acronyms, "Alibaba", "NVIDIA") must appear in the source.
+
+    Empty means "the answer adds no new specific fact", which is the
+    precondition for the LLM verifier being allowed to veto it: a small
+    judge model is noisy (it rejected a correct "learning rate 0.001" answer
+    whose passage plainly says so, under every prompt tried), so it may only
+    overrule an answer that ALSO carries concrete new specifics. Known blind
+    spot, stated plainly: a fabrication made only of ordinary lowercase words
+    ("a high-end graphics card") introduces no novel specific and is not
+    caught here.
+    """
+    known_words = {w.lower() for w in _WORD_RE.findall(f"{context} {question}")}
+    known_numbers = set(_NUMBER_RE.findall(f"{context} {question}"))
+
+    novel = [n for n in _NUMBER_RE.findall(answer) if n not in known_numbers]
+    for sentence in _SENTENCE_SPLIT_RE.split(answer):
+        words = _WORD_RE.findall(sentence)
+        for w in words[1:]:  # the first word is capitalised by grammar, not because it is a name
+            if len(w) >= 3 and w[0].isupper() and not w.isdigit() and w.lower() not in known_words:
+                novel.append(w)
+    return list(dict.fromkeys(novel))
+
+
+def verify_answer_supported(question: str, retrieved_text: str, answer: str) -> bool | None:
+    """
+    Second-opinion check on a generated answer: does the passage explicitly
+    contain what the answer claims, and does it respond to the question?
+    Returns True (supported), False (explicit NO -- unsupported or
+    non-responsive), or None (could not judge: unsupported backend, a
+    reply that is neither YES nor NO, or any error) -- callers must treat
+    None as "no objection", never as a rejection, so a formatting hiccup
+    can't silently throw away good answers.
+
+    Why it exists: is_grounded() is a word-overlap floor and passes a
+    fluent fabrication that reuses document words (measured: "The research
+    was funded by Alibaba Cloud" for a paper that never names a funder;
+    and an invented comparison to human dermatologists). The verifier
+    caught both with no false rejections on the 14 answerable benchmark
+    answers (eval/abstention_verifier_experiment.py).
+
+    Runs with the LoRA adapter DISABLED when there is one: the fine-tune
+    was trained to produce answers, not to judge them, and the base
+    instruct model follows a bare YES/NO instruction far more reliably.
+    Only meaningful for the Qwen backends; flan-t5-small returns None.
+    """
+    try:
+        _ensure_loaded()
+        if _backend not in _QWEN_BACKENDS:
+            return None
+        prompt = _VERIFIER_PROMPT.format(
+            context=_select_context_window(retrieved_text, _context_window_chars()),
+            question=question, answer=answer,
+        )
+        if hasattr(_model, "disable_adapter"):
+            with _model.disable_adapter():
+                reply = _generate_qwen(prompt, max_new_tokens=4)
+        else:
+            reply = _generate_qwen(prompt, max_new_tokens=4)
+    except Exception as e:
+        logger.warning(f"Answer verification unavailable, skipping: {e}")
+        return None
+
+    verdict = reply.strip().upper()
+    if verdict.startswith("YES"):
+        return True
+    if verdict.startswith("NO"):
+        return False
+    logger.info(f"Answer verifier gave an unusable reply {reply!r}; treating as no objection.")
+    return None
+
+
 def generate_answer(question: str, retrieved_text: str) -> str:
     """
     Paraphrases a short answer to `question` grounded in `retrieved_text`
@@ -233,7 +344,7 @@ def generate_answer(question: str, retrieved_text: str) -> str:
     catch and fall back.
     """
     _ensure_loaded()
-    context = _select_context_window(retrieved_text)
+    context = _select_context_window(retrieved_text, _context_window_chars())
     prompt = (
         f"Answer the question using ONLY the passage below. "
         f"If the passage does not contain the answer, respond with exactly: NOT_FOUND "
@@ -280,6 +391,34 @@ def simplify(text: str) -> str:
     return _tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
 
 
+# Natural-language non-answers. The instruction-tuned models (and especially the
+# fine-tuned Qwen, whose training data contained only answerable examples)
+# rarely emit the literal NOT_FOUND token; they say "The passage does not
+# mention X." instead -- a correct abstention that a token-only check misses,
+# which then gets scored and spoken as an answer. Deliberately narrow: each
+# pattern needs an explicit "the source lacks it" construction, so ordinary
+# answers that merely contain the word "not" or "no" are left alone.
+_SOURCE_NOUNS = r"(?:passage|document|text|context|paper|study|excerpt|article|source|report)s?"
+_LACK_VERBS = (
+    r"(?:does not|doesn't|do not|don't|did not|didn't|never|fails? to|is silent on|"
+    r"contains? no|has no|have no|provides? no|gives? no|offers? no)"
+)
+_INFO_VERBS = (
+    r"(?:mention|specify|state|provide|contain|include|say|give|describe|address|report|indicate|"
+    r"discuss|reference|list|detail|cover|offer|have|reveal|identify|explain|define|name)\w*"
+)
+_NON_ANSWER_PATTERNS = [
+    # "The passage does not mention / specify / state ..."
+    re.compile(rf"\b{_SOURCE_NOUNS}\b[^.?!]{{0,60}}?\b{_LACK_VERBS}\b[^.?!]{{0,20}}?\b{_INFO_VERBS}", re.IGNORECASE),
+    # "There is no (specific) information about ..." / "not enough information"
+    re.compile(r"\b(?:no|not enough|insufficient|little to no)\s+(?:specific\s+|explicit\s+|relevant\s+|further\s+)?information\b", re.IGNORECASE),
+    # "cannot be determined" / "unable to find" / "I couldn't find"
+    re.compile(r"\b(?:cannot|can't|can not|unable to|couldn't|could not|not able to)\s+(?:be\s+)?(?:determine[d]?|found|find|answer(?:ed)?|tell|identif(?:y|ied))\b", re.IGNORECASE),
+    # "... is not mentioned / not specified / not stated"
+    re.compile(r"\bnot\s+(?:explicitly\s+)?(?:mentioned|specified|stated|provided|available|reported|given|indicated|discussed)\b", re.IGNORECASE),
+]
+
+
 def is_abstention(text: str) -> bool:
     """
     True if the model's response signals it couldn't answer -- either a
@@ -299,7 +438,9 @@ def is_abstention(text: str) -> bool:
     normalized = re.sub(r"[^a-z]", "", text.lower())
     if normalized in {"notfound", "noanswer", "na"}:
         return True
-    return bool(re.search(r"\bnot[\s_-]*found\b", text, re.IGNORECASE))
+    if re.search(r"\bnot[\s_-]*found\b", text, re.IGNORECASE):
+        return True
+    return any(p.search(text) for p in _NON_ANSWER_PATTERNS)
 
 
 def is_valid_answer(text: str) -> bool:

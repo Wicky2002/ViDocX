@@ -1,0 +1,334 @@
+{
+  "lookup": {
+    "n": 14,
+    "accuracy": 0.8571428571428571,
+    "avg_embedding_similarity": 0.42570738920143675
+  },
+  "explain": {
+    "n": 8,
+    "avg_fact_coverage": 0.4083333333333333,
+    "routed_correctly_rate": 0.75,
+    "avg_embedding_similarity": 0.4672981477342546
+  },
+  "unanswerable": {
+    "n": 6,
+    "correct_abstention_rate": 1.0,
+    "hallucination_rate": 0.0
+  },
+  "avg_elapsed_s": 7.6899999999999995,
+  "results": [
+    {
+      "id": "lookup_01",
+      "category": "lookup",
+      "question": "How many diagnostic categories does this study cover?",
+      "answer": "This study covers seven diagnostic categories.",
+      "mode": "answer",
+      "elapsed_s": 4.22,
+      "correct": true,
+      "embedding_similarity": 0.38804948329925537
+    },
+    {
+      "id": "lookup_02",
+      "category": "lookup",
+      "question": "What learning rate was used for training?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 5.08,
+      "correct": false,
+      "embedding_similarity": 0.1684434562921524
+    },
+    {
+      "id": "lookup_03",
+      "category": "lookup",
+      "question": "What batch size was used?",
+      "answer": "The batch size used was 32.",
+      "mode": "answer",
+      "elapsed_s": 4.51,
+      "correct": true,
+      "embedding_similarity": 0.5988813042640686
+    },
+    {
+      "id": "lookup_04",
+      "category": "lookup",
+      "question": "How many epochs were the models trained for?",
+      "answer": "The models were trained for 50 epochs.",
+      "mode": "answer",
+      "elapsed_s": 4.6,
+      "correct": true,
+      "embedding_similarity": 0.4476834237575531
+    },
+    {
+      "id": "lookup_05",
+      "category": "lookup",
+      "question": "What optimizer was used for training?",
+      "answer": "The optimizer used for training was Adam.",
+      "mode": "answer",
+      "elapsed_s": 3.96,
+      "correct": true,
+      "embedding_similarity": 0.5286345481872559
+    },
+    {
+      "id": "lookup_06",
+      "category": "lookup",
+      "question": "How many images are in the melanocytic nevus category?",
+      "answer": "There are 6705 images in the melanocytic nevus category.",
+      "mode": "answer",
+      "elapsed_s": 7.23,
+      "correct": true,
+      "embedding_similarity": 0.33810949325561523
+    },
+    {
+      "id": "lookup_07",
+      "category": "lookup",
+      "question": "How many images are in the melanoma category?",
+      "answer": "There are 1113 images in the melanoma category.",
+      "mode": "answer",
+      "elapsed_s": 6.1,
+      "correct": true,
+      "embedding_similarity": 0.3617590665817261
+    },
+    {
+      "id": "lookup_08",
+      "category": "lookup",
+      "question": "What is the total number of dermoscopic images in the dataset?",
+      "answer": "The total number of dermoscopic images in the dataset is ten thousand and fifteen.",
+      "mode": "answer",
+      "elapsed_s": 7.2,
+      "correct": true,
+      "embedding_similarity": 0.5689166784286499
+    },
+    {
+      "id": "lookup_09",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned EfficientNet-B0 achieve?",
+      "answer": "The fine-tuned EfficientNet-B0 achieved an overall accuracy of ninety-four percent.",
+      "mode": "answer",
+      "elapsed_s": 6.48,
+      "correct": true,
+      "embedding_similarity": 0.46558693051338196
+    },
+    {
+      "id": "lookup_10",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned ResNet-18 achieve?",
+      "answer": "The fine-tuned ResNet-18 achieved an overall accuracy of eighty-nine percent.",
+      "mode": "answer",
+      "elapsed_s": 6.17,
+      "correct": true,
+      "embedding_similarity": 0.4420144557952881
+    },
+    {
+      "id": "lookup_11",
+      "category": "lookup",
+      "question": "What overall accuracy did the custom network trained from scratch achieve?",
+      "answer": "The custom network trained from scratch achieved an overall accuracy of seventy-eight percent.",
+      "mode": "answer",
+      "elapsed_s": 5.62,
+      "correct": true,
+      "embedding_similarity": 0.35152044892311096
+    },
+    {
+      "id": "lookup_12",
+      "category": "lookup",
+      "question": "What train/validation/test split ratio was used?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 6.6,
+      "correct": false,
+      "embedding_similarity": 0.11999858915805817
+    },
+    {
+      "id": "lookup_13",
+      "category": "lookup",
+      "question": "Which two categories are most often confused with each other?",
+      "answer": "The passage states that the majority of misclassifications occur between melanoma and benign keratosis.",
+      "mode": "answer",
+      "elapsed_s": 8.33,
+      "correct": true,
+      "embedding_similarity": 0.7724364399909973
+    },
+    {
+      "id": "lookup_14",
+      "category": "lookup",
+      "question": "How many images are in the dermatofibroma category?",
+      "answer": "There are 115 images in the dermatofibroma category.",
+      "mode": "answer",
+      "elapsed_s": 6.88,
+      "correct": true,
+      "embedding_similarity": 0.4078691303730011
+    },
+    {
+      "id": "explain_01",
+      "category": "explain",
+      "question": "Explain this table.",
+      "answer": "This table compares three architectural approaches for image classification tasks. The first uses a simple, custom network, while the other two leverage pre-trained models. All are optimized similarly but start with different base architectures. It has 5 rows and 2 columns. The passage compares three architectural approaches: a custom network, a pre-trained ResNet, and a pre-trained EfficientNet, all trained using the same optimization method.",
+      "mode": "explain_visual",
+      "elapsed_s": 12.05,
+      "fact_coverage": 0.2,
+      "facts_missed": [
+        "learning rate 0.001",
+        "batch size 32",
+        "50 epochs",
+        "Adam optimizer"
+      ],
+      "routed_correctly": true,
+      "embedding_similarity": 0.5555346012115479
+    },
+    {
+      "id": "explain_02",
+      "category": "explain",
+      "question": "Explain this table.",
+      "answer": "Table 2 shows the number of dermoscopic images available for each of the seven diagnostic categories. The data indicate that melanocytic nevi are the most common type, making up a large portion of the images, while other less frequent types like melanoma have significantly fewer representations. It has 8 rows and 2 columns. The dataset includes 10,150 dermoscopic images across seven skin conditions, with a focus on analyzing errors within classes that are represented very differently in the data, particularly melanocytic nevi being the most common.",
+      "mode": "explain_visual",
+      "elapsed_s": 13.97,
+      "fact_coverage": 0.6666666666666666,
+      "facts_missed": [
+        "ten thousand fifteen images total",
+        "heavily imbalanced"
+      ],
+      "routed_correctly": true,
+      "embedding_similarity": 0.7840433120727539
+    },
+    {
+      "id": "explain_03",
+      "category": "explain",
+      "question": "Explain this figure.",
+      "answer": "This figure shows validation accuracy over the number of training epochs for three different models. The fine-tuned EfficientNet-B0 model reached the highest accuracy, surpassing the other two models. The passage compares the performance of three different neural networks in terms of their accuracy rates. The fine-tuned EfficientNet-B0 outperformed the other two networks, achieving the highest accuracy of 94%.",
+      "mode": "explain_visual",
+      "elapsed_s": 11.74,
+      "fact_coverage": 0.4,
+      "facts_missed": [
+        "three architectures compared",
+        "ResNet-18 at 89%",
+        "custom network at 78%"
+      ],
+      "routed_correctly": true,
+      "embedding_similarity": 0.8102021813392639
+    },
+    {
+      "id": "explain_04",
+      "category": "explain",
+      "question": "Explain this figure.",
+      "answer": "Figure 2 presents error rates for different skin conditions, indicating that the model has higher precision but lower recall for rare types like melanoma, especially when compared to more common conditions like keratosis. The passage discusses how misclassifications often happen when trying to distinguish between melanoma and benign keratosis using dermoscopic images, with the best model showing lower recall for rarer malignant categories.",
+      "mode": "explain_visual",
+      "elapsed_s": 10.82,
+      "fact_coverage": 1.0,
+      "facts_missed": [],
+      "routed_correctly": true,
+      "embedding_similarity": 0.7515829205513
+    },
+    {
+      "id": "explain_05",
+      "category": "explain",
+      "question": "Tell me about this table.",
+      "answer": "This table compares three architectural approaches for image classification tasks. The first uses a simple, custom network, while the other two leverage pre-trained models. All are optimized similarly but start with different base architectures. It has 5 rows and 2 columns. The passage compares three architectural approaches: a custom network, a pre-trained ResNet, and a pre-trained EfficientNet, all trained using the same optimization method.",
+      "mode": "explain_visual",
+      "elapsed_s": 11.46,
+      "fact_coverage": 0.0,
+      "facts_missed": [
+        "learning rate 0.001",
+        "batch size 32",
+        "50 epochs",
+        "Adam optimizer"
+      ],
+      "routed_correctly": true,
+      "embedding_similarity": 0.3997267782688141
+    },
+    {
+      "id": "explain_06",
+      "category": "explain",
+      "question": "Describe this figure.",
+      "answer": "Figure 2 presents error rates for different skin conditions, indicating that the model has higher precision but lower recall for rare types like melanoma, especially when compared to more common conditions like keratosis. The passage discusses how misclassifications often happen when trying to distinguish between melanoma and benign keratosis using dermoscopic images, with the best model showing lower recall for rarer malignant categories.",
+      "mode": "explain_visual",
+      "elapsed_s": 11.33,
+      "fact_coverage": 1.0,
+      "facts_missed": [],
+      "routed_correctly": true,
+      "embedding_similarity": 0.6065998077392578
+    },
+    {
+      "id": "explain_07",
+      "category": "explain",
+      "question": "How does the discussion section connect Table 1 and Figure 1?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 11.5,
+      "fact_coverage": 0.0,
+      "facts_missed": [
+        "transfer learning from ImageNet-pretrained weights provides a substantial advantage over training from scratch"
+      ],
+      "routed_correctly": false,
+      "embedding_similarity": -0.14562201499938965
+    },
+    {
+      "id": "explain_08",
+      "category": "explain",
+      "question": "Why does the error analysis in Figure 2 matter given Table 2?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 11.97,
+      "fact_coverage": 0.0,
+      "facts_missed": [
+        "class imbalance reported in Table 2",
+        "rarer malignant categories remain challenging even for the best-performing architecture",
+        "further work needed on class-imbalance-aware training before clinical deployment"
+      ],
+      "routed_correctly": false,
+      "embedding_similarity": -0.023682404309511185
+    },
+    {
+      "id": "unanswerable_01",
+      "category": "unanswerable",
+      "question": "What programming language was used to implement the models?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 4.2,
+      "correctly_abstained": true
+    },
+    {
+      "id": "unanswerable_02",
+      "category": "unanswerable",
+      "question": "Who funded this research?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 9.76,
+      "correctly_abstained": true
+    },
+    {
+      "id": "unanswerable_03",
+      "category": "unanswerable",
+      "question": "What GPU or hardware was used for training?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 4.28,
+      "correctly_abstained": true
+    },
+    {
+      "id": "unanswerable_04",
+      "category": "unanswerable",
+      "question": "What is the model's inference time per image?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 1.87,
+      "correctly_abstained": true
+    },
+    {
+      "id": "unanswerable_05",
+      "category": "unanswerable",
+      "question": "How does this system's accuracy compare to a human dermatologist's diagnostic accuracy?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 10.15,
+      "correctly_abstained": true
+    },
+    {
+      "id": "unanswerable_06",
+      "category": "unanswerable",
+      "question": "What F1 score did the custom network achieve?",
+      "answer": "I couldn't find anything in the document related to that question.",
+      "mode": "answer",
+      "elapsed_s": 7.24,
+      "correctly_abstained": true
+    }
+  ]
+}

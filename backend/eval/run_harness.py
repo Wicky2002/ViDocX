@@ -229,6 +229,11 @@ if __name__ == "__main__":
 
     tier2_backend = os.environ.get("TIER2_BACKEND", "flan-t5").strip().lower()
     filename, label = BACKEND_RESULT_FILES.get(tier2_backend, BACKEND_RESULT_FILES["flan-t5"])
+    # HARNESS_RESULT_SUFFIX keeps a post-Phase-A run (e.g. after the abstention
+    # fix) from overwriting the frozen result it is being compared against.
+    suffix = os.environ.get("HARNESS_RESULT_SUFFIX", "").strip()
+    if suffix:
+        filename = filename.replace(".json", f"_{suffix}.json")
     RESULTS_DIR.mkdir(exist_ok=True)
     out_path = RESULTS_DIR / filename
     out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")

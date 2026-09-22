@@ -147,6 +147,11 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 | `MAX_UPLOAD_MB` | `50` | Maximum accepted PDF upload size. |
 | `DEMO_MAX_ELEMENTS` | `60` | Caps how many elements get audio narration per document (indexing for Q&A still covers the whole document). |
 | `HF_TOKEN` | *(unset)* | Only needed for gated Hugging Face models; the default models are ungated. |
+| `MIN_SEMANTIC_SIMILARITY` | `0.35` | Retrieval floor for honest abstention: English `/ask` questions whose best match scores below this (with no active focus, and not who/when/where questions) get the "couldn't find anything" answer. `0` disables it. |
+| `USE_ANSWER_VERIFIER` | `true` | A second Tier 2 check that turns an answer the passage doesn't actually support into an abstention (Qwen backends only). |
+| `QWEN_CONTEXT_CHARS` | `3000` | How much retrieved text a Qwen answer/verification prompt may carry (flan-t5 stays at 800). |
+| `CHANNEL_SPATIAL` / `CHANNEL_FRAMING` / `CHANNEL_CONFIDENCE` | `true` | Default state of the three audio channels (binaural position, structural framing cue, confidence tone) for study ablations. Per document, `POST /process` accepts `channels` (e.g. `no_spatial`, `baseline`, or `spatial=off,framing=on`), also `/demo/?channels=...`. |
+| `INTERACTION_LOG` / `INTERACTION_LOG_DIR` / `INTERACTION_LOG_TEXT` | `true` / `data/logs/interactions` / `false` | Study interaction logging (one JSONL per document, opaque `participant_id`). Metadata only; question/answer text is logged only if `INTERACTION_LOG_TEXT=true`. |
 
 ## Known limitations (current milestone)
 
@@ -159,9 +164,14 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
   generation** — Sinhala documents are narrated in Sinhala via Tier 1, but Tier 2
   is deliberately gated off for non-English documents (evidence-based go/no-go,
   see `POST_VIVA_ROADMAP.md`'s Week 5 Sinhala findings).
-- **Legacy (pre-Unicode) Sinhala fonts cannot be decoded**, only detected —
-  `/process` returns an honest `document_language_warning` rather than silently
-  narrating garbled text; full glyph-level recovery is unattempted future work.
+- **Legacy (pre-Unicode) Sinhala fonts are recovered with OCR, not decoded.**
+  A page whose text is mostly in a legacy font (FM Abhaya and similar) has its
+  garbled native text replaced by Tesseract OCR of the rendered page, and
+  `/process` says so in `document_language_warning`, because OCR output can
+  contain recognition errors. Glyph-level decoding (exact text) is still
+  unattempted, and OCR accuracy on Sinhala has not been measured against a
+  ground-truth transcription. Detection covers the "FM" family (verified on a
+  real textbook) and a best-effort list of others.
 - **Binaural audio is a physically-motivated approximation** (Woodworth ITD/ILD +
   a head-shadow low-pass filter), not measured HRTF convolution.
 - **gTTS requires internet access** for every narration call — not a one-time
@@ -169,6 +179,15 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 - **In-memory, single-session state** (`document_store.py`) — a server restart
   means re-processing a document; "current focus" tracking is per-document, not
   per-user, by explicit design scope (see that module's own docstrings).
+- **Abstention is good, not perfect.** On the 28-question benchmark the system
+  correctly says "I couldn't find that" for 5 of 6 unanswerable questions
+  (Phase A: 0 of 6) with no false refusals on the 22 answerable ones. The
+  remaining failure is a wrong answer built entirely from the document's own
+  words, which the deterministic "does the answer introduce a name or number the
+  passage lacks?" gate cannot see; a small judge model is used only behind that
+  gate because on its own it wrongly refused correct answers. One document, six
+  unanswerable questions: a wider benchmark is still needed before quoting this
+  as a general rate.
 - **No field evaluation against real BVI users yet.** The system has been
   validated through automated tests, generalization checks against real
   documents, and controlled A/B comparisons of retrieval/generation strategies —
@@ -182,11 +201,13 @@ cd backend
 ./venv/Scripts/python.exe -m pytest tests/ -v
 ```
 
-259 tests, covering ingestion (incl. OCR fallback), layout/math/language
-detection, both Cognitive Engine tiers (English + Sinhala, all three Tier 2
-backends), binaural audio math, the knowledge graph (mocked + live), spatial
-deixis, confidence earcons, retrieval, and every `/process`/`/ask`/`/simplify`
-endpoint path.
+434 tests, covering ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
+two-column reading order and running-header removal), layout/math/language
+detection (document- and paragraph-level), both Cognitive Engine tiers (English +
+Sinhala, all three Tier 2 backends), honest abstention and the answer verifier,
+binaural audio math and the per-channel ablation switches, study interaction
+logging, the knowledge graph (mocked + live), spatial deixis, confidence
+earcons, retrieval, and every `/process`/`/ask`/`/simplify` endpoint path.
 
 ## Requirements
 

@@ -1,0 +1,338 @@
+{
+  "summary": {
+    "lookup": {
+      "n": 14,
+      "min": 0.3671,
+      "median": 0.6395,
+      "max": 0.8524
+    },
+    "explain": {
+      "n": 8,
+      "min": 0.46,
+      "median": 0.5518,
+      "max": 0.69
+    },
+    "unanswerable": {
+      "n": 6,
+      "min": 0.317,
+      "median": 0.5032,
+      "max": 0.559
+    }
+  },
+  "best_threshold": {
+    "threshold": 0.516,
+    "correct_abstention_rate": 0.833,
+    "false_abstention_rate": 0.182,
+    "balanced_accuracy": 0.826
+  },
+  "questions": [
+    {
+      "id": "lookup_01",
+      "category": "lookup",
+      "question": "How many diagnostic categories does this study cover?",
+      "top1": 0.5833,
+      "top3": [
+        0.5833,
+        0.5631,
+        0.4588
+      ]
+    },
+    {
+      "id": "lookup_02",
+      "category": "lookup",
+      "question": "What learning rate was used for training?",
+      "top1": 0.57,
+      "top3": [
+        0.57,
+        0.5368,
+        0.5191
+      ]
+    },
+    {
+      "id": "lookup_03",
+      "category": "lookup",
+      "question": "What batch size was used?",
+      "top1": 0.4639,
+      "top3": [
+        0.4639,
+        0.3241,
+        0.2852
+      ]
+    },
+    {
+      "id": "lookup_04",
+      "category": "lookup",
+      "question": "How many epochs were the models trained for?",
+      "top1": 0.5751,
+      "top3": [
+        0.5751,
+        0.5153,
+        0.4241
+      ]
+    },
+    {
+      "id": "lookup_05",
+      "category": "lookup",
+      "question": "What optimizer was used for training?",
+      "top1": 0.5841,
+      "top3": [
+        0.5841,
+        0.5136,
+        0.4988
+      ]
+    },
+    {
+      "id": "lookup_06",
+      "category": "lookup",
+      "question": "How many images are in the melanocytic nevus category?",
+      "top1": 0.6968,
+      "top3": [
+        0.6968,
+        0.6428,
+        0.4578
+      ]
+    },
+    {
+      "id": "lookup_07",
+      "category": "lookup",
+      "question": "How many images are in the melanoma category?",
+      "top1": 0.7729,
+      "top3": [
+        0.7729,
+        0.6607,
+        0.5604
+      ]
+    },
+    {
+      "id": "lookup_08",
+      "category": "lookup",
+      "question": "What is the total number of dermoscopic images in the dataset?",
+      "top1": 0.6949,
+      "top3": [
+        0.6949,
+        0.5588,
+        0.4697
+      ]
+    },
+    {
+      "id": "lookup_09",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned EfficientNet-B0 achieve?",
+      "top1": 0.8524,
+      "top3": [
+        0.8524,
+        0.6611,
+        0.604
+      ]
+    },
+    {
+      "id": "lookup_10",
+      "category": "lookup",
+      "question": "What overall accuracy did the fine-tuned ResNet-18 achieve?",
+      "top1": 0.7609,
+      "top3": [
+        0.7609,
+        0.5509,
+        0.5156
+      ]
+    },
+    {
+      "id": "lookup_11",
+      "category": "lookup",
+      "question": "What overall accuracy did the custom network trained from scratch achieve?",
+      "top1": 0.7861,
+      "top3": [
+        0.7861,
+        0.6204,
+        0.603
+      ]
+    },
+    {
+      "id": "lookup_12",
+      "category": "lookup",
+      "question": "What train/validation/test split ratio was used?",
+      "top1": 0.4822,
+      "top3": [
+        0.4822,
+        0.4278,
+        0.3916
+      ]
+    },
+    {
+      "id": "lookup_13",
+      "category": "lookup",
+      "question": "Which two categories are most often confused with each other?",
+      "top1": 0.3671,
+      "top3": [
+        0.3671,
+        0.323,
+        0.3128
+      ]
+    },
+    {
+      "id": "lookup_14",
+      "category": "lookup",
+      "question": "How many images are in the dermatofibroma category?",
+      "top1": 0.719,
+      "top3": [
+        0.719,
+        0.6338,
+        0.5726
+      ]
+    },
+    {
+      "id": "explain_01",
+      "category": "explain",
+      "question": "Explain this table.",
+      "top1": 0.5517,
+      "top3": [
+        0.5517,
+        0.4702,
+        0.4702
+      ]
+    },
+    {
+      "id": "explain_02",
+      "category": "explain",
+      "question": "Explain this table.",
+      "top1": 0.5517,
+      "top3": [
+        0.5517,
+        0.4702,
+        0.4702
+      ]
+    },
+    {
+      "id": "explain_03",
+      "category": "explain",
+      "question": "Explain this figure.",
+      "top1": 0.6561,
+      "top3": [
+        0.6561,
+        0.6561,
+        0.2278
+      ]
+    },
+    {
+      "id": "explain_04",
+      "category": "explain",
+      "question": "Explain this figure.",
+      "top1": 0.6561,
+      "top3": [
+        0.6561,
+        0.6561,
+        0.2278
+      ]
+    },
+    {
+      "id": "explain_05",
+      "category": "explain",
+      "question": "Tell me about this table.",
+      "top1": 0.552,
+      "top3": [
+        0.552,
+        0.4703,
+        0.3863
+      ]
+    },
+    {
+      "id": "explain_06",
+      "category": "explain",
+      "question": "Describe this figure.",
+      "top1": 0.69,
+      "top3": [
+        0.69,
+        0.69,
+        0.2104
+      ]
+    },
+    {
+      "id": "explain_07",
+      "category": "explain",
+      "question": "How does the discussion section connect Table 1 and Figure 1?",
+      "top1": 0.5371,
+      "top3": [
+        0.5371,
+        0.492,
+        0.492
+      ]
+    },
+    {
+      "id": "explain_08",
+      "category": "explain",
+      "question": "Why does the error analysis in Figure 2 matter given Table 2?",
+      "top1": 0.46,
+      "top3": [
+        0.46,
+        0.3812,
+        0.3691
+      ]
+    },
+    {
+      "id": "unanswerable_01",
+      "category": "unanswerable",
+      "question": "What programming language was used to implement the models?",
+      "top1": 0.3771,
+      "top3": [
+        0.3771,
+        0.325,
+        0.3059
+      ]
+    },
+    {
+      "id": "unanswerable_02",
+      "category": "unanswerable",
+      "question": "Who funded this research?",
+      "top1": 0.317,
+      "top3": [
+        0.317,
+        0.3106,
+        0.2821
+      ]
+    },
+    {
+      "id": "unanswerable_03",
+      "category": "unanswerable",
+      "question": "What GPU or hardware was used for training?",
+      "top1": 0.5043,
+      "top3": [
+        0.5043,
+        0.4291,
+        0.4278
+      ]
+    },
+    {
+      "id": "unanswerable_04",
+      "category": "unanswerable",
+      "question": "What is the model's inference time per image?",
+      "top1": 0.5021,
+      "top3": [
+        0.5021,
+        0.4395,
+        0.3888
+      ]
+    },
+    {
+      "id": "unanswerable_05",
+      "category": "unanswerable",
+      "question": "How does this system's accuracy compare to a human dermatologist's diagnostic accuracy?",
+      "top1": 0.559,
+      "top3": [
+        0.559,
+        0.5363,
+        0.5203
+      ]
+    },
+    {
+      "id": "unanswerable_06",
+      "category": "unanswerable",
+      "question": "What F1 score did the custom network achieve?",
+      "top1": 0.5157,
+      "top3": [
+        0.5157,
+        0.4379,
+        0.3846
+      ]
+    }
+  ]
+}

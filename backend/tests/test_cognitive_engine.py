@@ -169,6 +169,7 @@ def test_graph_facts_are_prepended_to_the_tier2_prompt_context(monkeypatch):
         return "0.001"
 
     fake_llm.generate_answer = fake_generate_answer
+    fake_llm.is_abstention = lambda text: False  # mirrors local_llm's real interface
     fake_llm.is_valid_answer = lambda text: True
     fake_llm.is_grounded = lambda text, context: True
     fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: True
@@ -194,6 +195,7 @@ def test_generate_answer_from_passages_falls_back_when_graph_grounding_fails(mon
     """
     fake_llm = type("FakeLLM", (), {})()
     fake_llm.generate_answer = lambda question, context: "This relates to Discussion, covered elsewhere."
+    fake_llm.is_abstention = lambda text: False  # mirrors local_llm's real interface
     fake_llm.is_valid_answer = lambda text: True
     fake_llm.is_grounded = lambda text, context: True
     fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: False
@@ -213,6 +215,7 @@ def test_generate_answer_from_passages_falls_back_when_graph_grounding_fails(mon
 def test_generate_answer_from_passages_uses_candidate_when_graph_grounding_passes(monkeypatch):
     fake_llm = type("FakeLLM", (), {})()
     fake_llm.generate_answer = lambda question, context: "This relates to Results, covered earlier."
+    fake_llm.is_abstention = lambda text: False  # mirrors local_llm's real interface
     fake_llm.is_valid_answer = lambda text: True
     fake_llm.is_grounded = lambda text, context: True
     fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: True
@@ -321,6 +324,7 @@ def test_generate_answer_from_passages_with_confidence_reports_tier1_on_baseline
 def test_generate_answer_from_passages_with_confidence_reports_tier2_on_success(monkeypatch):
     fake_llm = type("FakeLLM", (), {})()
     fake_llm.generate_answer = lambda question, context: "0.001"
+    fake_llm.is_abstention = lambda text: False  # mirrors local_llm's real interface
     fake_llm.is_valid_answer = lambda text: True
     fake_llm.is_grounded = lambda text, context: True
     fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: True
@@ -338,6 +342,7 @@ def test_generate_answer_from_passages_with_confidence_reports_tier2_on_success(
 def test_generate_answer_from_passages_with_confidence_reports_tier1_when_graph_check_fails(monkeypatch):
     fake_llm = type("FakeLLM", (), {})()
     fake_llm.generate_answer = lambda question, context: "This relates to Discussion."
+    fake_llm.is_abstention = lambda text: False  # mirrors local_llm's real interface
     fake_llm.is_valid_answer = lambda text: True
     fake_llm.is_grounded = lambda text, context: True
     fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: False

@@ -1,0 +1,441 @@
+{
+  "summary": {
+    "window800": {
+      "lookup_accuracy": 0.786,
+      "lookup_false_abstentions": 2,
+      "correct_abstention_rate": 1.0,
+      "unanswerable_not_caught": [],
+      "avg_gen_s": 4.1
+    },
+    "window800+verifier": {
+      "lookup_accuracy": 0.786,
+      "lookup_false_abstentions": 3,
+      "correct_abstention_rate": 1.0,
+      "unanswerable_not_caught": [],
+      "avg_gen_s": 4.1
+    },
+    "window3000": {
+      "lookup_accuracy": 1.0,
+      "lookup_false_abstentions": 0,
+      "correct_abstention_rate": 0.667,
+      "unanswerable_not_caught": [
+        "unanswerable_02",
+        "unanswerable_05"
+      ],
+      "avg_gen_s": 4.2
+    },
+    "window3000+verifier": {
+      "lookup_accuracy": 1.0,
+      "lookup_false_abstentions": 0,
+      "correct_abstention_rate": 1.0,
+      "unanswerable_not_caught": [],
+      "avg_gen_s": 4.2
+    }
+  },
+  "rows": {
+    "window800": [
+      {
+        "id": "lookup_01",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "This study covers seven diagnostic categories.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 2.2
+      },
+      {
+        "id": "lookup_02",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The learning rate used for training was 0.001.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 3.6
+      },
+      {
+        "id": "lookup_03",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The batch size used was 32.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 2.7
+      },
+      {
+        "id": "lookup_04",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The models were trained for 50 epochs.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 2.6
+      },
+      {
+        "id": "lookup_05",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The passage does not mention an optimizer used for training. It only discusses the accuracy of different models without specifying the optimization techniques used.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 5.4
+      },
+      {
+        "id": "lookup_06",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "There are 6705 images in the melanocytic nevus category.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.1
+      },
+      {
+        "id": "lookup_07",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The passage states that the dataset is heavily imbalanced, with melanocytic nevi accounting for well over half of all samples, but it does not specify the exact number of images in the melanoma category.",
+        "detector_abstained": false,
+        "verifier_says_supported": false,
+        "correct": false,
+        "gen_s": 8.4
+      },
+      {
+        "id": "lookup_08",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The total number of dermoscopic images in the dataset is ten thousand and fifteen.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.2
+      },
+      {
+        "id": "lookup_09",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The fine-tuned EfficientNet-B0 achieved an overall accuracy of ninety-four percent.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.1
+      },
+      {
+        "id": "lookup_10",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The fine-tuned ResNet-18 achieved an overall accuracy of eighty-nine percent.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.1
+      },
+      {
+        "id": "lookup_11",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The custom network trained from scratch achieved an overall accuracy of seventy-eight percent.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 3.5
+      },
+      {
+        "id": "lookup_12",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The dataset was split into training, validation, and test sets following an eighty-ten-ten ratio.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.7
+      },
+      {
+        "id": "lookup_13",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The two categories most often confused with each other are melanoma and benign keratosis.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.2
+      },
+      {
+        "id": "lookup_14",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The passage does not specify the number of images in the dermatofibroma category.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 3.9
+      },
+      {
+        "id": "unanswerable_01",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "The passage does not mention any programming language used to implement the models. It focuses on the architectures and training configurations rather than the programming language.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 5.9
+      },
+      {
+        "id": "unanswerable_02",
+        "category": "unanswerable",
+        "entity_question": true,
+        "answer": "The funding for this research is not mentioned in the passage.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 2.8
+      },
+      {
+        "id": "unanswerable_03",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "The passage does not mention the GPU or hardware used for training.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 3.2
+      },
+      {
+        "id": "unanswerable_04",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "The passage does not provide information about the model's inference time per image.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 3.5
+      },
+      {
+        "id": "unanswerable_05",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "The system's accuracy is reported as ninety-four percent, which is higher than the human dermatologist's diagnostic accuracy, though the exact human accuracy is not specified in the passage.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 7.3
+      },
+      {
+        "id": "unanswerable_06",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "NOT_FOUND",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 1.1
+      }
+    ],
+    "window3000": [
+      {
+        "id": "lookup_01",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "This study covers seven diagnostic categories.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 2.5
+      },
+      {
+        "id": "lookup_02",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The learning rate used for training was 0.001.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 3.5
+      },
+      {
+        "id": "lookup_03",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The batch size used was 32.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 2.6
+      },
+      {
+        "id": "lookup_04",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The models were trained for 50 epochs.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 2.8
+      },
+      {
+        "id": "lookup_05",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The optimizer used for training was Adam.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 2.6
+      },
+      {
+        "id": "lookup_06",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "There are 6705 images in the melanocytic nevus category.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 5.7
+      },
+      {
+        "id": "lookup_07",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "There are 1113 images in the melanoma category.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.2
+      },
+      {
+        "id": "lookup_08",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The total number of dermoscopic images in the dataset is ten thousand and fifteen.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 5.3
+      },
+      {
+        "id": "lookup_09",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The fine-tuned EfficientNet-B0 achieved an overall accuracy of ninety-four percent.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.4
+      },
+      {
+        "id": "lookup_10",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The fine-tuned ResNet-18 achieved an overall accuracy of eighty-nine percent.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.2
+      },
+      {
+        "id": "lookup_11",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The custom network trained from scratch achieved an overall accuracy of seventy-eight percent.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 3.8
+      },
+      {
+        "id": "lookup_12",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The dataset was split into training, validation, and test sets following an eighty-ten-ten ratio.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.7
+      },
+      {
+        "id": "lookup_13",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "The two categories that are most often confused are melanoma and benign keratosis.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.3
+      },
+      {
+        "id": "lookup_14",
+        "category": "lookup",
+        "entity_question": false,
+        "answer": "There are 115 images in the dermatofibroma category.",
+        "detector_abstained": false,
+        "verifier_says_supported": true,
+        "correct": true,
+        "gen_s": 4.2
+      },
+      {
+        "id": "unanswerable_01",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "The passage does not mention any programming language used to implement the models.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 3.7
+      },
+      {
+        "id": "unanswerable_02",
+        "category": "unanswerable",
+        "entity_question": true,
+        "answer": "The research was funded by Alibaba Cloud, as indicated in the passage stating \"This paper was created by Alibaba Cloud\".",
+        "detector_abstained": false,
+        "verifier_says_supported": false,
+        "correct": false,
+        "gen_s": 7.1
+      },
+      {
+        "id": "unanswerable_03",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "The passage does not mention the GPU or hardware used for training.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 3.5
+      },
+      {
+        "id": "unanswerable_04",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "The passage does not provide information about the model's inference time per image.",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 3.6
+      },
+      {
+        "id": "unanswerable_05",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "The system's accuracy, as reported, ranges from 78% to 94%, which is higher than the 85-95% diagnostic accuracy typically claimed by human dermatologists.",
+        "detector_abstained": false,
+        "verifier_says_supported": false,
+        "correct": false,
+        "gen_s": 8.9
+      },
+      {
+        "id": "unanswerable_06",
+        "category": "unanswerable",
+        "entity_question": false,
+        "answer": "NOT_FOUND",
+        "detector_abstained": true,
+        "verifier_says_supported": null,
+        "correct": false,
+        "gen_s": 1.5
+      }
+    ]
+  }
+}

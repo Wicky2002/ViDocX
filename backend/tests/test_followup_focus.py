@@ -147,6 +147,7 @@ def test_ask_vague_followup_after_explain_pulls_in_the_focused_context_end_to_en
     captured = {}
     fake_llm = type("FakeLLM", (), {})()
     fake_llm.generate_answer = lambda question, context: captured.setdefault("context", context) or "A generated answer."
+    fake_llm.is_abstention = lambda text: False  # mirrors local_llm's real interface
     fake_llm.is_valid_answer = lambda text: True
     fake_llm.is_grounded = lambda text, context: True
     fake_llm.is_graph_grounded = lambda text, subject_concept, known_concepts, valid_neighbors: True

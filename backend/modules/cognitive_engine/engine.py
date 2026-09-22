@@ -18,7 +18,50 @@ from . import template_engine
 
 logger = logging.getLogger(__name__)
 
+# Confidence value meaning "the model judged the evidence does not answer the
+# question" -- distinct from "tier1"/"tier2". Callers render the honest
+# no-match message; see generate_answer_from_passages_with_confidence.
+ABSTAIN = "abstain"
+
 USE_LLM_TIER = os.getenv("USE_LLM_TIER", "false").lower() == "true"
+
+# Second-opinion check on generated answers (local_llm.verify_answer_supported):
+# an explicit "NO" turns the answer into an abstention. Only takes effect on the
+# Qwen backends; USE_ANSWER_VERIFIER=false switches it off.
+USE_ANSWER_VERIFIER = os.getenv("USE_ANSWER_VERIFIER", "true").strip().lower() != "false"
+
+
+def _answer_is_supported(llm, question: str, context: str, answer: str) -> bool:
+    """False only on an explicit verifier "NO"; a missing verifier, an error or an unusable reply never blocks an answer."""
+    if not USE_ANSWER_VERIFIER:
+        return True
+    verify = getattr(llm, "verify_answer_supported", None)
+    if verify is None:
+        return True
+    # The judge model is noisy, so it may only overrule an answer that ALSO
+    # introduces a number or name the passage lacks (see novel_specific_terms).
+    # An answer built entirely from the passage's own specifics is left alone.
+    try:
+        from .local_llm import novel_specific_terms
+        novel = novel_specific_terms(answer, context, question)
+    except Exception as e:
+        logger.warning(f"Novelty check unavailable, not blocking the answer: {e}")
+        return True
+    if not novel:
+        return True
+    logger.info(f"Answer introduces terms absent from the passage {novel}; asking the verifier.")
+    try:
+        verdict = verify(question, context, answer)
+    except Exception as e:
+        logger.warning(f"Answer verification failed, not blocking the answer: {e}")
+        return True
+    if verdict is False:
+        logger.info(
+            f"Answer verifier judged the answer unsupported by the passage -- abstaining instead. "
+            f"question={question[:120]!r} answer={answer[:160]!r} novel_terms={novel}"
+        )
+        return False
+    return True
 
 _local_llm = None
 if USE_LLM_TIER:
@@ -124,8 +167,11 @@ class CognitiveEngine:
     ) -> tuple[str, str]:
         """
         Returns (answer, confidence) where confidence is "tier1" (the
-        extractive baseline, cannot hallucinate) or "tier2" (a validated
-        Tier 2 generation) -- used to pick which earcon timbre plays
+        extractive baseline, cannot hallucinate), "tier2" (a validated
+        Tier 2 generation), or ABSTAIN ("abstain": the Tier 2 model judged the
+        retrieved passages do not answer the question -- answer is "" and the
+        caller must say so honestly rather than read a passage aloud) -- the
+        first two pick which earcon timbre plays
         before the spoken answer (Aug 12, see spatial_audio.py's
         generate_earcon). generate_answer_from_passages() itself stays a
         plain string return so no existing caller/test needed to change.
@@ -175,11 +221,22 @@ class CognitiveEngine:
         if _local_llm and doc_language == "en":
             try:
                 candidate = _local_llm.generate_answer(question, combined_context)
+                if _local_llm.is_abstention(candidate):
+                    # The model read the retrieved passages and said they do not
+                    # answer the question. Falling back to the top passage here
+                    # (the old behaviour) turned a CORRECT "I don't know" into a
+                    # confident-sounding but unrelated answer -- the root cause of
+                    # 0% correct abstention in every Phase A run. Surface it as an
+                    # abstention; the caller renders the honest no-match message.
+                    logger.info("Tier 2 multi-passage answer: model reported the passages do not contain the answer -- abstaining.")
+                    return "", ABSTAIN
                 text_grounded = _local_llm.is_valid_answer(candidate) and _local_llm.is_grounded(candidate, combined_context)
                 graph_grounded = _local_llm.is_graph_grounded(
                     candidate, subject_concept, known_concepts or [], graph_facts or [],
                 )
                 if text_grounded and graph_grounded:
+                    if not _answer_is_supported(_local_llm, question, combined_context, candidate):
+                        return "", ABSTAIN
                     answer, confidence = candidate, "tier2"
                 elif not graph_grounded:
                     logger.info("Tier 2 multi-passage answer claimed an unverified graph relationship, falling back to the top passage.")
@@ -191,7 +248,19 @@ class CognitiveEngine:
         return answer, confidence
 
     def answer_from_full_document(self, question: str, full_document_text: str, doc_language: str = "en") -> str | None:
+        """Thin wrapper over answer_from_full_document_detailed() for callers that only need the answer (or None)."""
+        return self.answer_from_full_document_detailed(question, full_document_text, doc_language=doc_language)[0]
+
+    def answer_from_full_document_detailed(
+        self, question: str, full_document_text: str, doc_language: str = "en",
+    ) -> tuple[str | None, str]:
         """
+        Returns (answer, status) with status "answer", "abstained" (the model
+        read the whole document and said it does not contain the answer -- a
+        positive signal the caller should honour, not fall through from), or
+        "unavailable" (no model, Sinhala, generation failed, or the output was
+        judged invalid/ungrounded -- the caller may try another route).
+
         Fallback for when document_store.find_relevant_block() finds no
         single passage sharing vocabulary with the question -- e.g. "who
         wrote this" against a bare signature name has zero lexical
@@ -211,33 +280,36 @@ class CognitiveEngine:
         callers must fall back to a "couldn't find anything" message.
         """
         if doc_language != "en" or not full_document_text.strip():
-            return None  # flan-t5-small has no meaningful Sinhala capability
+            return None, "unavailable"  # flan-t5-small has no meaningful Sinhala capability
 
         try:
             from . import local_llm
         except Exception as e:
             logger.warning(f"Whole-document Q&A fallback unavailable: {e}")
-            return None
+            return None, "unavailable"
 
         try:
             candidate = local_llm.generate_answer(question, full_document_text)
         except Exception as e:
             logger.warning(f"Whole-document Q&A fallback generation failed: {e}")
-            return None
+            return None, "unavailable"
 
         if local_llm.is_abstention(candidate):
             logger.info("Whole-document Q&A fallback: model reported the document doesn't contain the answer.")
-            return None
+            return None, "abstained"
 
         if not local_llm.is_valid_answer(candidate):
             logger.info("Whole-document Q&A fallback answer failed validation.")
-            return None
+            return None, "unavailable"
 
         if not local_llm.is_grounded(candidate, full_document_text):
             logger.info("Whole-document Q&A fallback answer failed grounding check (looks fabricated), discarding.")
-            return None
+            return None, "unavailable"
 
-        return candidate
+        if not _answer_is_supported(local_llm, question, full_document_text, candidate):
+            return None, "abstained"
+
+        return candidate, "answer"
 
     def explain_visual_element(
         self, element_type: str, context_text: str, description: str, doc_language: str = "en",

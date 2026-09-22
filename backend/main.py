@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request, Response
+from pydantic import BaseModel
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 import contextvars
@@ -9,6 +10,7 @@ import re
 import uuid
 import logging
 from logging.handlers import RotatingFileHandler
+import time
 import traceback
 from pathlib import Path
 from pydub import AudioSegment
@@ -57,20 +59,28 @@ from modules.artificial_retina.ingestion import parse_pdf
 from modules.artificial_retina.semantic_classifier import DocumentSemanticClassifier
 from modules.artificial_retina.layout_heuristics import classify_elements, compute_baseline_font_size
 from modules.artificial_retina.bbox_utils import normalize_bbox
-from modules.artificial_retina.language_detection import detect_document_language, uses_legacy_sinhala_font
+from modules.artificial_retina.language_detection import detect_document_language, detect_text_language, uses_legacy_sinhala_font
 from modules.artificial_retina.semantic_framing import classify_frame
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules.virtual_display.channel_config import ChannelConfig, default_config, parse_channels
 from modules.virtual_display.spatial_deixis import classify_region
-from modules.cognitive_engine.engine import CognitiveEngine
+from modules.cognitive_engine.engine import ABSTAIN, CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
 from modules.cognitive_engine import document_store, speech_to_text
+from modules import interaction_log
 from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_REGION_NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept, describe_math_expression, generate_cross_document_callout
 
 # How many narrated elements (headers/body blocks/figures) to render audio
 # for, per document, in one request -- bounds live-demo runtime on long PDFs
 # without limiting which pages/blocks get *processed and classified*.
 DEMO_MAX_ELEMENTS = int(os.getenv("DEMO_MAX_ELEMENTS", "60"))
+
+# Retrieval floor for honest abstention (see the weak_retrieval logic in
+# /ask): top-1 semantic similarity below this, with no active focus, returns
+# the "couldn't find anything" answer instead of reading the nearest passage.
+# 0.35 is the highest floor that wrongly refuses none of the 22 answerable
+# benchmark questions (eval/abstention_calibration.py); 0 disables it.
+MIN_SEMANTIC_SIMILARITY = float(os.getenv("MIN_SEMANTIC_SIMILARITY", "0.35"))
 
 # Sep 5 upload hardening: caps a single upload's disk footprint (real
 # concern after a full CUDA build once ran this dev machine's disk to 0
@@ -171,7 +181,8 @@ def read_root():
 
 
 @app.post("/api/v1/document/process")
-async def process_document(file: UploadFile = File(...), channels: str = Form(None)):
+async def process_document(file: UploadFile = File(...), channels: str = Form(None), participant_id: str = Form(None)):
+    process_started = time.monotonic()
     # Audio-channel ablation condition (see channel_config.py) -- parsed
     # before any side effect so a mistyped study condition fails loudly
     # instead of silently running the wrong one.
@@ -263,7 +274,17 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
         # uses_legacy_sinhala_font's own docstring for why relabeling
         # wouldn't actually help).
         document_language_warning = None
-        if document_language == "en" and uses_legacy_sinhala_font(all_pages_elements):
+        ocr_legacy_pages = sum(1 for pg in extracted_data["pages"] if pg.get("ocr_recovered_legacy"))
+        if ocr_legacy_pages:
+            # Pages whose legacy-encoded text layer was replaced by OCR (see
+            # ingestion.py): the text IS readable now, but it is machine-read,
+            # so say so rather than presenting it as exact.
+            document_language_warning = (
+                f"{ocr_legacy_pages} page(s) use a legacy (pre-Unicode) Sinhala font. Their text was recovered "
+                f"with OCR, so narration may contain recognition errors."
+            )
+            logger.warning(f"doc_id legacy-font OCR note: {document_language_warning}")
+        elif document_language == "en" and uses_legacy_sinhala_font(all_pages_elements):
             document_language_warning = (
                 "This document appears to use a legacy (pre-Unicode) Sinhala font that cannot be "
                 "read correctly yet -- narration below may be garbled, not genuine English."
@@ -490,7 +511,8 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                         cue_text = generate_frame_cue(frame["frame_type"], frame["concept_name"], doc_language=document_language)
                         intro_path = audio_engine.render_frame_intro(frame["frame_type"], cue_text, element_id, lang=document_language)
                         content_path = audio_engine.render_element(
-                            text=narration_text, bbox=bbox_norm, element_id=element_id, lang=document_language,
+                            text=narration_text, bbox=bbox_norm, element_id=element_id,
+                            lang=_voice_lang(narration_text, document_language),
                             spatial=channel_config.spatial,
                         )
                         combined = AudioSegment.from_wav(intro_path) + AudioSegment.from_wav(content_path)
@@ -502,7 +524,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                             text=narration_text,
                             bbox=bbox_norm,
                             element_id=element_id,
-                            lang=document_language,
+                            lang=_voice_lang(narration_text, document_language),
                             spatial=channel_config.spatial,
                         )
                         # Persistent cross-document concept graph (Aug 31):
@@ -547,6 +569,16 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
             doc_id, retrievable_blocks, doc_language=document_language, channels=channel_config.to_dict(),
         )
         document_store.register_visual_elements(doc_id, visual_elements)
+
+        # Study logging: tag this document's session (participant + condition),
+        # then record that it was processed. Never affects the response.
+        interaction_log.start_session(doc_id, participant_id, channel_config.label)
+        interaction_log.log_event(
+            doc_id, "process",
+            filename=safe_filename, pages=len(rendered_pages), elements_narrated=elements_rendered,
+            document_language=document_language, channels=channel_config.to_dict(),
+            processing_s=round(time.monotonic() - process_started, 1),
+        )
 
         try:
             os.remove(temp_file_path)
@@ -767,6 +799,16 @@ def _enrich_with_focus(doc_id: str, passages: list, graph_context: dict, doc_lan
     return passages, graph_context
 
 
+def _voice_lang(text: str, doc_language: str) -> str:
+    """
+    TTS voice for one piece of text. Chosen from the text itself, not just the
+    document: a mixed English/Sinhala document (English abstract, Sinhala body)
+    needs each paragraph read by the right voice. Falls back to the document
+    language when the text has too few letters to tell (numbers, "Fig. 3").
+    """
+    return detect_text_language(text, default=doc_language)
+
+
 def _channels_for(doc_id: str) -> ChannelConfig:
     """The channel condition a document was processed under, or the environment default if none was stored."""
     stored = document_store.get_channels(doc_id)
@@ -794,7 +836,7 @@ def _render_answer_audio(
     try:
         intro_path = audio_engine.render_confidence_earcon(confidence, element_id) if channels.confidence else None
         content_path = audio_engine.render_element(
-            text=text, bbox=[500, 500, 500, 500], element_id=element_id, lang=lang,
+            text=text, bbox=[500, 500, 500, 500], element_id=element_id, lang=_voice_lang(text, lang),
         )
         if intro_path:
             combined = AudioSegment.from_wav(intro_path) + AudioSegment.from_wav(content_path)
@@ -812,6 +854,65 @@ async def ask_question(
     question: str = Form(None),
     audio: UploadFile = File(None),
     context_text: str = Form(None),
+):
+    """Study-logging wrapper around _ask_question: records what happened (mode, confidence, latency) without changing the response."""
+    started = time.monotonic()
+    input_kind = "audio" if audio is not None else "text"
+    try:
+        result = await _ask_question(doc_id, question, audio, context_text)
+    except HTTPException as e:
+        interaction_log.log_event(
+            doc_id, "ask_error", input=input_kind, status=e.status_code,
+            latency_ms=round((time.monotonic() - started) * 1000),
+        )
+        raise
+    if isinstance(result, dict):
+        interaction_log.log_event(
+            doc_id, "ask",
+            input=input_kind, mode=result.get("mode"), command=result.get("command"),
+            confidence=result.get("confidence"), abstained=result.get("abstained"), matched_page=result.get("matched_page"),
+            has_audio=bool(result.get("audio_url")),
+            latency_ms=round((time.monotonic() - started) * 1000),
+            question=interaction_log.text_field(result.get("question")),
+            answer=interaction_log.text_field(result.get("answer")),
+        )
+    return result
+
+
+class ClientEvent(BaseModel):
+    """A playback/recording event reported by the browser (the server can't see these itself)."""
+    event: str
+    index: int | None = None
+    element_type: str | None = None
+    region: str | None = None
+    reason: str | None = None
+
+
+@app.post("/api/v1/document/{doc_id}/event", status_code=204)
+async def log_client_event(doc_id: str, body: ClientEvent):
+    """Records a whitelisted client-side event for the study log. Metadata only, never audio or text."""
+    if not document_store.is_registered(doc_id):
+        raise HTTPException(status_code=404, detail={"error": f"Unknown doc_id '{doc_id}'."})
+    if body.event not in interaction_log.CLIENT_EVENTS:
+        raise HTTPException(
+            status_code=422,
+            detail={"error": f"Unknown event '{body.event}'. Allowed: {sorted(interaction_log.CLIENT_EVENTS)}"},
+        )
+    interaction_log.log_event(
+        doc_id, body.event,
+        index=body.index,
+        element_type=(body.element_type or "")[:20] or None,
+        region=(body.region or "")[:20] or None,
+        reason=(body.reason or "")[:40] or None,
+    )
+    return Response(status_code=204)
+
+
+async def _ask_question(
+    doc_id: str,
+    question: str | None,
+    audio: UploadFile | None,
+    context_text: str | None,
 ):
     """
     Answer a question about a previously processed document -- "stop
@@ -907,7 +1008,8 @@ async def ask_question(
             # of spatial deixis is landing back at the true binaural
             # position the element was originally narrated at.
             audio_path = audio_engine.render_element(
-                text=target["text"], bbox=target["bbox"], element_id=answer_id, lang=doc_language,
+                text=target["text"], bbox=target["bbox"], element_id=answer_id,
+                lang=_voice_lang(target["text"], doc_language),
                 spatial=_channels_for(doc_id).spatial,
             )
             audio_url = f"/audio/{Path(audio_path).name}"
@@ -1016,16 +1118,43 @@ async def ask_question(
     # document over trusting a single keyword-matched passage.
     is_entity_question = bool(re.search(r"\b(who|whom|when|where)\b", question_text, re.IGNORECASE))
 
-    if is_entity_question or block is None:
+    # Honest abstention, part 1 -- a retrieval floor. Semantic retrieval always
+    # returns a "best" block, so without a floor the no-match answer could never
+    # fire (0% correct abstention in every Phase A run). Deliberately narrow:
+    # only for English documents (the threshold was calibrated on English --
+    # see eval/abstention_calibration.py), only when there is no active focus
+    # (a vague follow-up like "why is that important?" legitimately scores near
+    # zero and is answered from the focus context), and never for who/when/where
+    # questions (the answer is an entity that shares no words with the question).
+    top_similarity = semantic_matches[0]["similarity"] if semantic_matches else None
+    weak_retrieval = (
+        doc_language == "en" and MIN_SEMANTIC_SIMILARITY > 0
+        and top_similarity is not None and top_similarity < MIN_SEMANTIC_SIMILARITY
+        and current_focus is None and not is_entity_question
+    )
+
+    # Part 2 (the larger effect) -- honour the Tier 2 model's own "the passages
+    # don't contain the answer". Below, an ABSTAIN result or an explicit
+    # whole-document abstention is surfaced as the no-match message instead of
+    # reading the nearest passage aloud as if it answered the question.
+    abstained = False
+    matched_page = None
+
+    if weak_retrieval:
+        abstained = True
+    elif is_entity_question or block is None:
         full_text = document_store.get_full_document_text(doc_id)
-        fallback_answer = cognitive_engine.answer_from_full_document(question_text, full_text, doc_language=doc_language)
+        fallback_answer, fallback_status = cognitive_engine.answer_from_full_document_detailed(
+            question_text, full_text, doc_language=doc_language,
+        )
         if fallback_answer:
-            # answer_from_full_document only ever returns non-None after a
+            # answer_from_full_document only ever returns an answer after a
             # successful, validated, grounded generation -- there's no
             # extractive Tier 1 baseline for "read the whole document",
             # so a non-None result is always "tier2" by construction.
             answer_text, confidence = fallback_answer, "tier2"
-            matched_page = None
+        elif fallback_status == "abstained":
+            abstained = True
         elif passages:
             # Either a genuinely confident block was matched (block is not
             # None), or plain retrieval found nothing but the currently-
@@ -1040,7 +1169,9 @@ async def ask_question(
                 graph_facts=graph_context["neighbors"], subject_concept=graph_context["subject_concept"],
                 known_concepts=graph_context["known_concepts"],
             )
-            if block is not None:
+            if confidence == ABSTAIN:
+                abstained = True
+            elif block is not None:
                 matched_page = block["page"]
                 document_store.set_current_focus(doc_id, {
                     "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
@@ -1051,22 +1182,28 @@ async def ask_question(
                 # correctly set, nothing new to record.
                 matched_page = current_focus.get("page") if current_focus else None
         else:
-            # A static, deterministic message -- not generated -- "tier1".
-            # No block matched AND no focus to fall back on either --
-            # nothing new to focus on, leave whatever was focused before as-is.
-            answer_text, confidence = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"]), "tier1"
-            matched_page = None
+            # No block matched AND no focus to fall back on either.
+            abstained = True
     else:
         answer_text, confidence = cognitive_engine.generate_answer_from_passages_with_confidence(
             question_text, passages, doc_language=doc_language,
             graph_facts=graph_context["neighbors"], subject_concept=graph_context["subject_concept"],
             known_concepts=graph_context["known_concepts"],
         )
-        matched_page = block["page"]
-        document_store.set_current_focus(doc_id, {
-            "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
-            "region": block.get("region"),
-        })
+        if confidence == ABSTAIN:
+            abstained = True
+        else:
+            matched_page = block["page"]
+            document_store.set_current_focus(doc_id, {
+                "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
+                "region": block.get("region"),
+            })
+
+    if abstained:
+        # A static, deterministic message -- not generated -- so "tier1". Nothing
+        # new to focus on: whatever was focused before is left as-is.
+        answer_text, confidence = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"]), "tier1"
+        matched_page = None
 
     answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"
     # Centered, no pan -- distinguishes the answer voice from the
@@ -1079,6 +1216,7 @@ async def ask_question(
         "answer": answer_text,
         "mode": "answer",
         "confidence": confidence,
+        "abstained": abstained,
         "matched_page": matched_page,
         "audio_url": audio_url,
     }
@@ -1115,7 +1253,7 @@ async def simplify_paragraph(doc_id: str, text: str = Form(None)):
             text=simplified_text,
             bbox=[500, 500, 500, 500],
             element_id=element_id,
-            lang=doc_language,
+            lang=_voice_lang(simplified_text, doc_language),
         )
         audio_url = f"/audio/{Path(audio_path).name}"
     except Exception as audio_error:

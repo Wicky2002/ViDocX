@@ -20,6 +20,20 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let spaceHeld = false;
 
+// Study logging (see modules/interaction_log.py): fire-and-forget, metadata
+// only, and it must NEVER interfere with playback -- every failure is swallowed.
+function logEvent(event, extra) {
+  if (!currentDocId) return;
+  try {
+    fetch(`/api/v1/document/${currentDocId}/event`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event, ...(extra || {}) }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch (e) { /* logging is best-effort */ }
+}
+
 function speak(text) {
   // Browser-native speech synthesis for instant system feedback (readiness,
   // playback confirmations) -- deliberately NOT routed through the
@@ -43,6 +57,9 @@ form.addEventListener("submit", async (event) => {
   // modules/virtual_display/channel_config.py. Absent means the server default.
   const channelsParam = new URLSearchParams(window.location.search).get("channels");
   if (channelsParam) formData.append("channels", channelsParam);
+  // Opaque participant code for the study log, e.g. /demo/?participant=P07
+  const participantParam = new URLSearchParams(window.location.search).get("participant");
+  if (participantParam) formData.append("participant_id", participantParam);
 
   resultsEl.innerHTML = "";
   playAllBtn.disabled = true;
@@ -124,7 +141,7 @@ function renderResults(data) {
         // so context sent to /ask must be the ORIGINAL wording, not the
         // gist, or "simplify this"/"read that exactly" would operate on
         // an already-simplified version instead of the true source.
-        allElements.push({ text: el.text, originalText: el.original_text || el.text, audioUrl: el.audio_url });
+        allElements.push({ text: el.text, originalText: el.original_text || el.text, audioUrl: el.audio_url, type: el.type, region: el.region });
       }
 
       resultsEl.appendChild(div);
@@ -140,6 +157,7 @@ function renderResults(data) {
 function pausePlayback() {
   if (currentAudio && !currentAudio.paused) {
     currentAudio.pause();
+    logEvent("pause", { index: currentPlaybackIndex });
   }
 }
 
@@ -154,7 +172,8 @@ function playElementAt(index) {
   statusEl.textContent = `Playing element ${index + 1} of ${allElements.length}`;
   lastPlayedText = allElements[index].originalText;
   currentAudio = new Audio(allElements[index].audioUrl);
-  currentAudio.onended = () => playElementAt(index + 1);
+  logEvent("play_start", { index, element_type: allElements[index].type, region: allElements[index].region });
+  currentAudio.onended = () => { logEvent("play_end", { index }); playElementAt(index + 1); };
   currentAudio.onerror = () => playElementAt(index + 1);
   currentAudio.play();
 }
@@ -164,6 +183,7 @@ function handlePlaybackCommand(command) {
     case "start":
       if (currentAudio && currentAudio.paused && currentPlaybackIndex >= 0) {
         currentAudio.play(); // resume where we left off, not from the top
+        logEvent("resume", { index: currentPlaybackIndex });
       } else {
         playElementAt(0);
       }
@@ -282,6 +302,7 @@ async function startRecording() {
     };
 
     mediaRecorder.onstop = () => {
+      logEvent("record_stop");
       recordBtn.classList.remove("recording");
       recordBtn.textContent = "🎤 Record";
       recordStatus.textContent = "Processing...";
@@ -296,6 +317,7 @@ async function startRecording() {
     };
 
     mediaRecorder.start();
+    logEvent("record_start");
     recordBtn.classList.add("recording");
     recordBtn.textContent = "⏹ Listening...";
     recordStatus.textContent = "Listening...";

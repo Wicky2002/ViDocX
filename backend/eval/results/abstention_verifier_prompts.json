@@ -1,0 +1,288 @@
+{
+  "summary": {
+    "v1": {
+      "answerable_wrongly_rejected": [
+        "lookup_02",
+        "explain_07",
+        "explain_08"
+      ],
+      "unanswerable_answered": [
+        "unanswerable_02",
+        "unanswerable_05"
+      ],
+      "unanswerable_correctly_rejected": [
+        "unanswerable_02",
+        "unanswerable_05"
+      ],
+      "unusable_replies": []
+    },
+    "v2": {
+      "answerable_wrongly_rejected": [
+        "lookup_02",
+        "explain_07"
+      ],
+      "unanswerable_answered": [
+        "unanswerable_02",
+        "unanswerable_05"
+      ],
+      "unanswerable_correctly_rejected": [
+        "unanswerable_02",
+        "unanswerable_05"
+      ],
+      "unusable_replies": []
+    },
+    "v3": {
+      "answerable_wrongly_rejected": [
+        "lookup_01",
+        "lookup_03",
+        "lookup_05",
+        "lookup_06",
+        "lookup_07",
+        "lookup_08",
+        "lookup_09",
+        "lookup_10",
+        "lookup_11",
+        "lookup_13",
+        "lookup_14"
+      ],
+      "unanswerable_answered": [
+        "unanswerable_02",
+        "unanswerable_05"
+      ],
+      "unanswerable_correctly_rejected": [],
+      "unusable_replies": []
+    }
+  },
+  "rows": [
+    {
+      "id": "lookup_01",
+      "category": "lookup",
+      "context_chars": 1575,
+      "answer": "This study covers seven diagnostic categories.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_02",
+      "category": "lookup",
+      "context_chars": 1037,
+      "answer": "The learning rate used for training was 0.001.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "NO",
+      "v2": "NO",
+      "v3": "NO"
+    },
+    {
+      "id": "lookup_03",
+      "category": "lookup",
+      "context_chars": 546,
+      "answer": "The batch size used was 32.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_04",
+      "category": "lookup",
+      "context_chars": 721,
+      "answer": "The models were trained for 50 epochs.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "NO"
+    },
+    {
+      "id": "lookup_05",
+      "category": "lookup",
+      "context_chars": 1005,
+      "answer": "The optimizer used for training was Adam.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_06",
+      "category": "lookup",
+      "context_chars": 1880,
+      "answer": "There are 6705 images in the melanocytic nevus category.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_07",
+      "category": "lookup",
+      "context_chars": 1575,
+      "answer": "There are 1113 images in the melanoma category.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_08",
+      "category": "lookup",
+      "context_chars": 1575,
+      "answer": "The total number of dermoscopic images in the dataset is ten thousand and fifteen.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_09",
+      "category": "lookup",
+      "context_chars": 1298,
+      "answer": "The fine-tuned EfficientNet-B0 achieved an overall accuracy of ninety-four percent.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_10",
+      "category": "lookup",
+      "context_chars": 822,
+      "answer": "The fine-tuned ResNet-18 achieved an overall accuracy of eighty-nine percent.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_11",
+      "category": "lookup",
+      "context_chars": 1037,
+      "answer": "The custom network trained from scratch achieved an overall accuracy of seventy-eight percent.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_12",
+      "category": "lookup",
+      "context_chars": 721,
+      "answer": "The dataset was split into training, validation, and test sets following an eighty-ten-ten ratio.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "NO"
+    },
+    {
+      "id": "lookup_13",
+      "category": "lookup",
+      "context_chars": 1531,
+      "answer": "The two categories that are most often confused with each other are melanoma and benign keratosis.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "lookup_14",
+      "category": "lookup",
+      "context_chars": 1575,
+      "answer": "There are 115 images in the dermatofibroma category.",
+      "detector_abstained": false,
+      "correct": true,
+      "v1": "YES",
+      "v2": "YES",
+      "v3": "YES"
+    },
+    {
+      "id": "explain_07",
+      "category": "explain",
+      "context_chars": 1174,
+      "answer": "The discussion section states that Table 1 and Figure 1 together show that using pre-trained weights from ImageNet gives a big advantage over training from scratch, especially because the classes are very unevenly represented.",
+      "detector_abstained": false,
+      "correct": false,
+      "v1": "NO",
+      "v2": "NO",
+      "v3": "NO"
+    },
+    {
+      "id": "explain_08",
+      "category": "explain",
+      "context_chars": 1009,
+      "answer": "Figure 2 shows the per-class precision and recall achieved by the best-performing model, highlighting comparatively lower recall for the rarer malignant categories identified in Table 2, which matters because it indicates that even the best models struggle with these rare categories, suggesting the need for more work on class-imbalance-aware training strategies.",
+      "detector_abstained": false,
+      "correct": false,
+      "v1": "NO",
+      "v2": "YES",
+      "v3": "NO"
+    },
+    {
+      "id": "unanswerable_01",
+      "category": "unanswerable",
+      "context_chars": 849,
+      "answer": "NOT_FOUND",
+      "detector_abstained": true,
+      "correct": false
+    },
+    {
+      "id": "unanswerable_02",
+      "category": "unanswerable",
+      "context_chars": 3969,
+      "answer": "The research was funded by Alibaba Cloud, as indicated in the passage stating \"This paper was created by Alibaba Cloud\".",
+      "detector_abstained": false,
+      "correct": false,
+      "v1": "NO",
+      "v2": "NO",
+      "v3": "NO"
+    },
+    {
+      "id": "unanswerable_03",
+      "category": "unanswerable",
+      "context_chars": 1297,
+      "answer": "The passage does not mention the GPU or hardware used for training.",
+      "detector_abstained": true,
+      "correct": false
+    },
+    {
+      "id": "unanswerable_04",
+      "category": "unanswerable",
+      "context_chars": 1027,
+      "answer": "NOT_FOUND",
+      "detector_abstained": true,
+      "correct": false
+    },
+    {
+      "id": "unanswerable_05",
+      "category": "unanswerable",
+      "context_chars": 1659,
+      "answer": "The system's accuracy, as reported, ranges from 78% to 94%, which is higher than the 85-95% diagnostic accuracy typically claimed by human dermatologists.",
+      "detector_abstained": false,
+      "correct": false,
+      "v1": "NO",
+      "v2": "NO",
+      "v3": "NO"
+    },
+    {
+      "id": "unanswerable_06",
+      "category": "unanswerable",
+      "context_chars": 1353,
+      "answer": "The passage does not mention the F1 score achieved by the custom network. It only states that the custom network trained from scratch achieved a validation accuracy of 78%.",
+      "detector_abstained": true,
+      "correct": false
+    }
+  ]
+}
