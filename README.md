@@ -164,6 +164,12 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
   generation** — Sinhala documents are narrated in Sinhala via Tier 1, but Tier 2
   is deliberately gated off for non-English documents (evidence-based go/no-go,
   see `POST_VIVA_ROADMAP.md`'s Week 5 Sinhala findings).
+- **Figure descriptions do not use a vision model yet.** They come from the
+  Tier 1/Tier 2 template and generative engine acting on the figure's
+  surrounding text, not from anything that looks at the image itself. Three
+  candidate vision-language models (Qwen2.5-VL-3B-Instruct 4-bit, Florence-2-base,
+  SmolVLM-500M-Instruct) are downloaded for a bake-off; none is wired into
+  `/process` yet (Roadmap Phase E, Week 10).
 - **Legacy (pre-Unicode) Sinhala fonts are recovered with OCR, not decoded.**
   A page whose text is mostly in a legacy font (FM Abhaya and similar) has its
   garbled native text replaced by Tesseract OCR of the rendered page, and
