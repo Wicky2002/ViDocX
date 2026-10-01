@@ -195,10 +195,11 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
   unanswerable questions: a wider benchmark is still needed before quoting this
   as a general rate.
 - **The wider generalization benchmark is a work in progress.** A catalog of
-  real Sri Lankan school textbooks (`eval/real_documents/edupub/`, gitignored)
-  is being gathered from the Educational Publications Department for testing
-  across grades, subjects and both languages — not yet large enough to draw
-  conclusions from, and not yet run through the harness.
+  real Sri Lankan school textbooks (`eval/real_documents/edupub/`, gitignored,
+  59 files so far via `backend/scripts/download_edupub.py`) is being gathered
+  from the Educational Publications Department for testing across grades,
+  subjects and both languages — not yet large enough to draw conclusions
+  from, and not yet run through the harness.
 - **No field evaluation against real BVI users yet.** The system has been
   validated through automated tests, generalization checks against real
   documents, and controlled A/B comparisons of retrieval/generation strategies —
