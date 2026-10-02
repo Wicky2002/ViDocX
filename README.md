@@ -6,6 +6,10 @@ through spatial audio instead of flattening the document into a single linear st
 Interaction is entirely voice-first: once a document is uploaded, no visual/mouse
 interaction is needed to navigate, ask questions, or get things explained.
 
+Day-by-day progress, decisions and their evidence live in the (gitignored,
+local-only) `POST_VIVA_ROADMAP.md`; this file covers what the shipped system
+does today, not the sprint log.
+
 ## What it does
 
 - **Structural narration**, not a linear text dump — headers, body paragraphs,
