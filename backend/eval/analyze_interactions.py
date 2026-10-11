@@ -15,6 +15,7 @@ Per-session metrics:
   by_mode             /ask calls per mode (qa, simplify, verbatim, explain_visual, spatial_jump, playback_control, ...)
   commands            playback commands issued by voice (start/pause/next/previous)
   spatial_jumps       "go to the part on the left"-style navigations (the H4 signal)
+  outline_navigations "list the sections" / "next section" / "go to section 3" requests
   ask_errors, mean_ask_latency_ms
   tier1_answers, tier2_answers   how many answers carried each confidence tag
 
@@ -38,7 +39,7 @@ OUT_DIR = BACKEND / "eval" / "results"
 _LISTEN_ENDERS = {"play_end", "pause", "record_start", "play_start"}
 NUMERIC_METRICS = (
     "duration_s", "plays", "unique_elements", "replays", "listen_time_s", "pauses", "resumes",
-    "questions", "spatial_jumps", "ask_errors", "mean_ask_latency_ms", "tier1_answers", "tier2_answers",
+    "questions", "spatial_jumps", "outline_navigations", "ask_errors", "mean_ask_latency_ms", "tier1_answers", "tier2_answers",
 )
 
 
@@ -94,6 +95,7 @@ def summarize_session(events: list) -> dict:
         "by_mode": dict(by_mode),
         "commands": dict(commands),
         "spatial_jumps": by_mode.get("spatial_jump", 0),
+        "outline_navigations": by_mode.get("outline_jump", 0) + by_mode.get("outline_list", 0),
         "ask_errors": sum(1 for e in events if e["event"] == "ask_error"),
         "mean_ask_latency_ms": round(statistics.mean(latencies)) if latencies else None,
         "tier1_answers": confidences.get("tier1", 0),

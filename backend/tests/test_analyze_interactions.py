@@ -92,3 +92,15 @@ def test_cli_writes_json_and_csv(tmp_path, monkeypatch):
 
 def test_cli_reports_missing_logs(tmp_path):
     assert ai.main(["prog", str(tmp_path / "nothing_here")]) == 1
+
+
+def test_section_navigation_requests_are_counted_separately_and_still_count_as_questions():
+    events = [
+        _ev(1.0, "ask", mode="outline_list", confidence="tier1", latency_ms=50),
+        _ev(2.0, "ask", mode="outline_jump", confidence="tier1", latency_ms=60),
+        _ev(3.0, "ask", mode="outline_jump", confidence="tier1", latency_ms=70),
+        _ev(4.0, "ask", mode="qa", confidence="tier2", latency_ms=900),
+    ]
+    s = ai.summarize_session(events)
+    assert s["outline_navigations"] == 3 and s["spatial_jumps"] == 0 and s["questions"] == 4
+    assert "outline_navigations" in ai.NUMERIC_METRICS
