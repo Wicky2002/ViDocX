@@ -259,3 +259,37 @@ def test_natural_language_non_answers_are_abstentions(text):
 ])
 def test_ordinary_answers_that_contain_negations_are_not_abstentions(text):
     assert local_llm.is_abstention(text) is False
+
+
+# ---------- numbers written in words / with thousands separators ----------
+
+@pytest.mark.parametrize("text, expected", [
+    ("seventy-eight percent", {"78"}),
+    ("ninety-four", {"94"}),
+    ("ten thousand and fifteen", {"10015"}),
+    ("six thousand seven hundred and five", {"6705"}),
+    ("one hundred twenty", {"120"}),
+    ("forty two", {"42"}),
+    ("two hundred thousand", {"200000"}),
+    ("three million four hundred thousand", {"3400000"}),
+    ("eighty-ten-ten ratio", {"80", "10"}),        # a split ratio is three numbers, not one hundred
+    ("no numbers here", set()),
+])
+def test_spoken_numbers(text, expected):
+    assert local_llm.spoken_numbers(text) == expected
+
+
+def test_digits_are_supported_by_the_same_number_written_in_words():
+    """The lookup_11 regression: the document says 'seventy-eight percent', the model answered '78%'."""
+    assert local_llm.novel_specific_terms("The custom network achieved 78% accuracy.", "an overall accuracy of seventy-eight percent") == []
+    assert local_llm.novel_specific_terms("There are 10,015 images.", "ten thousand and fifteen dermoscopic images") == []
+
+
+def test_thousands_separators_do_not_split_a_number():
+    assert local_llm.novel_specific_terms("There are 1,113 images.", "1113 images in the melanoma category") == []
+    assert local_llm.novel_specific_terms("There are 1113 images.", "1,113 images in the melanoma category") == []
+
+
+def test_a_different_number_is_still_caught_when_the_source_uses_words():
+    assert local_llm.novel_specific_terms("It reached 97 percent.", "seventy-eight percent") == ["97"]
+    assert local_llm.novel_specific_terms("There are 1,114 images.", "1113 images") == ["1114"]

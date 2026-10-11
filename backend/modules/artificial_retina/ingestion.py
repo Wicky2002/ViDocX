@@ -1,5 +1,6 @@
 import io
 import logging
+import re
 import shutil
 from pathlib import Path
 
@@ -8,6 +9,7 @@ import pytesseract
 from PIL import Image
 
 from modules.artificial_retina.language_detection import is_legacy_sinhala_font
+from modules.artificial_retina.figures import crop_figure, detect_vector_figures, is_describable, link_captions
 from modules.artificial_retina.page_furniture import strip_furniture
 from modules.artificial_retina.reading_order import order_reading
 
@@ -247,37 +249,115 @@ def _format_table_text(rows: list) -> str:
     return ". ".join(lines)
 
 
+# Borderless ("booktabs"-style) tables have no ruling lines, so the default finder misses
+# them; PyMuPDF's text-alignment strategy finds them but also happily "finds" tables in
+# ordinary prose and in two-column layouts. A candidate is accepted only if it looks like
+# a real grid of SHORT cells.
+BORDERLESS_MIN_ROWS = 3
+BORDERLESS_MAX_ROWS = 40                   # prose chopped into "rows" runs to 30-65; real page tables are short
+BORDERLESS_MIN_COLS = 3
+BORDERLESS_MAX_AVG_WORDS_PER_CELL = 4.0    # prose cells are long, table cells are short
+BORDERLESS_MIN_FILL = 0.7                  # share of cells that are non-empty
+BORDERLESS_MIN_NUMERIC = 0.3               # share of cells that hold a number -- measured on real papers and
+                                           # textbooks: every false candidate (prose, reference lists) was ~0%
+
+
+def _table_element(table, text: str, bbox: list | None = None) -> dict:
+    return {
+        "kind": "table",
+        "text": text,
+        "bbox": list(bbox) if bbox is not None else list(table.bbox),
+        "avg_font_size": 0.0,
+        "bold_ratio": 0.0,
+        "row_count": getattr(table, "row_count", None),
+        "col_count": getattr(table, "col_count", None),
+    }
+
+
+def _filled(row) -> int:
+    return sum(1 for c in row if c is not None and str(c).strip())
+
+
+def _dense_row_indices(rows: list) -> list:
+    """
+    Rows that are really table rows: most of their cells filled. A text-strategy candidate
+    also contains blank spacer rows and often the caption (split mid-word into a couple of
+    cells); neither is a table row.
+    """
+    n_cols = max((len(r) for r in rows), default=0)
+    need = max(2, n_cols - 1)
+    return [i for i, r in enumerate(rows) if _filled(r) >= need]
+
+
+def _looks_like_a_real_table(rows: list) -> bool:
+    """Filters a text-strategy candidate: enough rows and columns, mostly filled, with short cells."""
+    if not BORDERLESS_MIN_ROWS <= len(rows) <= BORDERLESS_MAX_ROWS:
+        return False
+    n_cols = max((len(r) for r in rows), default=0)
+    if n_cols < BORDERLESS_MIN_COLS:
+        return False
+    cells = [str(c).strip() if c is not None else "" for r in rows for c in r]
+    filled = [c for c in cells if c]
+    if not cells or len(filled) / len(cells) < BORDERLESS_MIN_FILL:
+        return False
+    avg_words = sum(len(c.split()) for c in filled) / len(filled)
+    if avg_words > BORDERLESS_MAX_AVG_WORDS_PER_CELL:
+        return False
+    numeric = sum(1 for c in filled if re.fullmatch(r"[\(\[]?[-+\u2212]?[$\u00a3\u20ac]?\d[\d,.]*\s*[%)\]]?", c.strip()))
+    return numeric / len(filled) >= BORDERLESS_MIN_NUMERIC
+
+
 def _detect_tables(page) -> list:
     """
     Uses PyMuPDF's built-in table finder (available since PyMuPDF 1.23) rather
     than a hand-rolled grid heuristic -- it's a maintained algorithm already
-    included in a dependency we have anyway. Table detection is best-effort:
+    included in a dependency we have anyway. A second pass with the text-alignment
+    strategy then looks for borderless tables the ruling-line pass cannot see,
+    accepting only candidates that pass _looks_like_a_real_table and that do not
+    overlap a table already found. Table detection is best-effort:
     any failure here must not break ingestion for the rest of the page.
     """
     tables = []
     try:
         found = page.find_tables()
         for table in found.tables:
-            bbox = list(table.bbox)
             try:
                 text = _format_table_text(table.extract())
             except Exception:
                 text = ""  # cell extraction is best-effort too -- row/col counts below still work either way
-            tables.append({
-                "kind": "table",
-                "text": text,
-                "bbox": bbox,
-                "avg_font_size": 0.0,
-                "bold_ratio": 0.0,
-                "row_count": getattr(table, "row_count", None),
-                "col_count": getattr(table, "col_count", None),
-            })
+            tables.append(_table_element(table, text))
     except Exception:
         pass
+
+    try:
+        existing = [t["bbox"] for t in tables]
+        candidates = page.find_tables(vertical_strategy="text", horizontal_strategy="text", min_words_vertical=3, min_words_horizontal=1)
+        for table in candidates.tables:
+            rows = table.extract()
+            dense = _dense_row_indices(rows)
+            non_empty = [r for r in rows if _filled(r)]
+            if not dense or len(dense) < 0.6 * len(non_empty):
+                continue        # mostly ragged rows: prose, not a grid
+            dense_rows = [rows[i] for i in dense]
+            if not _looks_like_a_real_table(dense_rows):
+                continue
+            try:
+                bbox = [min(table.rows[i].bbox[0] for i in dense), min(table.rows[i].bbox[1] for i in dense),
+                        max(table.rows[i].bbox[2] for i in dense), max(table.rows[i].bbox[3] for i in dense)]
+            except Exception:
+                bbox = list(table.bbox)
+            if any(_mostly_inside(bbox, e, 0.5) or _mostly_inside(e, bbox, 0.5) for e in existing):
+                continue
+            element = _table_element(table, _format_table_text(dense_rows), bbox)
+            element["row_count"], element["col_count"] = len(dense_rows), max(len(r) for r in dense_rows)
+            tables.append(element)
+            existing.append(bbox)
+    except Exception as e:
+        logger.debug(f"Borderless table pass skipped on a page: {type(e).__name__}: {e}")
     return tables
 
 
-def parse_pdf(file_path: str):
+def parse_pdf(file_path: str, crop_figures: bool = False):
     """
     Ingests a PDF and produces, per page:
       - "text_blocks": the raw PyMuPDF text blocks (type 0), kept for the
@@ -291,6 +371,13 @@ def parse_pdf(file_path: str):
         narrated once, as the table, not again as stray body text.
       - "page_width"/"page_height": the page's own PDF-point dimensions,
         the coordinate space every bbox above is expressed in.
+
+    Figures: every "image" element gets a "figure_id" and, when a caption
+    ("Figure 3: ...") sits next to it, a "caption" (see figures.py). Vector
+    charts are detected too and appear as "image" elements marked
+    vector=True. With crop_figures=True each describable figure also gets a
+    "crop_path" -- a PNG of just that region for a vision model; off by
+    default so ordinary ingestion writes no extra files.
     """
     doc = fitz.open(file_path)
     extracted_data = {
@@ -384,6 +471,24 @@ def parse_pdf(file_path: str):
                 elements = [el for el in elements if el["kind"] == "image"]
                 elements.extend(ocr_elements)
                 ocr_recovered_legacy = True
+
+        # Vector charts/diagrams (no embedded image to find), then ids, captions and
+        # optional crops. Skipped on OCR-recovered pages: their "text layer" is not real
+        # text, and a drawing cluster must never be allowed to swallow a page's labels.
+        if not ocr_recovered_legacy and native_text_len >= OCR_MIN_NATIVE_TEXT_CHARS:
+            for vector_figure, absorbed in detect_vector_figures(page, elements, table_bboxes):
+                absorbed_ids = {id(a) for a in absorbed}
+                elements = [e for e in elements if id(e) not in absorbed_ids]
+                elements.append(vector_figure)
+        figure_no = 0
+        for el in elements:
+            if el["kind"] != "image":
+                continue
+            el["figure_id"] = f"p{page_num}_f{figure_no}"
+            figure_no += 1
+            if crop_figures and is_describable(el):
+                el["crop_path"] = crop_figure(page, el["bbox"], TEMP_DIR)
+        link_captions(elements)
 
         # Human reading order: columns read column by column, full-width blocks splitting
         # the page into bands (see reading_order.py) -- not a bare top-edge sort, which

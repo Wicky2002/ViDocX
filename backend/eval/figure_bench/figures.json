@@ -1,0 +1,261 @@
+[
+ {
+  "id": "demo_p2_0",
+  "type": "chart",
+  "source": "demo English paper, Fig 1 (data in scripts/build_demo_pdfs.py)",
+  "image": "images/demo_p2_0.png",
+  "caption": "Figure 1: Validation accuracy over training epochs, by architecture",
+  "gold_facts": [
+   "line chart of accuracy over epochs",
+   "three curves custom network ResNet-18 EfficientNet-B0",
+   "EfficientNet-B0 has the highest accuracy",
+   "custom network has the lowest accuracy",
+   "accuracy rises then levels off as epochs increase"
+  ]
+ },
+ {
+  "id": "demo_p2_1",
+  "type": "chart",
+  "source": "demo English paper, Fig 2 (data in scripts/build_demo_pdfs.py)",
+  "image": "images/demo_p2_1.png",
+  "caption": "Figure 2: Per-class precision and recall, EfficientNet-B0",
+  "gold_facts": [
+   "grouped bar chart of precision and recall",
+   "four categories melanocytic nevus melanoma benign keratosis basal cell carcinoma",
+   "melanocytic nevus has the highest precision and recall",
+   "melanoma has the lowest recall"
+  ]
+ },
+ {
+  "id": "arxiv_p1_0",
+  "type": "diagram",
+  "source": "arXiv 2504.01241, Fig 1",
+  "image": "images/arxiv_p1_0.png",
+  "caption": "Figure 1: The figure illustrates the Continual Finetuning workflow. M0 represents the base language model, and subsequent models M1, M2, . . . , Mn denote the fine- tuned versions after training on tasks T1, T2, . . . , Tn. The figure also highlights the process of generating task- specific prompts and the continual evaluation to assess the model’s retention.",
+  "gold_facts": [
+   "diagram of continual instruction fine-tuning",
+   "base language model fine-tuned one task after another",
+   "evaluation section with base evaluation and continual evaluation",
+   "example prompt asking to analyze the sentiment of a sentence"
+  ]
+ },
+ {
+  "id": "arxiv_p2_1",
+  "type": "chart",
+  "source": "arXiv 2504.01241, Fig 2",
+  "image": "images/arxiv_p2_1.png",
+  "caption": "Figure 2: Performance of various models across contin- ual fine-tuning episodes for the task SST2. The solid blue line highlights the model with the highest overall performance, while the solid orange line represents the model with the least amount of forgetting (the small- est drop in performance between tasks). Dashed lines indicate the performance of other models. This dia- gram illustrates both the learning capacity and retention ability of each model over successive tasks.",
+  "gold_facts": [
+   "line chart of performance over training episodes",
+   "x axis base performance and after task 1 to after task 4",
+   "many models compared such as Llama Qwen and Phi",
+   "performance values roughly between 0.60 and 0.95"
+  ]
+ },
+ {
+  "id": "arxiv_p3_2",
+  "type": "chart",
+  "source": "arXiv 2504.01241, Fig 3",
+  "image": "images/arxiv_p3_2.png",
+  "caption": "Figure 3: Bar graph displaying model performance for the task SST2 on catastrophic forgetting (reverse) and learning rates, with higher models showing more signif- icant trade-offs. Phi-3.5-mini stands out with minimal forgetting and moderate learning.",
+  "gold_facts": [
+   "horizontal bar graph of learning versus forgetting for each model",
+   "green bars show learning and orange bars show forgetting",
+   "Llama-3.1-8B has the largest bars",
+   "x axis is change in performance"
+  ]
+ },
+ {
+  "id": "kdu_p5_0",
+  "type": "flowchart",
+  "source": "KDU conference paper, Fig 1",
+  "image": "images/kdu_p5_0.png",
+  "caption": "Figure 1. Proposed Framework Workflow",
+  "gold_facts": [
+   "flowchart of the proposed framework workflow",
+   "Input Collector then Workload Profiler then Energy and Carbon Estimator then Execution Layer then Feedback Optimizer",
+   "Virtualization Mapper branches off the estimator",
+   "a feedback loop returns from the optimizer to the estimator"
+  ]
+ },
+ {
+  "id": "sci7p1_p14_2",
+  "type": "science diagram",
+  "source": "Grade 7 Science P-I, Fig 1.3",
+  "image": "images/sci7p1_p14_2.png",
+  "caption": "",
+  "gold_facts": [
+   "labelled diagram of a flowering plant",
+   "parts such as tap root lateral roots stem branches leaves flowers fruits",
+   "root system and shoot system",
+   "numbered labels 1 to 11 with a list of names"
+  ]
+ },
+ {
+  "id": "sci7p1_p16_3",
+  "type": "science diagram",
+  "source": "Grade 7 Science P-I",
+  "image": "images/sci7p1_p16_3.png",
+  "caption": "",
+  "gold_facts": [
+   "a root system with a thick central tap root",
+   "thinner lateral roots branch off the main root"
+  ]
+ },
+ {
+  "id": "sci7p1_p21_7",
+  "type": "science diagram",
+  "source": "Grade 7 Science P-I, Fig 1.11",
+  "image": "images/sci7p1_p21_7.png",
+  "caption": "Figure 1.11    Parts of a leaf",
+  "gold_facts": [
+   "diagram of a leaf",
+   "midrib veins and veinlets",
+   "petiole leaf base leaf margin and leaf blade"
+  ]
+ },
+ {
+  "id": "sci7p1_p29_12",
+  "type": "science diagram",
+  "source": "Grade 7 Science P-I, Fig 1.26-1.27",
+  "image": "images/sci7p1_p29_12.png",
+  "caption": "",
+  "gold_facts": [
+   "germination of monocot and dicot seeds",
+   "labels cotyledon and leaves",
+   "roots grow downward and the shoot grows upward"
+  ]
+ },
+ {
+  "id": "geo6_p14_6",
+  "type": "map",
+  "source": "Grade 6 Geography",
+  "image": "images/geo6_p14_6.png",
+  "caption": "",
+  "gold_facts": [
+   "map of Sri Lanka divided into provinces",
+   "provinces such as Northern North Central Eastern Western Central Southern Uva Sabaragamuwa North Western",
+   "legend with province boundary and main cities"
+  ]
+ },
+ {
+  "id": "geo6_p17_10",
+  "type": "diagram",
+  "source": "Grade 6 Geography, Fig 1.4",
+  "image": "images/geo6_p17_10.png",
+  "caption": "Figure 1.4 Diagram of directions",
+  "gold_facts": [
+   "diagram of the eight compass directions",
+   "North East South and West",
+   "North East South East South West and North West"
+  ]
+ },
+ {
+  "id": "geo6_p17_9",
+  "type": "plan",
+  "source": "Grade 6 Geography, Fig 1.3",
+  "image": "images/geo6_p17_9.png",
+  "caption": "Figure 1.3 Plan of the school garden",
+  "gold_facts": [
+   "plan of a school garden",
+   "buildings including canteen office and laboratory",
+   "a well a tree a wall main road and Bank of Ceylon"
+  ]
+ },
+ {
+  "id": "ch10_p6_4",
+  "type": "diagram",
+  "source": "Grade 10 Business Studies, Fig 7.3",
+  "image": "images/ch10_p6_4.png",
+  "caption": "Figure 7.3- Characteristics of a good business opportunity",
+  "gold_facts": [
+   "diagram of characteristics of a good business opportunity",
+   "good business opportunity at the centre",
+   "having demand and compliance with rules and regulation",
+   "ability to face the competition and having an attractive earning",
+   "ability to acquire the required resources"
+  ]
+ },
+ {
+  "id": "ch10_p7_5",
+  "type": "diagram",
+  "source": "Grade 10 Business Studies, Fig 7.4",
+  "image": "images/ch10_p7_5.png",
+  "caption": "Figure 7.4- selecting a suitable business opportunity",
+  "gold_facts": [
+   "funnel diagram for selecting a suitable business opportunity",
+   "thousands of ideas narrow down at the funnel",
+   "macro analysis leaves 10 business ideas",
+   "micro analysis leaves 03 business ideas and SWOT analysis gives the best business idea"
+  ]
+ },
+ {
+  "id": "ch10_p4_3",
+  "type": "text image",
+  "source": "Grade 10 Business Studies (text and table saved as an image)",
+  "image": "images/ch10_p4_3.png",
+  "caption": "",
+  "gold_facts": [
+   "table with the columns business idea and feasibility",
+   "opening a centre for breeding cattle",
+   "setting up a mobile unit to sell fresh milk",
+   "incident sale of milk powder is prohibited"
+  ]
+ },
+ {
+  "id": "maths6_p15_1",
+  "type": "pattern",
+  "source": "Grade 6 Maths",
+  "image": "images/maths6_p15_1.png",
+  "caption": "",
+  "gold_facts": [
+   "two geometric patterns made of overlapping circles",
+   "one pattern looks like a flower with petals"
+  ]
+ },
+ {
+  "id": "maths6_p16_2",
+  "type": "pattern",
+  "source": "Grade 6 Maths",
+  "image": "images/maths6_p16_2.png",
+  "caption": "",
+  "gold_facts": [
+   "many overlapping circles arranged in an arch",
+   "a semicircle underneath the circles"
+  ]
+ },
+ {
+  "id": "hist6_p12_6",
+  "type": "illustration",
+  "source": "Grade 6 History",
+  "image": "images/hist6_p12_6.png",
+  "caption": "",
+  "gold_facts": [
+   "cross section of the ground showing layers",
+   "present at the top and past below",
+   "buildings on top and buried remains underneath"
+  ]
+ },
+ {
+  "id": "hist6_p19_14",
+  "type": "illustration",
+  "source": "Grade 6 History, Fig 2.8",
+  "image": "images/hist6_p19_14.png",
+  "caption": "Fig. 2.8. Man evolved from an ape into a well developed human over a period of 2.5 million years.",
+  "gold_facts": [
+   "silhouettes showing human evolution from an ape to a modern human",
+   "four figures becoming more upright from left to right"
+  ]
+ },
+ {
+  "id": "hist6_p11_5",
+  "type": "illustration",
+  "source": "Grade 6 History",
+  "image": "images/hist6_p11_5.png",
+  "caption": "",
+  "gold_facts": [
+   "samples of ancient writing",
+   "dates 250 B.C. and 1200 A.D."
+  ]
+ }
+]

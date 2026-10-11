@@ -22,6 +22,15 @@ does today, not the sprint log.
   generative layer, always grounding-checked before use.
 - **Spatial navigation by voice** — "go back to the part on the left" jumps
   straight to whatever was narrated in that region of the page.
+- **Section navigation by voice** — "list the sections", "next section", "go to
+  section 3", "go to the methods section": the screen reader's jump-by-heading,
+  by voice.
+- **Figures are described from the picture itself** (`USE_VISION=true`) — a local
+  vision model (Qwen2.5-VL-3B) describes charts, diagrams, maps and plans; every
+  description must pass a guardrail that rejects any number or name not actually
+  visible in the figure, falling back to a template otherwise. Pictures of text
+  (exercise boxes, tables saved as images, common in school textbooks) are read
+  aloud with OCR, in English and Sinhala.
 - **Confidence conveyed as sound** — a distinct tone before an answer signals
   whether it's an exact extractive fact or an AI-generated gist.
 - **A persistent knowledge graph** links concepts within a document and recalls
@@ -37,7 +46,10 @@ does today, not the sprint log.
 ```
 PDF upload
   -> Ingestion (PyMuPDF): block-level text + image extraction, per-block bbox/font
-       metadata, table detection + cell text extraction
+       metadata, table detection + cell text extraction (ruled tables, plus a
+       conservative borderless-table pass), human reading order for two-column
+       pages, running header/footer removal, legacy-Sinhala-font pages re-read
+       with OCR, vector charts detected as figures, captions linked to figures
   -> Language Detection: Sinhala vs. English (drives TTS voice + template
        language), plus legacy-font detection that warns rather than silently
        mis-narrating an undecodable pre-Unicode Sinhala PDF
@@ -58,6 +70,12 @@ PDF upload
          automatic fallback to Tier 1 on any failure.
        Math expressions: Tier 1 only, structural description (e.g. "an
          inequality, with subscripted variables"), no semantic translation
+  -> Figure understanding (USE_VISION=true, vision.py): each describable figure is
+       cropped; an uncaptioned picture of text is read with OCR, anything else is
+       described by a vision model (text model unloaded first -- they do not fit on
+       a 6GB GPU together) and the description is checked against the figure's own
+       OCR text and caption before it can be spoken. Anything rejected, or with
+       nothing readable to verify against, keeps the Tier 1 template.
   -> Retrieval (for /ask): TF-IDF + semantic embedding retrieval over the
        document's own narrated blocks (including table cell text), top-k passages
   -> Neo4j Knowledge Graph (optional): links figures/tables/paragraphs to
@@ -66,11 +84,14 @@ PDF upload
   -> Spatial Audio Engine: gTTS narration (en/si) + physically-motivated binaural
        rendering (Woodworth ITD + interaural level difference + head-shadow
        low-pass filter), positioned by each element's page location, plus a
-       tone-only confidence earcon (Tier 1 vs. Tier 2) before on-demand answers
+       tone-only provenance earcon before on-demand answers and vision-described
+       figures (three timbres: pure = extractive, octave = generated from text,
+       fifth = generated from an image)
   -> Document Q&A (/ask): typed text or voice (local faster-whisper STT, with
        confidence-based rejection of unreliable transcriptions) -- answered
-       extractively (Tier 1) or paraphrased (Tier 2), or routed to spatial
-       navigation / playback control intents instead of Q&A when detected
+       extractively (Tier 1) or paraphrased (Tier 2), or routed to section
+       navigation / spatial navigation / playback control intents instead of Q&A
+       when detected
 ```
 
 ## Running it
@@ -151,6 +172,10 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 | `MAX_UPLOAD_MB` | `50` | Maximum accepted PDF upload size. |
 | `DEMO_MAX_ELEMENTS` | `60` | Caps how many elements get audio narration per document (indexing for Q&A still covers the whole document). |
 | `HF_TOKEN` | *(unset)* | Only needed for gated Hugging Face models; the default models are ungated. |
+| `USE_VISION` | `false` (`true` under Compose) | Figure understanding: a vision model describes figures, OCR reads text-heavy pictures. Needs the GPU; adds roughly 15-30 s per described figure to `/process`. |
+| `VISION_BACKEND` | `qwen2.5-vl-3b` | `qwen2.5-vl-3b` (chosen by a measured bake-off), `smolvlm-500m` or `florence-2`. |
+| `VISION_MAX_FIGURES` / `VISION_MAX_FIGURES_PER_PAGE` | `24` / `6` | Caps on vision-described figures per document, and per page (a page with more is a picture collage, not figures). |
+| `VISION_ALLOW_UNGROUNDED` | `false` | Speak vision descriptions of figures with nothing readable in them (no OCR text, caption or labels) to check against. Off by default: audited errors were concentrated there. |
 | `MIN_SEMANTIC_SIMILARITY` | `0.35` | Retrieval floor for honest abstention: English `/ask` questions whose best match scores below this (with no active focus, and not who/when/where questions) get the "couldn't find anything" answer. `0` disables it. |
 | `USE_ANSWER_VERIFIER` | `true` | A second Tier 2 check that turns an answer the passage doesn't actually support into an abstention (Qwen backends only). |
 | `QWEN_CONTEXT_CHARS` | `3000` | How much retrieved text a Qwen answer/verification prompt may carry (flan-t5 stays at 800). |
@@ -168,12 +193,19 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
   generation** — Sinhala documents are narrated in Sinhala via Tier 1, but Tier 2
   is deliberately gated off for non-English documents (evidence-based go/no-go,
   see `POST_VIVA_ROADMAP.md`'s Week 5 Sinhala findings).
-- **Figure descriptions do not use a vision model yet.** They come from the
-  Tier 1/Tier 2 template and generative engine acting on the figure's
-  surrounding text, not from anything that looks at the image itself. Three
-  candidate vision-language models (Qwen2.5-VL-3B-Instruct 4-bit, Florence-2-base,
-  SmolVLM-500M-Instruct) are downloaded for a bake-off; none is wired into
-  `/process` yet (Roadmap Phase E, Week 10).
+- **Vision descriptions are guarded, not guaranteed.** On a 21-figure benchmark
+  (charts, diagrams, maps, school-textbook figures; `eval/figure_bench/`) the
+  vision model conveys 85% of the key facts, but only about half of its
+  descriptions pass the guardrail and get spoken; the rest fall back to the
+  template. The guardrail rejected every deliberately fabricated number or name
+  it was tested with (63 of 63), but it cannot see a wrong claim made of ordinary
+  words — an audit of what would be spoken found a circle pattern described as a
+  "spiral staircase". Gold facts were drafted during development and are not yet
+  independently verified; the benchmark is small. Vision descriptions are English
+  only, take roughly 15-30 s per figure, and are marked with their own tone.
+- **Pictures of text are read by OCR**, which can misread words; an uncaptioned
+  image that reads like running text is narrated as text and not also described,
+  so a diagram that carries a text box may be read as text only.
 - **Legacy (pre-Unicode) Sinhala fonts are recovered with OCR, not decoded.**
   A page whose text is mostly in a legacy font (FM Abhaya and similar) has its
   garbled native text replaced by Tesseract OCR of the rendered page, and
@@ -182,6 +214,13 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
   unattempted, and OCR accuracy on Sinhala has not been measured against a
   ground-truth transcription. Detection covers the "FM" family (verified on a
   real textbook) and a best-effort list of others.
+  This is not an edge case: profiling the textbooks downloaded so far from the
+  Educational Publications Department (`eval/profile_documents.py`; 64 documents,
+  4,089 pages, a partial and download-order-biased subset of the catalogue) found
+  **all 16 Sinhala-medium books use legacy fonts and none uses Unicode Sinhala**
+  (legacy-font pages are 43% of all pages profiled). OCR recovery is therefore
+  what makes Sinhala textbooks readable at all, and its accuracy is the most
+  important unmeasured number in the project.
 - **Binaural audio is a physically-motivated approximation** (Woodworth ITD/ILD +
   a head-shadow low-pass filter), not measured HRTF convolution.
 - **gTTS requires internet access** for every narration call — not a one-time
@@ -217,13 +256,29 @@ cd backend
 ./venv/Scripts/python.exe -m pytest tests/ -v
 ```
 
-434 tests, covering ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
-two-column reading order and running-header removal), layout/math/language
-detection (document- and paragraph-level), both Cognitive Engine tiers (English +
-Sinhala, all three Tier 2 backends), honest abstention and the answer verifier,
-binaural audio math and the per-channel ablation switches, study interaction
-logging, the knowledge graph (mocked + live), spatial deixis, confidence
-earcons, retrieval, and every `/process`/`/ask`/`/simplify` endpoint path.
+637 tests, covering ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
+two-column reading order, running-header removal, borderless tables, figure
+detection and caption linking), layout/math/language detection (document- and
+paragraph-level), both Cognitive Engine tiers (English + Sinhala, all three Tier 2
+backends), honest abstention and the answer verifier, the vision pipeline
+(guardrail, text-panel routing, memory discipline, fallbacks), section navigation,
+binaural audio math (three provenance timbres) and the per-channel ablation
+switches, study interaction logging and statistics, the knowledge graph (mocked +
+live), spatial deixis, retrieval, and every `/process`/`/ask`/`/simplify`
+endpoint path. The vision model and OCR are faked in tests; the measured
+behaviour of the real models is in the evaluation scripts below.
+
+### Evaluation scripts (`backend/eval/`)
+
+Each writes its result to `eval/results/` so every number in the thesis traces to a file.
+
+| Script | Measures |
+|---|---|
+| `run_harness.py` | 28-question Q&A benchmark through the real `/process` + `/ask`: lookup accuracy, explain coverage, abstention, latency. |
+| `vision_bakeoff.py`, `vision_guardrail_replay.py` | The 21-figure vision benchmark (`figure_bench/`): fact coverage per model, guardrail pass rate, and detection of deliberately fabricated numbers/names. `figure_bench/extract_images.py` rebuilds the (uncommitted) images from the source documents. |
+| `profile_documents.py` | What kinds of PDF are in the real-document catalog: Unicode vs legacy-font Sinhala vs scanned vs English, by grade and language. |
+| `study_statistics.py` | NASA-TLX / SUS scoring and paired Wilcoxon tests with effect sizes and Holm correction for the user studies; `analyze_interactions.py` summarises the interaction logs. |
+| `abstention_*.py`, `leakage_check.py` | The abstention calibration and verifier experiments, and the train/test leakage check. |
 
 ## Requirements
 

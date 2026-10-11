@@ -1,0 +1,259 @@
+{
+  "summary": {
+    "backend": "smolvlm-500m",
+    "authentic_pass_rate": 0.286,
+    "raw_coverage": 0.716,
+    "spoken_coverage": 0.33,
+    "fabrication_detection": {
+      "number": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      },
+      "name": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      },
+      "count": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      }
+    },
+    "fabrication_detection_overall": 1.0
+  },
+  "rows": [
+    {
+      "id": "demo_p2_0",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['0', '100', '18', '90', '2', '16']",
+      "coverage": 0.6,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "demo_p2_1",
+      "ok": false,
+      "reason": "repetition loop",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p1_0",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['Analysis', 'Evaluate']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p2_1",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['3.2', '2.1', 'Llama']",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p3_2",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['0.4', '0.8']",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "kdu_p5_0",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p14_2",
+      "ok": false,
+      "reason": "repetition loop",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p16_3",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['1', '2', 'Description', 'Structure', 'Main', 'Root']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p21_7",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p29_12",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['1', 'Plant', 'Description', 'Process']",
+      "coverage": 0.6666666666666666,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p14_6",
+      "ok": false,
+      "reason": "repetition loop",
+      "coverage": 0.6666666666666666,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p17_10",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p17_9",
+      "ok": false,
+      "reason": "repetition loop",
+      "coverage": 0.3333333333333333,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p6_4",
+      "ok": false,
+      "reason": "repetition loop",
+      "coverage": 0.6,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p7_5",
+      "ok": false,
+      "reason": "repetition loop",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p4_3",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "maths6_p15_1",
+      "ok": false,
+      "reason": "repetition loop",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "maths6_p16_2",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p12_6",
+      "ok": false,
+      "reason": "repetition loop",
+      "coverage": 0.6666666666666666,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p19_14",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p11_5",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['Section', 'Description']",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    }
+  ]
+}

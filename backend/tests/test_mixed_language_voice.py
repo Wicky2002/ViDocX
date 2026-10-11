@@ -42,7 +42,7 @@ def test_each_paragraph_gets_the_voice_of_its_own_language(monkeypatch):
     # The intro must "succeed" so the flow reaches the content render (what this test observes);
     # the content render then records its request and fails, which the pipeline tolerates.
     monkeypatch.setattr(main.audio_engine, "render_frame_intro", lambda *a, **k: "intro.wav")
-    monkeypatch.setattr(main, "parse_pdf", lambda path: _fake_pdf())
+    monkeypatch.setattr(main, "parse_pdf", lambda path, crop_figures=False: _fake_pdf())
 
     with TestClient(main.app) as client:
         response = client.post("/api/v1/document/process", files={"file": ("mixed.pdf", b"%PDF-1.4 fake", "application/pdf")})

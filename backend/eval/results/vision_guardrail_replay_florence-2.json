@@ -1,0 +1,259 @@
+{
+  "summary": {
+    "backend": "florence-2",
+    "authentic_pass_rate": 0.619,
+    "raw_coverage": 0.688,
+    "spoken_coverage": 0.565,
+    "fabrication_detection": {
+      "number": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      },
+      "name": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      },
+      "count": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      }
+    },
+    "fabrication_detection_overall": 1.0
+  },
+  "rows": [
+    {
+      "id": "demo_p2_0",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.2,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "demo_p2_1",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p1_0",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['5572']",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p2_1",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['0.95', '0.75', 'Base']",
+      "coverage": 0.25,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p3_2",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['5', '2.5', '3.3', 'Meta', 'Lama']",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "kdu_p5_0",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p14_2",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['0', '9']",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p16_3",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p21_7",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p29_12",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.3333333333333333,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p14_6",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['Sri', 'Lanka', 'Great', 'Lakes', 'Barrier', 'Reef']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p17_10",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p17_9",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['Well', 'Canteen', 'Office']",
+      "coverage": 0.6666666666666666,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p6_4",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p7_5",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.75,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p4_3",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "maths6_p15_1",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "maths6_p16_2",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['3']",
+      "coverage": 0.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p12_6",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p19_14",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p11_5",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['Christianity']",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    }
+  ]
+}

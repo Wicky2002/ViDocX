@@ -34,7 +34,7 @@ function logEvent(event, extra) {
   } catch (e) { /* logging is best-effort */ }
 }
 
-function speak(text) {
+function speak(text, onEnd) {
   // Browser-native speech synthesis for instant system feedback (readiness,
   // playback confirmations) -- deliberately NOT routed through the
   // gTTS/spatial-audio pipeline: these are UI status messages, not document
@@ -42,7 +42,9 @@ function speak(text) {
   // at exactly the moment we're telling the user the system is ready.
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  const utterance = new SpeechSynthesisUtterance(text);
+  if (onEnd) { utterance.onend = onEnd; utterance.onerror = onEnd; }
+  window.speechSynthesis.speak(utterance);
 }
 
 form.addEventListener("submit", async (event) => {
@@ -237,10 +239,19 @@ async function askQuestion(formData) {
       return;
     }
 
+    if (data.mode === "outline_jump") {
+      // Voice navigation by section: announce it, then start playing from that heading.
+      answerBox.textContent = data.answer;
+      if (currentAudio) { currentAudio.pause(); }
+      const target = data.jump_to_index;
+      speak(data.answer, () => { if (target !== null && target !== undefined) playElementAt(target); });
+      return;
+    }
+
     answerBox.innerHTML = "";
 
-    const questionLabels = { simplify: "Simplify", verbatim: "Read exactly", explain_visual: "Explain", spatial_jump: "Go to" };
-    const answerLabels = { simplify: "Simplified", verbatim: "Verbatim", explain_visual: "Explanation", spatial_jump: "Found" };
+    const questionLabels = { simplify: "Simplify", verbatim: "Read exactly", explain_visual: "Explain", spatial_jump: "Go to", outline_list: "Sections" };
+    const answerLabels = { simplify: "Simplified", verbatim: "Verbatim", explain_visual: "Explanation", spatial_jump: "Found", outline_list: "Outline" };
 
     const questionLine = document.createElement("p");
     questionLine.innerHTML = `<strong>${questionLabels[data.mode] || "Q"}:</strong> ${data.question}`;

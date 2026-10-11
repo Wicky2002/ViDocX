@@ -105,6 +105,28 @@ _ANSWER_STOPWORDS = {
 }
 
 
+def unload() -> None:
+    """
+    Releases the Tier 2 model's memory. Loading is lazy (see _ensure_loaded), so
+    the next generate/answer call simply reloads it. Used by the vision pass
+    (vision.describe_figures): the text model and a vision model do not fit on a
+    6GB GPU together, so one has to leave before the other arrives.
+    """
+    global _tokenizer, _model, _backend
+    if _model is None:
+        return
+    _tokenizer = None
+    _model = None
+    _backend = None
+    import gc
+    gc.collect()
+    try:
+        import torch
+        torch.cuda.empty_cache()
+    except Exception:
+        pass
+
+
 def _ensure_loaded():
     global _tokenizer, _model, _backend
     if _model is not None:
@@ -251,6 +273,86 @@ _VERIFIER_PROMPT = (
 )
 
 _WORD_RE = re.compile(r"[A-Za-z0-9]+")
+_THOUSANDS_COMMA_RE = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")   # "1,113" is the number 1113
+_UNIT_WORDS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+    "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+    "seventeen": 17, "eighteen": 18, "nineteen": 19,
+}
+_TENS_WORDS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_SCALE_WORDS = {"thousand": 1000, "million": 1_000_000}
+_ALL_NUMBER_WORDS = set(_UNIT_WORDS) | set(_TENS_WORDS) | set(_SCALE_WORDS) | {"hundred"}
+
+
+# What may continue a spoken number, by the kind of word just read ("seventy" + "eight" is one number,
+# "eighty" + "ten" is two). Without this, "eighty-ten-ten" (a split ratio) glued into 100.
+_CONTINUES = {
+    "unit": {"hundred", "scale"},
+    "teen": {"hundred", "scale"},
+    "tens": {"unit", "scale"},
+    "hundred": {"unit", "teen", "tens", "scale"},
+    "scale": {"unit", "teen", "tens"},
+}
+
+
+def _number_word_kind(word: str) -> str | None:
+    if word in _UNIT_WORDS:
+        return "unit" if _UNIT_WORDS[word] < 10 else "teen"
+    if word in _TENS_WORDS:
+        return "tens"
+    if word == "hundred":
+        return "hundred"
+    if word in _SCALE_WORDS:
+        return "scale"
+    return None
+
+
+def spoken_numbers(text: str) -> set:
+    """
+    Numbers written out in words in `text`, as digit strings: "seventy-eight" -> "78", "ten thousand and
+    fifteen" -> "10015". A source that says "seventy-eight percent" supports an answer that says
+    "78%" -- without this, the novelty gate treated the digits as invented.
+    """
+    tokens = re.findall(r"[a-z]+", text.lower())
+    found = set()
+    total = current = 0
+    prev_kind = None          # kind of the last number word in the number being built (None: no number open)
+    i = 0
+
+    def close():
+        nonlocal total, current, prev_kind
+        if prev_kind is not None:
+            found.add(str(total + current))
+        total = current = 0
+        prev_kind = None
+
+    while i < len(tokens):
+        t = tokens[i]
+        kind = _number_word_kind(t)
+        if kind is None:
+            if t == "and" and prev_kind in ("hundred", "scale") and i + 1 < len(tokens) and _number_word_kind(tokens[i + 1]):
+                i += 1
+                continue
+            close()
+            i += 1
+            continue
+        if prev_kind is not None and kind not in _CONTINUES[prev_kind]:
+            close()                               # an incompatible word starts a NEW number
+        if kind in ("unit", "teen"):
+            current += _UNIT_WORDS[t]
+        elif kind == "tens":
+            current += _TENS_WORDS[t]
+        elif kind == "hundred":
+            current = max(current, 1) * 100
+        else:
+            total += max(current, 1) * _SCALE_WORDS[t]
+            current = 0
+        prev_kind = kind
+        i += 1
+    close()
+    return found
+
+
 _NUMBER_RE = re.compile(r"(?<![A-Za-z0-9.])\d+(?:\.\d+)?")  # standalone numbers only: the 100 in "V100" is part of a name
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
@@ -274,10 +376,11 @@ def novel_specific_terms(answer: str, context: str, question: str = "") -> list:
     ("a high-end graphics card") introduces no novel specific and is not
     caught here.
     """
-    known_words = {w.lower() for w in _WORD_RE.findall(f"{context} {question}")}
-    known_numbers = set(_NUMBER_RE.findall(f"{context} {question}"))
+    source = _THOUSANDS_COMMA_RE.sub("", f"{context} {question}")
+    known_words = {w.lower() for w in _WORD_RE.findall(source)}
+    known_numbers = set(_NUMBER_RE.findall(source)) | spoken_numbers(source)
 
-    novel = [n for n in _NUMBER_RE.findall(answer) if n not in known_numbers]
+    novel = [n for n in _NUMBER_RE.findall(_THOUSANDS_COMMA_RE.sub("", answer)) if n not in known_numbers]
     for sentence in _SENTENCE_SPLIT_RE.split(answer):
         words = _WORD_RE.findall(sentence)
         for w in words[1:]:  # the first word is capitalised by grammar, not because it is a name

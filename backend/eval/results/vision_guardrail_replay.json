@@ -1,0 +1,259 @@
+{
+  "summary": {
+    "backend": "qwen2.5-vl-3b",
+    "authentic_pass_rate": 0.524,
+    "raw_coverage": 0.849,
+    "spoken_coverage": 0.525,
+    "fabrication_detection": {
+      "number": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      },
+      "name": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      },
+      "count": {
+        "tested": 21,
+        "rejected": 21,
+        "rate": 1.0
+      }
+    },
+    "fabrication_detection_overall": 1.0
+  },
+  "rows": [
+    {
+      "id": "demo_p2_0",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['18', 'EfficientNet']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "demo_p2_1",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p1_0",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['2', 'CIFT']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p2_1",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['Base']",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "arxiv_p3_2",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['2.7', '3.8', '4', 'Llama']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "kdu_p5_0",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p14_2",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p16_3",
+      "ok": false,
+      "reason": "nothing readable in the figure (no text, caption or labels) to verify the description against",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p21_7",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "sci7p1_p29_12",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.6666666666666666,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p14_6",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['Sri', 'Lanka', 'Sabaragamuwa', 'Southern']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p17_10",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "geo6_p17_9",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p6_4",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p7_5",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "ch10_p4_3",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['1', '2']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "maths6_p15_1",
+      "ok": false,
+      "reason": "nothing readable in the figure (no text, caption or labels) to verify the description against",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "maths6_p16_2",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p12_6",
+      "ok": true,
+      "reason": "ok",
+      "coverage": 0.6666666666666666,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p19_14",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['1', '2', '3', '4', 'Stage', 'Further']",
+      "coverage": 1.0,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    },
+    {
+      "id": "hist6_p11_5",
+      "ok": false,
+      "reason": "mentions terms not visible in the figure or its text: ['Chinese']",
+      "coverage": 0.5,
+      "fabrications": {
+        "number": "rejected",
+        "name": "rejected",
+        "count": "rejected"
+      }
+    }
+  ]
+}

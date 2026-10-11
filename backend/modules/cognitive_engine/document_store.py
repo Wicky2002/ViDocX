@@ -101,6 +101,43 @@ def register_document(doc_id: str, blocks: list, doc_language: str = "en", chann
     logger.info(f"Registered {len(blocks)} retrievable blocks for doc_id '{doc_id}' (language={doc_language})")
 
 
+def register_outline(doc_id: str, outline: list) -> None:
+    """
+    The document's headings in reading order, for voice navigation by section
+    (outline_nav.py). Each entry: {"text", "page", "bbox", "region", "order",
+    "narration_index"} -- "order" is how many retrievable blocks precede the heading
+    (so a block belongs to the last heading whose order is <= its own index) and
+    "narration_index" is the heading's position among the elements the client will
+    play (None if it was past the narration cap and has no audio). Kept separate from
+    the blocks themselves: headers are deliberately not in the Q&A index.
+    """
+    _STORE.setdefault(doc_id, {})["outline"] = outline
+
+
+def get_outline(doc_id: str) -> list:
+    return _STORE.get(doc_id, {}).get("outline", [])
+
+
+def find_block_index_by_text(doc_id: str, text: str) -> int | None:
+    """Index of the retrievable block whose text equals `text` (what the client sends as the last-played paragraph), else None."""
+    wanted = (text or "").strip()
+    if not wanted:
+        return None
+    for i, block in enumerate(_STORE.get(doc_id, {}).get("blocks", [])):
+        if block["text"].strip() == wanted:
+            return i
+    return None
+
+
+def set_current_section(doc_id: str, index: int) -> None:
+    """Remembers the last section reached by outline navigation (a fallback when the client's last-played text cannot be resolved)."""
+    _STORE.setdefault(doc_id, {})["current_section"] = index
+
+
+def get_current_section(doc_id: str) -> int | None:
+    return _STORE.get(doc_id, {}).get("current_section")
+
+
 def get_channels(doc_id: str) -> dict | None:
     """The channel condition dict stored at process time, or None (caller falls back to the environment default)."""
     return _STORE.get(doc_id, {}).get("channels")

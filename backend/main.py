@@ -55,6 +55,7 @@ logging.basicConfig(level=logging.INFO, handlers=[_console_handler, _file_handle
 logger = logging.getLogger(__name__)
 
 # Import your modules
+from modules.artificial_retina.figures import is_describable
 from modules.artificial_retina.ingestion import parse_pdf
 from modules.artificial_retina.semantic_classifier import DocumentSemanticClassifier
 from modules.artificial_retina.layout_heuristics import classify_elements, compute_baseline_font_size
@@ -66,7 +67,7 @@ from modules.virtual_display.channel_config import ChannelConfig, default_config
 from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import ABSTAIN, CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
-from modules.cognitive_engine import document_store, speech_to_text
+from modules.cognitive_engine import document_store, outline_nav, speech_to_text, vision
 from modules import interaction_log
 from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_REGION_NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept, describe_math_expression, generate_cross_document_callout
 
@@ -81,6 +82,12 @@ DEMO_MAX_ELEMENTS = int(os.getenv("DEMO_MAX_ELEMENTS", "60"))
 # 0.35 is the highest floor that wrongly refuses none of the 22 answerable
 # benchmark questions (eval/abstention_calibration.py); 0 disables it.
 MIN_SEMANTIC_SIMILARITY = float(os.getenv("MIN_SEMANTIC_SIMILARITY", "0.35"))
+
+# Figure understanding (see modules/cognitive_engine/vision.py): when on, each figure of a document is
+# cropped and described by a vision model (English documents) and text-heavy pictures are read with OCR
+# (English and Sinhala), before narration. Needs the GPU, adds roughly 15-30 s per described figure to
+# /process, and falls back to the template descriptions on any failure.
+USE_VISION = os.getenv("USE_VISION", "false").strip().lower() == "true"
 
 # Sep 5 upload hardening: caps a single upload's disk footprint (real
 # concern after a full CUDA build once ran this dev machine's disk to 0
@@ -225,7 +232,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
         graph_db.create_document_node(doc_id=doc_id, title=safe_filename)
 
         logger.info("Starting PDF ingestion...")
-        extracted_data = parse_pdf(str(temp_file_path))
+        extracted_data = parse_pdf(str(temp_file_path), crop_figures=USE_VISION)
         logger.info(f"PDF ingestion complete: {len(extracted_data.get('pages', []))} pages")
 
         rendered_pages = []
@@ -247,6 +254,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
         current_section_concept = ""
         elements_rendered = 0
         retrievable_blocks = []  # header/body text, fed to document_store for the /ask endpoint
+        outline = []  # every heading in reading order, for voice navigation by section (outline_nav.py)
         visual_elements = []  # figure/table descriptions + their substantial context, for the "explain this figure/table" voice intent
 
         # Computed once across the whole document, not per-page: a per-page
@@ -291,6 +299,10 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
             )
             logger.warning(f"doc_id will use legacy-Sinhala-font warning: {document_language_warning}")
 
+        vision_results, vision_summary = {}, None
+        if USE_VISION:
+            vision_results, vision_summary = _run_vision_pass(extracted_data, document_language)
+
         for page_idx, page in enumerate(extracted_data["pages"]):
             logger.info(f"Processing page {page_idx + 1}...")
 
@@ -332,6 +344,8 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
 
                 frame = None  # "semantic retina" structural frame -- only computed for body text, see below
                 cross_document_callout_text = None  # persistent cross-document concept graph (Aug 31) -- only ever set for headers, see below
+                header_entry = None  # this element's outline entry, if it is a heading
+                description_source = None  # figures only: "vision" | "text_panel" | "template"
 
                 if block_type in ("header", "body"):
                     original_text = el["text"]
@@ -387,6 +401,14 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                         if len(original_text.split()) >= MIN_SUBSTANTIAL_WORDS:
                             last_substantial_context = original_text
                     else:  # header
+                        # Outline entry for voice navigation by section -- recorded for EVERY
+                        # heading, even past the narration cap (they can still be listed; only
+                        # the ones with audio can be jumped to, see narration_index below).
+                        header_entry = {
+                            "text": original_text, "page": page_idx, "bbox": bbox_norm, "region": region,
+                            "order": len(retrievable_blocks), "narration_index": None,
+                        }
+                        outline.append(header_entry)
                         # Headers are the document's own topic markers -- register
                         # them as graph concepts so later figures/tables (and body
                         # paragraphs' related_concept frames) can be described as
@@ -466,19 +488,34 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
 
                     if over_narration_cap:
                         continue  # skip the (potentially LLM-backed) description call for elements we won't narrate anyway
+                    if block_type == "figure" and not is_describable(el):
+                        continue  # an icon, bullet or thin rule: nothing to describe, and "this is a figure" x50 is noise
                     concepts = graph_db.get_document_concepts(doc_id)
                     table_shape = (el.get("row_count"), el.get("col_count")) if block_type == "table" else None
-                    narration_text = cognitive_engine.generate_description(
-                        element_type=block_type,
-                        context_text=last_substantial_context,
-                        concepts=concepts,
-                        table_shape=table_shape,
-                        doc_language=document_language,
-                    )
+                    vision_result = vision_results.get(el.get("figure_id")) if block_type == "figure" else None
+                    if block_type == "figure":
+                        description_source = "template"
+                    if vision_result and vision_result["ok"] and vision_result["kind"] == "text_panel":
+                        # A picture of text (exercise box, contents list, table image): read it as text.
+                        panel_text = vision_result["description"]
+                        narration_text = f"Text in the image: {panel_text}" if document_language == "en" else panel_text
+                        description_source = "text_panel"
+                    elif vision_result and vision_result["ok"]:
+                        narration_text = vision_result["description"]
+                        description_source = "vision"
+                    else:
+                        narration_text = cognitive_engine.generate_description(
+                            element_type=block_type,
+                            context_text=last_substantial_context,
+                            concepts=concepts,
+                            table_shape=table_shape,
+                            doc_language=document_language,
+                        )
                     original_text = narration_text  # no separate "verbatim" concept for a generated description
                     visual_elements.append({
                         "text": narration_text,
                         "context": last_substantial_context,
+                        "source": description_source,
                         "type": block_type,
                         "bbox": bbox_norm,
                         "region": region,
@@ -527,6 +564,16 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                             lang=_voice_lang(narration_text, document_language),
                             spatial=channel_config.spatial,
                         )
+                        if description_source == "vision" and channel_config.confidence:
+                            # Provenance tone for a description a vision model wrote from the picture
+                            # (the third timbre): best-effort, never at the cost of the narration itself.
+                            try:
+                                tone_path = audio_engine.render_confidence_earcon("vision", element_id)
+                                with_tone = AudioSegment.from_wav(tone_path) + AudioSegment.from_wav(audio_path)
+                                with_tone.export(audio_path, format="wav")
+                                os.remove(tone_path)
+                            except Exception as tone_error:
+                                logger.warning(f"Vision provenance tone skipped for '{element_id}': {tone_error}")
                         # Persistent cross-document concept graph (Aug 31):
                         # appended after the header's own (unchanged,
                         # verbatim) narration, never mixed into
@@ -548,11 +595,19 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                 except Exception as audio_error:
                     logger.error(f"Failed to generate audio for element '{element_id}': {audio_error}")
 
+                if header_entry is not None and audio_url:
+                    # Position among the elements the browser will actually play (those with audio),
+                    # which is what a section jump has to land on.
+                    header_entry["narration_index"] = (
+                        sum(1 for pg in rendered_pages for e in pg["elements"] if e["audio_url"])
+                        + sum(1 for e in page_elements_out if e["audio_url"])
+                    )
                 page_elements_out.append({
                     "type": block_type,
                     "text": narration_text,
                     "original_text": original_text,
                     "frame_type": frame["frame_type"] if frame else None,
+                    "description_source": description_source,
                     "cross_document_note": cross_document_callout_text,
                     "bbox": bbox_norm,
                     "region": region,
@@ -569,6 +624,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
             doc_id, retrievable_blocks, doc_language=document_language, channels=channel_config.to_dict(),
         )
         document_store.register_visual_elements(doc_id, visual_elements)
+        document_store.register_outline(doc_id, outline)
 
         # Study logging: tag this document's session (participant + condition),
         # then record that it was processed. Never affects the response.
@@ -577,7 +633,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
             doc_id, "process",
             filename=safe_filename, pages=len(rendered_pages), elements_narrated=elements_rendered,
             document_language=document_language, channels=channel_config.to_dict(),
-            processing_s=round(time.monotonic() - process_started, 1),
+            processing_s=round(time.monotonic() - process_started, 1), vision=vision_summary,
         )
 
         try:
@@ -595,6 +651,8 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
             "document_language": document_language,
             "document_language_warning": document_language_warning,
             "channels": {**channel_config.to_dict(), "label": channel_config.label},
+            "outline": [{"text": e["text"], "page": e["page"], "narration_index": e["narration_index"]} for e in outline],
+            "vision": vision_summary,
             "pages": rendered_pages,
         }
 
@@ -732,6 +790,140 @@ def _detect_spatial_region_request(text: str) -> str | None:
     if _SPATIAL_CENTER_PATTERN.search(lower):
         return "middle"
     return None
+
+
+def _run_vision_pass(extracted_data: dict, document_language: str) -> tuple[dict, dict]:
+    """
+    Describes the document's figures before narration (see vision.describe_figures): a vision
+    model for English documents, plus OCR reading of text-heavy pictures in any supported language.
+    Returns (results keyed by figure_id, a small summary for the response and the study log).
+    Never raises: on any failure every figure simply keeps its template description. The
+    cropped figure images are deleted afterwards either way.
+    """
+    started = time.monotonic()
+    figures, seen, running = [], 0, 0
+    try:
+        for page_idx, page in enumerate(extracted_data["pages"]):
+            context = ""
+            for el in page["elements"]:
+                running += 1
+                if el["kind"] == "text" and len(el["text"].split()) >= 12:
+                    context = el["text"]
+                if el["kind"] == "image" and el.get("crop_path"):
+                    seen += 1
+                    if running <= DEMO_MAX_ELEMENTS:   # past the narration cap nothing is spoken, so nothing needs describing
+                        figures.append({
+                            "figure_id": el["figure_id"], "crop_path": el["crop_path"], "caption": el.get("caption", ""),
+                            "context": context, "page": page_idx, "inner_text": el.get("inner_text", ""),
+                        })
+        results = vision.describe_figures(figures, lang=document_language, use_vlm=(document_language == "en"))
+        error = None
+    except Exception as e:
+        logger.error(f"Vision pass failed, figures keep their template descriptions: {type(e).__name__}: {e}")
+        results, error = {}, f"{type(e).__name__}: {e}"
+    finally:
+        for page in extracted_data["pages"]:
+            for el in page["elements"]:
+                crop = el.get("crop_path")
+                if crop:
+                    try:
+                        os.remove(crop)
+                    except OSError:
+                        pass
+
+    try:
+        backend_name = vision.resolve_backend() if document_language == "en" else None
+    except ValueError:
+        backend_name = None   # a misconfigured VISION_BACKEND must never fail /process (describe_figures already fell back)
+    summary = {
+        "backend": backend_name,
+        "figures_with_crops": seen,
+        "text_panels": sum(1 for r in results.values() if r["kind"] == "text_panel"),
+        "vision_accepted": sum(1 for r in results.values() if r["kind"] == "vision" and r["ok"]),
+        "vision_rejected": {fid: r["reason"] for fid, r in results.items() if r["kind"] == "vision" and not r["ok"]},
+        "seconds": round(time.monotonic() - started, 1),
+        "error": error,
+    }
+    return results, summary
+
+
+def _current_section_index(doc_id: str, context_text: str | None) -> int | None:
+    """
+    Which section the listener is in, from the last paragraph the browser reports
+    having played (context_text): a heading matches itself, a body block belongs to
+    the last heading before it. Falls back to the last section reached by outline
+    navigation. None means "before the first heading / unknown".
+    """
+    outline = document_store.get_outline(doc_id)
+    if not outline:
+        return None
+    text = (context_text or "").strip()
+    if text:
+        for i, entry in enumerate(outline):
+            if entry["text"].strip() == text:
+                return i
+        block_index = document_store.find_block_index_by_text(doc_id, text)
+        if block_index is not None:
+            return outline_nav.section_index_for_order(outline, block_index)
+    return document_store.get_current_section(doc_id)
+
+
+def _handle_outline_request(doc_id: str, question_text: str, request: dict, context_text: str | None, doc_language: str):
+    """
+    Voice navigation by section (see outline_nav.py). Returns the /ask response, or
+    None when the utterance only looked like navigation (a "go to <title>" that matches
+    no heading), so the caller can carry on to the other intents.
+    """
+    outline = document_store.get_outline(doc_id)
+    kind = request["kind"]
+    base = {"doc_id": doc_id, "question": question_text, "confidence": "tier1", "matched_page": None}
+
+    if kind == "list":
+        text = outline_nav.describe_outline(outline)
+        audio_url = _render_answer_audio(text, f"{doc_id}_outline_{uuid.uuid4().hex[:8]}", doc_language, "tier1", _channels_for(doc_id))
+        return {**base, "answer": text, "mode": "outline_list", "audio_url": audio_url}
+
+    def reply(message: str, index: int | None = None, jump: int | None = None, entry: dict | None = None):
+        return {
+            **base, "answer": message, "mode": "outline_jump", "audio_url": None,
+            "section_index": index, "section_title": entry["text"] if entry else None,
+            "jump_to_index": jump, "matched_page": entry["page"] if entry else None,
+        }
+
+    if kind == "goto_title":
+        target = outline_nav.resolve_title(outline, request["phrase"])
+        if target is None:
+            return None
+        index = outline.index(target)
+    elif not outline:
+        return reply("This document has no section headings.")
+    else:
+        current = _current_section_index(doc_id, context_text)
+        if kind == "next":
+            index = 0 if current is None else current + 1
+            if index >= len(outline):
+                return reply("This is the last section.", current)
+        elif kind == "previous":
+            if current is None or current <= 0:
+                return reply("This is the first section.", 0)
+            index = current - 1
+        elif kind == "last":
+            index = len(outline) - 1
+        else:  # goto_number
+            target = outline_nav.find_by_number(outline, request["number"])
+            if target is None:
+                return reply(f"There is no section {request['number']}. This document has {len(outline)} sections.")
+            index = outline.index(target)
+
+    entry = outline[index]
+    document_store.set_current_section(doc_id, index)
+    document_store.set_current_focus(doc_id, {
+        "type": "header", "text": entry["text"], "context": entry["text"], "page": entry["page"], "region": entry.get("region"),
+    })
+    title = entry["text"].strip().rstrip(".")
+    if entry["narration_index"] is None:
+        return reply(f"Section {index + 1}, {title}, is past the part of the document that was narrated.", index, None, entry)
+    return reply(f"Section {index + 1} of {len(outline)}: {title}.", index, entry["narration_index"], entry)
 
 
 def _get_graph_facts(doc_id: str, text: str, doc_language: str) -> dict:
@@ -968,6 +1160,14 @@ async def _ask_question(
             detail={"error": "Provide either a 'question' text field or an 'audio' clip."},
         )
 
+    # Section navigation first: "next section" is two words containing "next", which the plain
+    # playback command below would otherwise swallow.
+    outline_request = outline_nav.parse_outline_request(question_text)
+    if outline_request:
+        outline_response = _handle_outline_request(doc_id, question_text, outline_request, context_text, doc_language)
+        if outline_response is not None:
+            return outline_response
+
     playback_command = _detect_playback_command(question_text)
     if playback_command:
         return {
@@ -1065,6 +1265,8 @@ async def _ask_question(
                 graph_facts=graph_context["neighbors"],
             )
             response_mode = "explain_visual"
+            if visual.get("source") == "vision":
+                confidence = "vision"   # the figure's description was written by a vision model: the third provenance timbre
             document_store.set_current_focus(doc_id, {
                 "type": visual["type"], "text": visual["text"], "context": visual["context"], "page": visual["page"],
                 "region": visual.get("region"),

@@ -1,7 +1,29 @@
-# ViDocX — Viva Status & Talking Points (updated through the post-viva R&D sprint, Week 1)
+# ViDocX — Status & Talking Points (viva-era table below; current-status section added Oct 12, 2026)
 
 One-page honest reference: what's real, what's a deliberate substitute, what's
 off by default, and what to say if a panelist asks about any of it.
+
+## Current status (Oct 12, 2026) — read this first
+
+The table and bug log further down were written for the viva and are kept as a
+dated record; rows have NOT been rewritten. Where the system has since moved on,
+this section is the source of truth. Measured numbers are in
+`POST_VIVA_ROADMAP.md` with the evidence; the README states the limitations.
+
+| Area | Where it stands now |
+|---|---|
+| Automated tests | See the README's Testing section for the current count (all passing). The "83" quoted below is the viva-era figure. |
+| Figure descriptions (proposal claim: AI-generated descriptions) | **Now uses a vision model**: Qwen2.5-VL-3B (4-bit), chosen over SmolVLM-500M and Florence-2 by a measured bake-off on a 21-figure benchmark (`eval/figure_bench/`, `eval/vision_bakeoff.py`). Every description must pass a guardrail (no number or name that is not visible in the figure / its caption), else the template is used. Fabrication detection on injected numbers/names/counts: 63 of 63. Honest limits: about half of descriptions pass; wrong claims made of ordinary words are not caught (audit found one); English only; 15-30 s per figure; gold facts drafted during development, not independently verified. Row 5 above is superseded. |
+| Pictures of text (new) | School textbooks set exercises, contents lists and tables as images, so a screen reader hears nothing. These are now read with OCR (English + Sinhala). |
+| Q&A honesty (abstention) | Correct abstention on unanswerable questions went from 0% to 83% (5 of 6) with 100% lookup accuracy on the 28-question benchmark; one document, six unanswerable questions. |
+| Sinhala encoding in the real catalog | Profiled 64 downloaded documents (4,089 pages; a partial subset of the Educational Publications Department catalogue): **all 16 Sinhala-medium textbooks use legacy fonts (FM Abhaya and similar), none Unicode**; 11 more files are Tamil chapters the site lists under the Sinhala medium; the English books are ordinary text. So legacy-font OCR is the main route by which Sinhala textbooks are readable, and its accuracy is unmeasured against a transcription. |
+| Document structure | Two-column reading order, running header/footer removal, legacy-Sinhala-font pages read with OCR (verified on a real textbook; OCR accuracy not measured), per-paragraph voice for mixed English/Sinhala, conservative borderless-table detection (found a synthetic table, zero false positives on 108 real pages, no real borderless table was available to validate on). |
+| Voice navigation | Plain playback commands, spatial ("the part on the left") and, new, section navigation ("list the sections", "next section", "go to section 3"). |
+| Study support | Per-channel audio ablation switches, metadata-only interaction logging, analysis scripts (`eval/analyze_interactions.py`, `eval/study_statistics.py`: SUS/NASA-TLX scoring, Wilcoxon with effect sizes, Holm correction, Friedman). |
+| Not done | User requirements gathering, the NVDA / NASA-TLX evaluation with students (the study is being run separately), LayoutLMv3 as the shipped classifier (two fine-tunes were evaluated and not shipped, rows 2 and 16), HRTF convolution, a mobile app. |
+| Known weak spots | Gold facts and the benchmarks are small and single-author; the OCR of Sinhala text is unmeasured; vision descriptions are slow; state is in memory and single-session; gTTS needs the internet. |
+
+---
 
 Legend: ✅ Done as proposed &nbsp;·&nbsp; 🟡 Working, but a deliberate substitute for the proposed approach &nbsp;·&nbsp; 🔵 Implemented, optional/off by default &nbsp;·&nbsp; ⬜ Not started
 
@@ -123,4 +145,4 @@ infrastructure to measure and improve it):**
 4. Ask a question about the document out loud — show the transcription and the extractive answer read back, grounded in the actual retrieved passage.
 5. Process `backend/data/demo_pdfs/sinhala_mixed_demo.pdf` and point out `document_language: "si"` in the response plus the Sinhala narration (English title/abstract, Sinhala body — the realistic mixed pattern, not translation).
 6. If asked "is that really AI or hardcoded" — walk through the LayoutLMv3 embeddings running per page (show the log line), explain the heuristic classification decision honestly (#2), and be ready to discuss the fine-tuning finding (#14) as a deliberate, evidence-based decision rather than something abandoned.
-7. Backup: if live network/Neo4j/FFmpeg/microphone has any hiccup, the automated test suite (`pytest tests/ -v`, 83/83 passing) is evidence the pipeline works even if the live demo has an environment hiccup on the day.
+7. Backup: if live network/Neo4j/FFmpeg/microphone has any hiccup, the automated test suite (`pytest tests/ -v`; 83/83 passing) is evidence the pipeline works even if the live demo has an environment hiccup on the day.

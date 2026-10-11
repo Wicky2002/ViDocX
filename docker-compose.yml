@@ -39,6 +39,11 @@ services:
       # 7B) -- see POST_VIVA_ROADMAP.md's freeze section for the full
       # five-stage comparison this default is based on.
       TIER2_BACKEND: ${TIER2_BACKEND:-qwen2.5-3b-finetuned}
+      # Figure understanding (backend/modules/cognitive_engine/vision.py): a vision model describes
+      # each figure and text-heavy pictures are read with OCR. Needs the GPU; falls back to template
+      # descriptions on any failure. Set USE_VISION=false to skip it (faster /process).
+      USE_VISION: ${USE_VISION:-true}
+      VISION_BACKEND: ${VISION_BACKEND:-qwen2.5-vl-3b}
       HF_TOKEN: ${HF_TOKEN:-}
     ports:
       - "8000:8000"

@@ -54,3 +54,6 @@ backend/data/layoutlmv3_dataset.pkl
 # Phase A) -- copyrighted papers/textbooks, not ours to redistribute via
 # the public repo. Kept locally only.
 backend/eval/real_documents/
+# Figure benchmark images are crops of copyrighted papers/textbooks -- rebuilt by eval/figure_bench/extract_images.py
+backend/eval/figure_bench/images/
+backend/eval/figure_bench/candidates/

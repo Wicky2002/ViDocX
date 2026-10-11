@@ -1,0 +1,947 @@
+{
+  "n_figures": 21,
+  "backends": {
+    "qwen2.5-vl-3b": {
+      "coverage": 0.849,
+      "guardrail_pass": 0.286,
+      "ungrounded_per_description": 2.48,
+      "spoken_coverage": 0.354,
+      "mean_seconds": 28.7,
+      "peak_vram_gb": 3.5,
+      "load_seconds": 22.9,
+      "rows": [
+        {
+          "id": "demo_p2_0",
+          "type": "chart",
+          "description": "This figure is a line graph showing validation accuracy over training epochs for three different architectures: Custom network, ResNet-18, and EfficientNet-B0. The x-axis represents the number of epochs, while the y-axis represents the accuracy percentage. The lines represent each architecture, with Custom network shown in red, ResNet-18 in blue, and EfficientNet-B0 in green. The graph indicates that all architectures show an increasing trend in accuracy as the number of epochs increases, but EfficientNet-B0 consistently achieves higher accuracy compared to the other two architectures at each epoch.",
+          "seconds": 18.8,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['18', 'EfficientNet']",
+          "invented_terms": [
+            "18",
+            "EfficientNet"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.2
+        },
+        {
+          "id": "demo_p2_1",
+          "type": "chart",
+          "description": "This bar graph compares the precision and recall scores for different skin conditions using EfficientNet-B0 model. The x-axis lists the conditions: Melanocytic nevus, Melanoma, Benign keratosis, and Basal cell carcinoma. The y-axis represents the score. Precision is shown in blue bars, while recall is shown in orange bars. For each condition, the height of the blue bar indicates precision, and the height of the orange bar indicates recall. The graph shows that for all conditions, precision is higher than recall, with some conditions having higher precision than others.",
+          "seconds": 20.3,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 1.0
+        },
+        {
+          "id": "arxiv_p1_0",
+          "type": "diagram",
+          "description": "This figure is a flowchart illustrating the Continual Instruction Fine-Tuning (CIFT) workflow. It shows how a base language model \\( M_0 \\) is progressively fine-tuned on tasks \\( T_1, T_2, \\ldots, T_n \\) to create fine-tuned models \\( M_1, M_2, \\ldots, M_n \\). The figure emphasizes the generation of task-specific prompts, which are used to analyze the sentiment of sentences enclosed in square brackets within the text data. The figure includes labels such as \"Task 1: SST2,\" \"Text,\" \"Base Language Model \\( M_0 \\),\" and \"Evaluation.\"",
+          "seconds": 21.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['0', '2', 'Instruction', 'Tuning', 'CIFT']",
+          "invented_terms": [
+            "0",
+            "2",
+            "Instruction",
+            "Tuning",
+            "CIFT"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.75
+        },
+        {
+          "id": "arxiv_p2_1",
+          "type": "chart",
+          "description": "This figure is a line graph showing the performance of different models over multiple training episodes for a specific task labeled as \"SST2.\" The x-axis represents the number of training episodes, ranging from \"Base Performance\" to \"After Task 4,\" indicating the progression through tasks. The y-axis measures the performance metric, which appears to be accuracy or some other measure of effectiveness. Key observations include: 1. The solid blue line represents the model with the highest overall performance throughout the training process. 2. The solid orange line indicates the model with the least amount of forgetting, showing the smallest drop in performance compared to its initial baseline performance. 3. The graph shows variations in performance among different models, with each model represented by a different colored line (e.g., blue, orange, green, etc",
+          "seconds": 23.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (131 words)",
+          "invented_terms": [
+            "4",
+            "1",
+            "3",
+            "Base",
+            "After"
+          ],
+          "coverage": 0.5,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "arxiv_p3_2",
+          "type": "chart",
+          "description": "This bar graph compares the performance of different language models on the task SST2, focusing on catastrophic forgetting (reverse) and learning rates. The x-axis represents the change in performance, with positive values indicating better performance after learning and negative values indicating worse performance. The y-axis lists various model names, including Orca-2.7b, Phi-3.5-mini, phi-2, etc. Key observations: 1. **Phi-3.5-mini** stands out with minimal forgetting and moderate learning. 2. **Llama-2.7B-hf** shows significant learning but also some forgetting. 3. **Meta-Llama-3.8B** has high learning but also high forgetting. 4. **Llama-3.1-BB** and **Llama",
+          "seconds": 25.4,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['2.7', '2', '1', '3.8', '4', '3.1']",
+          "invented_terms": [
+            "2.7",
+            "2",
+            "1",
+            "3.8",
+            "4",
+            "3.1",
+            "Orca",
+            "Llama"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.5
+        },
+        {
+          "id": "kdu_p5_0",
+          "type": "flowchart",
+          "description": "This is a flowchart diagram showing the workflow of a proposed framework. The main parts of the diagram are labeled as follows: - Input Collector - Workload Profiler - Energy & Carbon Estimator - Virtualization Mapper - Execution Layer - Feedback Optimizer The arrows indicate the direction of data flow between these components. The \"Feedback Optimizer\" component receives carbon data and energy forecast from the \"Energy & Carbon Estimator.\" The \"Execution Layer\" processes the workload and interacts with the \"Virtualization Mapper,\" which then provides feedback to the \"Feedback Optimizer.\"",
+          "seconds": 19.0,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['The']",
+          "invented_terms": [
+            "The"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "sci7p1_p14_2",
+          "type": "science diagram",
+          "description": "The figure is labeled \"Figure 1.3 ▲ Parts of a flowering plant.\" It shows the main parts of a flowering plant, which are numbered from 1 to 11. The labels include: - 01. Tap root - 02. Lateral roots - 03. Root system - 04. Stem - 05. Lateral buds (Axillary buds) - 06. Leaves - 07. Apical bud - 08. Branches - 09. Fruits - 10. Flowers - 11. Shoot system The figure illustrates the different parts of a flowering plant, including its root system, stem, leaves, branches, flowers, fruits",
+          "seconds": 27.3,
+          "guardrail_ok": false,
+          "guardrail_reason": "repetition loop",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "sci7p1_p16_3",
+          "type": "science diagram",
+          "description": "The figure is a diagram showing the root system of a plant. It includes several roots extending outward from a central stem. There is no text or label present in the image. The figure illustrates the branching pattern and distribution of roots in a plant's root system.",
+          "seconds": 9.0,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 1.0
+        },
+        {
+          "id": "sci7p1_p21_7",
+          "type": "science diagram",
+          "description": "This is a labeled diagram showing the different parts of a leaf. The main parts visible in the figure are: - Petiole - Midrib - Veins - Veinlets - Leaf base - Leaf margin - Leaf blade The figure provides an illustration of these parts, which are essential for understanding the structure of leaves.",
+          "seconds": 13.1,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['Petiole', 'Midrib', 'Veins', 'The']",
+          "invented_terms": [
+            "Petiole",
+            "Midrib",
+            "Veins",
+            "The"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.3333333333333333
+        },
+        {
+          "id": "sci7p1_p29_12",
+          "type": "science diagram",
+          "description": "The figure is a comparative diagram showing the germination process of monocots and dicots. It includes two labeled figures: Figure 1.26, which illustrates the germination of a monocot, and Figure 1.27, which shows the germination of a dicot. Both figures highlight the cotyledons and leaves as key features during the germination process. The trend shown is that both monocots and dicots start with cotyledons before developing leaves, but the dicots have additional roots compared to the monocots.",
+          "seconds": 21.5,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 0.6666666666666666,
+          "spoken_coverage": 0.6666666666666666
+        },
+        {
+          "id": "geo6_p14_6",
+          "type": "map",
+          "description": "The figure is a political map of Sri Lanka showing its provinces and districts. The map includes the following labels and text: - Northern Province - North Central Province - North Western Province - Central Province - Western Province - Sabaragamuwa Province - Southern Province The map also highlights the main cities within each province and district. There is no specific trend, comparison, or relationship mentioned in the image.",
+          "seconds": 19.0,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['Sri', 'Lanka', 'Central', 'Sabaragamuwa', 'Southern', 'The']",
+          "invented_terms": [
+            "Sri",
+            "Lanka",
+            "Central",
+            "Sabaragamuwa",
+            "Southern",
+            "The"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "geo6_p17_10",
+          "type": "diagram",
+          "description": "The figure is a diagram showing cardinal directions. It includes the following labels: North, North East, North West, South, South East, South West, and West. The figure illustrates the relationship between these directions, with each direction pointing towards its respective quadrant on a compass.",
+          "seconds": 54.7,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 1.0
+        },
+        {
+          "id": "geo6_p17_9",
+          "type": "plan",
+          "description": "This is a labeled diagram showing the layout of a school garden. The main parts include a building, a tree, a well, a canteen, an office, a laboratory, a wall, a main road, and a bank of Ceylon. The diagram provides a visual representation of the arrangement of these elements within the garden.",
+          "seconds": 29.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['Ceylon']",
+          "invented_terms": [
+            "Ceylon"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.3333333333333333
+        },
+        {
+          "id": "ch10_p6_4",
+          "type": "diagram",
+          "description": "The figure is a circular diagram with five labeled sections, each representing a characteristic of a good business opportunity. The characteristics are: 1. Having demand 2. Ability to acquire required resources 3. Good business opportunity 4. Compliance with rules and regulations 5. Ability to face competition 6. Having an attractive earning The central part of the circle contains hands holding a small green plant, symbolizing growth and potential. The diagram suggests that all these characteristics are necessary for a successful business opportunity.",
+          "seconds": 21.4,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['1', '2', '3', '4', '5', '6']",
+          "invented_terms": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.4
+        },
+        {
+          "id": "ch10_p7_5",
+          "type": "diagram",
+          "description": "This figure illustrates the process of selecting a suitable business opportunity using a funnel metaphor. The top part of the funnel represents \"Thousands of ideas,\" which are then narrowed down through three stages: Macro analysis, Micro analysis, and SWOT analysis. At each stage, fewer ideas are left behind. By the end, only one idea remains at the bottom labeled \"The best business idea.\" This demonstrates how a large number of initial ideas is reduced to a single optimal choice through systematic analysis.",
+          "seconds": 18.4,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['This']",
+          "invented_terms": [
+            "This"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "ch10_p4_3",
+          "type": "text image",
+          "description": "The figure is a table with two columns: \"Business idea\" and \"Feasibility.\" The table lists two business ideas related to an incident where the sale of milk powder is prohibited: 1. **Opening a centre for breeding cattle** - Farmers opt for cattle farming due to increased future demand for fresh milk. As a result, they tend to breed animals of different categories that yield higher milk production. 2. **Setting up a mobile unit to sell fresh milk** - People tend to buy fresh milk from mobile units because fresh milk is available only in few places. The table explains how these ideas are generated based on the incident and their feasibility.",
+          "seconds": 80.8,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (111 words)",
+          "invented_terms": [
+            "1",
+            "2"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "maths6_p15_1",
+          "type": "pattern",
+          "description": "The figure on the left is a geometric shape with six petals, each petal divided into three sections by lines. The central part of the shape is yellow, and the outer sections are red, white, and blue. There is no text or label present. The figure on the right is a tessellation pattern composed of six equilateral triangles. Each triangle is colored differently: green, blue, and yellow. The pattern forms a repeating hexagonal grid. There is no clear trend, comparison, or relationship between the two figures as they represent different types of geometric shapes.",
+          "seconds": 25.7,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 0.5,
+          "spoken_coverage": 0.5
+        },
+        {
+          "id": "maths6_p16_2",
+          "type": "pattern",
+          "description": "The figure is a spiral staircase with multiple loops. The main parts include the spiral shape, the horizontal steps, and the vertical risers. There is no text present in the image. The spiral staircase demonstrates a continuous increase in height as it ascends, showing a linear relationship between the number of loops and the height reached.",
+          "seconds": 12.9,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 0.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "hist6_p12_6",
+          "type": "illustration",
+          "description": "The figure is an illustration showing the layers of the Earth's crust. It includes a cross-sectional view of the Earth with different layers labeled as \"Present\" and \"Past.\" The \"Present\" layer represents the current surface, while the \"Past\" layer represents the Earth's history. The illustration also shows buildings on the surface, indicating human activity. The text at the bottom suggests that we can learn about history by digging through the layers of the Earth.",
+          "seconds": 64.8,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['Present']",
+          "invented_terms": [
+            "Present"
+          ],
+          "coverage": 0.6666666666666666,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "hist6_p19_14",
+          "type": "illustration",
+          "description": "This figure is a simplified evolutionary diagram showing the progression of humans from an ape-like ancestor to modern humans. The figure includes four stages labeled as follows: 1. **First Stage**: An ape-like creature with a more ape-like body structure. 2. **Second Stage**: A more upright stance, indicating early bipedalism. 3. **Third Stage**: Further development of bipedalism and increased brain size. 4. **Fourth Stage**: Modern human form with upright posture and larger brain. The caption states that humans evolved from an ape into a well-developed human over a period of 2.5 million years. The figure illustrates the gradual transformation from an ape-like creature to a fully developed human over time.",
+          "seconds": 52.2,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['1', '2', '3', '4', 'Stage', 'Further']",
+          "invented_terms": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "Stage",
+            "Further",
+            "Modern"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "hist6_p11_5",
+          "type": "illustration",
+          "description": "The figure is a side-by-side comparison of ancient and modern Chinese characters. The left side shows a character from 250 B.C., and the right side shows a character from 1200 A.D. The text \"250 B.C.\" is labeled on the left side, and \"1200 A.D.\" is labeled on the right side. The comparison highlights the evolution of Chinese characters over time, with the character on the left being more simplistic and the one on the right showing more complex strokes.",
+          "seconds": 23.9,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['250', '1200', 'Chinese']",
+          "invented_terms": [
+            "250",
+            "1200",
+            "Chinese"
+          ],
+          "coverage": 0.5,
+          "spoken_coverage": 0.0
+        }
+      ]
+    },
+    "smolvlm-500m": {
+      "coverage": 0.716,
+      "guardrail_pass": 0.19,
+      "ungrounded_per_description": 3.43,
+      "spoken_coverage": 0.263,
+      "mean_seconds": 16.0,
+      "peak_vram_gb": 1.5,
+      "load_seconds": 9.2,
+      "rows": [
+        {
+          "id": "demo_p2_0",
+          "type": "chart",
+          "description": "The figure shows the validation accuracy of three different architectures over the number of training epochs. The x-axis represents the number of epochs, ranging from 0 to 100. The y-axis represents the validation accuracy, ranging from 0 to 1. The three architectures are labeled as follows: 1. **ResNet-18**: This is the baseline model, which is the default model used in the training process. It has a high accuracy of around 90%. 2. **ResNet-16**: This model has a slightly higher accuracy than the ResNet-18 model, but it is still relatively low. 3. **EfficientNet-BO**: This model has the highest accuracy among the three, reaching around 95%. It",
+          "seconds": 19.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['0', '100', '18', '90', '2', '16']",
+          "invented_terms": [
+            "0",
+            "100",
+            "18",
+            "90",
+            "2",
+            "16",
+            "3",
+            "95",
+            "This"
+          ],
+          "coverage": 0.6,
+          "spoken_coverage": 0.2
+        },
+        {
+          "id": "demo_p2_1",
+          "type": "chart",
+          "description": "The figure depicts the precision and recall values for four different classes: Melanocytic nevus, melanoma, benign keratosis, and basal cell carcinoma. The precision is measured as a percentage, while the recall is measured as a percentage. The precision and recall values are plotted on a linear scale from 0 to 1, with 100% on one end and 0% at the other. Melanocytic nevus has the highest precision and recall values. The precision is approximately 95% and the recall is approximately 95%. Melanoma has the second-highest precision and recall values. The precision is approximately 90% and the recall is approximately 90%. Benign keratosis has the lowest precision and recall values. The precision is",
+          "seconds": 18.4,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (112 words)",
+          "invented_terms": [
+            "0",
+            "1",
+            "100",
+            "95",
+            "90"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "arxiv_p1_0",
+          "type": "diagram",
+          "description": "Figure 1: The figure illustrates the Continual Finetuning workflow. M0 represents the base language model, and subsequent models M1, M2, . . . , Mn denote the fine- tuned versions after training on tasks T1, T2, . . . , Tn. The figure also highlights the process of generating task- specific prompts. ### Continual Finetuning #### Task N - **Task N**: SST2 #### Analysis - **Analyze the sentiment of the sentence enclosed in square brackets, determine if it is positive or negative, and return the answer as the corresponding sentiment label \"positive\" or \"negative\". #### Evaluation - **Evaluate the sentiment of the sentence enclosed in square brackets,",
+          "seconds": 17.3,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['Analysis', 'Evaluate']",
+          "invented_terms": [
+            "Analysis",
+            "Evaluate"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.75
+        },
+        {
+          "id": "arxiv_p2_1",
+          "type": "chart",
+          "description": "The figure shows the performance of five different models across a series of training episodes for the task SST2. The models are represented by different colors: blue, orange, green, red, and purple. The x-axis represents the training episode number, while the y-axis represents the performance metric. The performance metric is measured as the percentage of correct answers out of the total number of correct answers. The performance metric is calculated by taking the difference between the actual and predicted values for each training episode. The predicted values are calculated using a model that takes into account the training data and the task. The performance metrics are as follows: - Blue: Llama-3.2-2.1B - Orange: Llama-3.2-2",
+          "seconds": 18.1,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (114 words)",
+          "invented_terms": [
+            "3.2",
+            "2.1",
+            "Llama"
+          ],
+          "coverage": 0.75,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "arxiv_p3_2",
+          "type": "chart",
+          "description": "The figure shows a bar graph with two columns, one labeled \"Learning\" and the other labeled \"Forgetting.\" The x-axis represents the change in performance, ranging from -0.4 to 0.2, while the y-axis represents the model performance, ranging from 0.2 to 0.8. The bar chart is divided into two main categories: \"Learning\" and \"Forgetting.\" The \"Learning\" column is further divided into three subcategories: \"Learning,\" \"Learning,\" and \"Learning.\" The \"Forgetting\" column is divided into three subcategories: \"Learning,\" \"Learning,\" and \"Learning.\" Here is a detailed breakdown of the data: - **Learning**: - Phi-3.5-mini",
+          "seconds": 20.1,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['0.4', '0.2', '0.8', 'Here']",
+          "invented_terms": [
+            "0.4",
+            "0.2",
+            "0.8",
+            "Here"
+          ],
+          "coverage": 0.75,
+          "spoken_coverage": 0.5
+        },
+        {
+          "id": "kdu_p5_0",
+          "type": "flowchart",
+          "description": "Input Collector which is connected with Workload Profiler which is then connected with Energy & Carbon Estimator which is further connected with Virtualization Mapper. Virtualization Mapper is connected with Execution Layer which is then connected with Feedback Optimizer. Feedback Optimizer is connected with both Energy & Carbon Estimator and Carbon data, energy forecast.",
+          "seconds": 9.0,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 0.75,
+          "spoken_coverage": 0.75
+        },
+        {
+          "id": "sci7p1_p14_2",
+          "type": "science diagram",
+          "description": "The image is a detailed diagram of a flowering plant, specifically a tomato plant. Here is a detailed description of the image: ### Plant Description 1. **Tap Root**: The first part of the plant is the tap root. It is located at the base of the plant and is responsible for absorbing water and nutrients from the soil. 2. **Branches**: The second part of the plant is the branches. These are the elongated, branching structures that support the leaves and flowers. 3. **Lateral Roots**: The third part of the plant is the lateral roots. These are the roots that grow laterally (sideways) from the main root. 4. **Root System**: The fourth part of the plant is the root system. It consists of the roots that",
+          "seconds": 19.2,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (125 words)",
+          "invented_terms": [
+            "2",
+            "3",
+            "4",
+            "Description"
+          ],
+          "coverage": 0.75,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "sci7p1_p16_3",
+          "type": "science diagram",
+          "description": "The image depicts a detailed diagram of a plant root system. The root system is depicted in a cross-sectional view, showing the root structure from the top down. The root system consists of a series of roots branching out from the main root, which is depicted as a central, elongated structure. ### Detailed Description: 1. **Root Structure**: - **Main Root**: The central structure of the image is the main root. It is depicted as a long, thin, and elongated cylinder. - **Branching**: The root system is depicted with multiple branches extending from the main root. These branches are depicted as thin, elongated lines that extend outward from the main root. 2. **Root Branches**: - **Primary Branches**: The primary branches are depicted",
+          "seconds": 17.0,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (121 words)",
+          "invented_terms": [
+            "1",
+            "2",
+            "Description",
+            "Structure",
+            "Main",
+            "Root",
+            "The",
+            "Branches",
+            "Primary"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "sci7p1_p21_7",
+          "type": "science diagram",
+          "description": "Veins, Petiole, Midrib, Veins, Veins, Veins, Midrib, Leaf margin, Leaf blade.",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['Petiole', 'Midrib', 'Veins']",
+          "invented_terms": [
+            "Petiole",
+            "Midrib",
+            "Veins"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.3333333333333333
+        },
+        {
+          "id": "sci7p1_p29_12",
+          "type": "science diagram",
+          "description": "The image is a diagram illustrating the process of germination of a plant. The diagram is divided into two main sections: the first section shows the germination process of a plant, and the second section shows the subsequent stages of the plant's growth. ### Diagram 1: Germination of a Plant **Description:** - **Plant:** The diagram shows a plant with a green stem and leaves. - **Roots:** The roots are visible and extend downward. - **Stem:** The stem is visible and extends upward. - **Leaves:** The leaves are visible and extend outward. - **Germination:** The plant is shown with its seeds. **Analysis:** 1. **Germination Process:** - The plant has seeds that are small,",
+          "seconds": 17.4,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (112 words)",
+          "invented_terms": [
+            "1",
+            "Plant",
+            "Description",
+            "The",
+            "Process"
+          ],
+          "coverage": 0.6666666666666666,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "geo6_p14_6",
+          "type": "map",
+          "description": "The image is a detailed map of a geographical region, specifically focusing on the province of Jaffna in Sri Lanka. The map is color-coded to represent different administrative divisions and boundaries. Here is a detailed description of the map: ### Map Description #### Provinces and Districts - **Northern Province**: This is the largest province in the map. It is colored in a light purple. - **Northern Central Province**: This is located to the north of the Northern Province. It is colored in a light purple. - **Central Province**: This is located to the central part of the map. It is colored in a light green. - **Eastern Province**: This is located to the east of the Central Province. It is colored in a light green. -",
+          "seconds": 18.6,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (126 words)",
+          "invented_terms": [
+            "Jaffna",
+            "Sri",
+            "Lanka",
+            "Map",
+            "Description",
+            "Provinces",
+            "Districts",
+            "This",
+            "Central"
+          ],
+          "coverage": 0.6666666666666666,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "geo6_p17_10",
+          "type": "diagram",
+          "description": "Figure 1.4 Diagram of directions. North-West-South-East-East-South-West North-East-South-West-South-East-North North-West-South-East-East-South-West-East-South-West-East-South-East-West-North-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East-South-West-East",
+          "seconds": 18.9,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 1.0
+        },
+        {
+          "id": "geo6_p17_9",
+          "type": "plan",
+          "description": "This plan shows the layout of the school garden. The garden is divided into three main sections: the boundary, the building, and the canteen. The boundary is a rectangular area that runs along the top of the image. It is bordered by the tree, the canteen, and the office. The tree is located at the top left corner of the boundary. The canteen is located at the top right corner of the boundary. The office is located at the bottom left corner of the boundary. The building is located in the middle of the boundary. It is a rectangular structure with a roof. The building is surrounded by the boundary. The canteen is located at the bottom center of the boundary. It is a rectangular structure with a roof. The canteen is",
+          "seconds": 18.9,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (132 words)",
+          "invented_terms": [],
+          "coverage": 0.3333333333333333,
+          "spoken_coverage": 0.3333333333333333
+        },
+        {
+          "id": "ch10_p6_4",
+          "type": "diagram",
+          "description": "Figure 7.3- Characteristics of a good business opportunity. The image is a diagram that illustrates the characteristics of a good business opportunity. The diagram is divided into four main sections, each representing a different aspect of a good business opportunity. ### 1. Ability to acquire the required resources - The leftmost section of the diagram is labeled \"Ability to acquire the required resources.\" This section is represented by a hand holding a stack of objects, including a wrench, a screwdriver, and a hammer. The hand is positioned in a way that suggests it is actively seeking or acquiring the required resources. ### 2. Having demand - The second section of the diagram is labeled \"Having demand.\" This section is represented by a hand holding a stack of objects,",
+          "seconds": 19.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (128 words)",
+          "invented_terms": [
+            "1",
+            "2",
+            "This"
+          ],
+          "coverage": 0.6,
+          "spoken_coverage": 0.4
+        },
+        {
+          "id": "ch10_p7_5",
+          "type": "diagram",
+          "description": "The figure shows the process of selecting a suitable business opportunity. The diagram is divided into two main parts: macro analysis and micro analysis. ### Macro Analysis - **10 business ideas** - **03 business ideas** ### Micro Analysis - **SWOT analysis** ### SWOT Analysis - **The best business idea** ### The Best Business Idea - **The best business idea** ### Analysis - **The best business idea** is the one that has the most business ideas. - **The best business idea** is the one that has the most business ideas. - **The best business idea** is the one that has the most business ideas. - **The best business idea** is the one that has",
+          "seconds": 17.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (113 words)",
+          "invented_terms": [],
+          "coverage": 0.75,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "ch10_p4_3",
+          "type": "text image",
+          "description": "The image is a table that presents information about a business idea. The table is divided into two main columns: \"Business idea\" and \"Feasibility.\" The table is structured as follows: | Business idea | Feasibility | |--------------|---------------| | Opening a centre for breeding cattle | Farmers opt for cattle farming due to the increase in future demand for fresh milk. As a result, they tend to breed animals of different categories which give a higher yield. | | Setting up a mobile unit to sell fresh milk | People tend to buy fresh milk from mobile units since fresh milk is available only in few places. | The table is designed to help readers understand the feasibility of each business idea. The table is divided into two main sections: ###",
+          "seconds": 18.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (130 words)",
+          "invented_terms": [],
+          "coverage": 0.75,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "maths6_p15_1",
+          "type": "pattern",
+          "description": "**Figure Description:** The image features two distinct geometric shapes that are visually distinct and easily recognizable. The left shape is a flower-like structure with a repeating pattern of petals. The petals are colored in red, white, and yellow, creating a symmetrical and visually appealing design. The central part of the flower is a stylized flower with multiple petals, which are colored in red, white, and yellow. The flower's central part is a stylized flower with multiple petals, which are colored in red, white, and yellow. The petals are arranged in a radial pattern, with the central part of the flower being the most prominent. The right shape is a grid of overlapping circles. The circles are colored in various shades of blue, yellow, and green. The circles are arranged in a",
+          "seconds": 18.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (131 words)",
+          "invented_terms": [
+            "Description",
+            "The"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "maths6_p16_2",
+          "type": "pattern",
+          "description": "In this diagram, there is a large arch shape. The arch shape is made up of many thin, curving lines that are all the same color. The lines are arranged in a way that they curve around the arch shape.",
+          "seconds": 5.8,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 0.5,
+          "spoken_coverage": 0.5
+        },
+        {
+          "id": "hist6_p12_6",
+          "type": "illustration",
+          "description": "The image is a diagram illustrating the concept of history. The diagram is divided into two main sections: the present and the past. The present section is depicted as a large, rectangular block with a blue background. This section is labeled \"Present\" and contains several elements that represent different aspects of history. ### Present Section: 1. **Top Left Corner**: A small, simple drawing of a person holding a magnifying glass. This person is wearing a hat and has a surprised expression. 2. **Top Center**: A small, simple drawing of a skull with a crossbones. This skull is positioned in a way that suggests it is a symbol of death or a historical event. 3. **Top Right Corner**: A small, simple drawing of a person holding a shovel. This",
+          "seconds": 19.0,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (128 words)",
+          "invented_terms": [
+            "1",
+            "2",
+            "3",
+            "Present",
+            "Section",
+            "Left",
+            "Corner",
+            "Center",
+            "Right"
+          ],
+          "coverage": 0.6666666666666666,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "hist6_p19_14",
+          "type": "illustration",
+          "description": "Fig. 2.8. Man evolved from an ape into a well developed human over a period of 2.5 million years.",
+          "seconds": 4.2,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 0.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "hist6_p11_5",
+          "type": "illustration",
+          "description": "The image is a scientific illustration of a microscopic view of a biological sample. The sample is labeled as \"1200 A.D.\" and is part of a larger study, \"250 B.C.\" The image is divided into two main sections: the upper section and the lower section. ### Upper Section: - **Description**: The upper section shows a detailed microscopic view of a biological sample. The sample appears to be a complex structure with multiple layers and possibly a network of interconnected structures. The image is characterized by a high level of detail, with each layer and structure clearly visible. - **Text**: The text in the upper section reads \"1200 A.D.\" which likely refers to the year 1200, but the exact",
+          "seconds": 17.3,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (118 words)",
+          "invented_terms": [
+            "1200",
+            "250",
+            "The",
+            "Section",
+            "Description"
+          ],
+          "coverage": 0.5,
+          "spoken_coverage": 0.0
+        }
+      ]
+    },
+    "florence-2": {
+      "coverage": 0.688,
+      "guardrail_pass": 0.095,
+      "ungrounded_per_description": 1.95,
+      "spoken_coverage": 0.263,
+      "mean_seconds": 3.5,
+      "peak_vram_gb": 0.65,
+      "load_seconds": 9.8,
+      "rows": [
+        {
+          "id": "demo_p2_0",
+          "type": "chart",
+          "description": "The image is a line graph that shows the relationship between accuracy and epoch. The x-axis of the graph is labeled \"Accuracy\" and the y-axis is labeled as \"Custom network\". There are three lines in the graph, each representing a different type of accuracy. The first line is blue, the second line is green, and the third line is red. The lines are plotted on a white background. The first line on the graph shows that the accuracy of the accuracy is higher than the rest of the network, with the exception of the exception. The second line shows that it is lower than the effect of the effect. The third line shows a decrease in the accuracy, with a slight increase in the number of customers. The fourth line shows an",
+          "seconds": 6.2,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (132 words)",
+          "invented_terms": [],
+          "coverage": 0.2,
+          "spoken_coverage": 0.2
+        },
+        {
+          "id": "demo_p2_1",
+          "type": "chart",
+          "description": "The image is a bar graph that shows the number of patients who have been diagnosed with cancer. The x-axis of the graph is labeled \"Score\" and the y-axis is labeled as \"Precision Recall\". There are six bars in the graph, each representing a different type of cancer: Melanocyte, Melanoma, Benign keratosis, and Basal cell carcinoma. The bars are arranged in ascending order, with the highest bar at the top and the lowest at the bottom. The first bar is blue, the second is orange, the third is yellow, the fourth is red, the fifth is green, the sixth is purple, the seventh is orange and the eighth is blue. The bars are labeled with the names of the",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (119 words)",
+          "invented_terms": [
+            "Melanocyte"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "arxiv_p1_0",
+          "type": "diagram",
+          "description": "The image is a flowchart that explains the continuous instruction fine tuning process. It is divided into two sections. The first section is titled \"Continual Instruction Fine Tuning\" and it explains that the process involves analyzing the sentiment of the sentence enclosed in square brackets, determine if it is positive or negative, and return the answer as the corresponding sentiment label (positive or negative). The second section is labeled \"Test: [data_point_sentence] =\". At the top of the flowchart, there is a label that reads \"Task 1: 5572\". Below the label, there are two boxes, one labeled \"Evaluation\" and the other labeled \"M1\". The first box is labeled as \"Base Evaluation\". The second box is labelled as",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (116 words)",
+          "invented_terms": [
+            "5572",
+            "Instruction",
+            "Tuning",
+            "Test"
+          ],
+          "coverage": 0.5,
+          "spoken_coverage": 0.75
+        },
+        {
+          "id": "arxiv_p2_1",
+          "type": "chart",
+          "description": "The image is a line graph that shows the performance over training episodes. The x-axis of the graph is labeled \"Performance Over Training Episodes\" and the y-axis is labeled as \"Base Performance\". There are six lines in the graph, each representing a different stage of the performance. The first line is blue, the second line is orange, the third line is green, the fourth line is red, the fifth line is yellow, the sixth line is pink, and the seventh line is purple. The lines are arranged in a diagonal line, with the blue line at the top and the orange line at bottom. The graph shows that the performance of a training episode has increased from 0.95 to 0.80, with a peak of 0.75",
+          "seconds": 3.6,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (125 words)",
+          "invented_terms": [
+            "Base"
+          ],
+          "coverage": 0.25,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "arxiv_p3_2",
+          "type": "chart",
+          "description": "The image is a bar graph that shows the relationship between learning and forgetting for each model. The x-axis of the graph is labeled \"Learning vs Forgetting for Each Model\" and the y-axis is labeled as \"Change in Performance\". The bars are arranged in a vertical axis, with each bar representing a different model. The first bar is labeled with the names of the models, including \"Orca-2-7b\", \"Phi-3-5-mini\", \"Qwen-2.5-7B\", and \"Meta-Lama-3.3-8B\". The second bar is colored in orange, representing the number of models in each model, and the third bar is color-coded in green. The fourth bar is",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['2', '7', '5', '2.5', '3.3', '8']",
+          "invented_terms": [
+            "2",
+            "7",
+            "5",
+            "2.5",
+            "3.3",
+            "8",
+            "Orca",
+            "Qwen",
+            "Meta",
+            "Lama"
+          ],
+          "coverage": 0.75,
+          "spoken_coverage": 0.5
+        },
+        {
+          "id": "kdu_p5_0",
+          "type": "flowchart",
+          "description": "The image is a flowchart that shows the process of creating a virtualization mapper in a project. It consists of four steps: Input Collector, Workload Profiler, Energy & Carbon Estimator, Virtualization Mapper, and Execution Layer. The first step is the input collector, which is a tool used to collect and analyze data from a project such as carbon data, energy forecast, and virtualization. The second step is an execution layer, which allows the user to feedback the project. The third step is a feedback optimizer, which helps the project to optimize the performance of the project's performance. Overall, the flowchart shows that the project is designed to help the user understand the process in detail and understand the different stages of the process.",
+          "seconds": 3.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (123 words)",
+          "invented_terms": [],
+          "coverage": 0.75,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "sci7p1_p14_2",
+          "type": "science diagram",
+          "description": "The image is a diagram of a flowering plant. It shows the parts of the plant, including the main parts labeled from 1 to 11. On the left side of the image, there is a label that reads \"Activity 1.2\". The label also mentions that the plant is a tap root, which is a type of root system used to grow tomatoes. In the center of the diagram, there are two branches, one with a red tomato and the other with a green stem. The branches are labeled with numbers from 0 to 9, indicating the number of leaves in each branch. The root system is labeled as \"Lateral roots\", \"Root system\", and \"Stem\". At the bottom of the label, it says \"Parts of a Flower",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (126 words)",
+          "invented_terms": [
+            "0",
+            "9",
+            "Flower"
+          ],
+          "coverage": 0.75,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "sci7p1_p16_3",
+          "type": "science diagram",
+          "description": "The image is a cross-section of a tree branch. The branch is drawn in a simple, cartoon-like style with thin, curved lines and curves. The lines are arranged in a radial pattern, with the largest line at the top and the smallest at the bottom. The roots of the branch are visible, and they are connected by thin, black lines. The background is a light orange color, and there is a black line on the right side of the image, which appears to be a horizontal line.",
+          "seconds": 2.7,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 1.0
+        },
+        {
+          "id": "sci7p1_p21_7",
+          "type": "science diagram",
+          "description": "The image is a cross-section of a leaf, showing the different parts of the leaf. The leaf is green in color and has a long, slender stem with multiple veins running through it. The veins are labeled with the names of the veins, including \"Veins\", \"Petiole\", \"Midrib\", and \"Veinlets\". The leaf base is labeled as \"leaf margin\" and is located on the left side of the image. On the right side, there is a leaf blade labeled as a leaf margin. The blade is also labeled as an leaf blade. There are also several other veins visible in the image, including a petiole, a midrib, and a veinlets. These veins are responsible for the growth and development of",
+          "seconds": 3.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (118 words)",
+          "invented_terms": [
+            "Veins",
+            "Petiole",
+            "Midrib"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.3333333333333333
+        },
+        {
+          "id": "sci7p1_p29_12",
+          "type": "science diagram",
+          "description": "The image is a diagram that shows the growth of a monocot plant. On the left side of the image, there is a cross-section of the plant, showing the different stages of growth. On the right side, there are two stages of the growth process. The first stage shows the plant with its leaves and roots. The leaves are green and the roots are brown. The plant has a long, thin stem with a pointed tip. The roots are visible at the bottom of the diagram. In the first stage, the plant has two leaves, one labeled \"Cotyledon\" and the other labeled \"Leaves\". The leaves have a small, oval-shaped root and are attached to the stem. The soil around the plant is brown",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (123 words)",
+          "invented_terms": [
+            "Cotyledon"
+          ],
+          "coverage": 0.3333333333333333,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "geo6_p14_6",
+          "type": "map",
+          "description": "The image is a map of the province boundary of the main cities of Sri Lanka. The map is color-coded, with different shades of pink, orange, yellow, green, and blue representing different regions of the country. The provinces are labeled with their names, such as \"Northern Province\", \"North Central Province\", and \"Eastern Province\". The map also shows the major cities and towns within the province, including the northern province, the eastern province, and the southern province. There are also major towns and villages scattered throughout the map, as well as major cities such as the Great Lakes and the Great Barrier Reef. Overall, the map is a detailed representation of the region, showing the boundaries of the provinces and their boundaries.",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (121 words)",
+          "invented_terms": [
+            "Sri",
+            "Lanka",
+            "Central",
+            "Great",
+            "Lakes",
+            "Barrier",
+            "Reef"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "geo6_p17_10",
+          "type": "diagram",
+          "description": "The image is a circular diagram with six points connected by arrows. The points are labeled \"North West\", \"North East\", \"West\", \"South West\", and \"South East\". The arrows are pointing in different directions, indicating the direction of the points. The background of the diagram is a light green color.",
+          "seconds": 2.0,
+          "guardrail_ok": true,
+          "guardrail_reason": "ok",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 1.0
+        },
+        {
+          "id": "geo6_p17_9",
+          "type": "plan",
+          "description": "The image is a map of a building layout. It is divided into four sections, each representing a different aspect of the building. The first section is labeled \"Boundary\" and has a green circle in the center. The second section is titled \"Well\" and is labeled as \"Canteen\". The third section is labelled as \"Office\". The fourth section is called \"Laboratory\". The fifth section is marked as \"Wall\" and contains a tree. The sixth section is named \"Bank of Ceylon\". There are also two other sections labeled \"Building\" and \"Main road\". These sections are labeled \"Tree\". The first section has a \"X\" and the second section has an \"X\". This section is likely used to indicate the location of",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (119 words)",
+          "invented_terms": [
+            "Well",
+            "Wall",
+            "Bank",
+            "Ceylon",
+            "Main"
+          ],
+          "coverage": 0.6666666666666666,
+          "spoken_coverage": 0.3333333333333333
+        },
+        {
+          "id": "ch10_p6_4",
+          "type": "diagram",
+          "description": "The image is a circular diagram that represents the four stages of a good business opportunity. The diagram is divided into four sections, each representing a different stage of the process. The first section is labeled \"Ability to acquire the required resources\" and shows a pair of hands holding a small plant. The second section is titled \"Good business opportunity\" and has a label that reads \"Having demand\". The third section is labelled \"Compliance with the rules and regulation\". The fourth section is called \"ABILITY to face the competition\". In the center of the diagram, there is an illustration of a hand holding a plant, representing the concept of good business opportunities. The illustration is surrounded by a green circle with a white background. The text is written in black font and is centered",
+          "seconds": 3.6,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (134 words)",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 0.4
+        },
+        {
+          "id": "ch10_p7_5",
+          "type": "diagram",
+          "description": "The image is an illustration of a funnel with a blue background. The funnel is divided into three sections. The top section is labeled \"Thousands of ideas\" and has a title that reads \"10 business ideas\". Below the title, there is a description of the funnel, which states that it is a micro analysis tool used to analyze and analyze data. The bottom section is titled \"SWOT analysis\" and lists the different types of business ideas that can be used to create a successful business idea. The first section has a list of 10 business ideas, the second section has 10 micro analysis tools, and the third section has three business ideas. The image also has a yellow circle in the center, which could represent the SWOT (SWOT) tool.",
+          "seconds": 3.5,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (129 words)",
+          "invented_terms": [],
+          "coverage": 0.75,
+          "spoken_coverage": 0.25
+        },
+        {
+          "id": "ch10_p4_3",
+          "type": "text image",
+          "description": "The image is a table that explains how businesses should generate business ideas through the changes that happen in the environment and should evaluate the feasibility of each idea. The table is divided into three columns. The first column is titled \"Business idea\" and it explains how ideas are generated relating to an incident and their feasibility. The second column is labeled \"Incident: \"sale of milk powder is prohibited\" - a news\". The third column is labelled \"Feasibility\". There are three bullet points in the table: - Opening a centre for breeding cattle - Farmers opt for cattle farming due to the increase in future demand for fresh milk - As a result they tend to breed animals of different categories which give a higher yield - Setting up a mobile unit",
+          "seconds": 3.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (132 words)",
+          "invented_terms": [],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "maths6_p15_1",
+          "type": "pattern",
+          "description": "The image shows two geometric shapes, one in red and the other in yellow. The red shape is a flower-like design with a yellow center and six petals radiating outwards from the center. The petals are arranged in a symmetrical pattern, with each petal having a different color - red, yellow, green, blue, and orange. The yellow petal is in the center of the flower, while the blue petals on the outer edges are on the inner edges. The red shape has a larger flower in the middle, with a smaller flower on the left side. The center is a darker shade of red, and the petals have a lighter shade of yellow. There are also several smaller circles scattered throughout the flower. The circles are of different sizes",
+          "seconds": 3.7,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (129 words)",
+          "invented_terms": [],
+          "coverage": 0.5,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "maths6_p16_2",
+          "type": "pattern",
+          "description": "The image is a 3D rendering of an arch made up of curved lines. The lines are arranged in a zigzag pattern, creating a wave-like effect. The arch appears to be made of a shiny, metallic material, possibly metal or plastic. The background is white, making the purple lines stand out. The image is labeled with the word \"niche\" in the top left corner.",
+          "seconds": 2.0,
+          "guardrail_ok": false,
+          "guardrail_reason": "mentions terms not visible in the figure or its text: ['3']",
+          "invented_terms": [
+            "3"
+          ],
+          "coverage": 0.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "hist6_p12_6",
+          "type": "illustration",
+          "description": "The image is a cross-section of a large, rectangular structure with multiple layers. The layers are arranged in a grid-like pattern, with the top layer being the largest and the bottom layer being smaller. On top of the structure, there are several small, rectangular structures, which appear to be buildings or structures. The structures are labeled with the names of the different types of buildings, such as \"Present\", \"Past\", and \"Past\". On the right side of the image, there is a text that reads \"Most of the things that existed in the past are now buried. Their ruins are still remaining in the soil layers of the earth. We can learn about history by digging deeper soil.\" This suggests that the image is meant to illustrate the process of digging deeper",
+          "seconds": 3.6,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (131 words)",
+          "invented_terms": [
+            "Present",
+            "This"
+          ],
+          "coverage": 1.0,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "hist6_p19_14",
+          "type": "illustration",
+          "description": "The image shows four silhouettes of a chimpanzee in different stages of evolution. The chimpanzee is shown in three different positions, from left to right. The first chimpanzee on the left is standing on all fours, with its head turned to the side and its body facing towards the right side of the image. It appears to be in a crouching position, with one hand on its hip and the other on its hind legs. The second chimpanzee has its arms stretched out to the sides and its head tilted downwards, as if it is walking or crouching down. The third chimpanzee appears to have its front legs bent at the knees and its tail curled around its body. All four chimpanzee figures are black in color and are standing on a white",
+          "seconds": 3.6,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (133 words)",
+          "invented_terms": [],
+          "coverage": 0.5,
+          "spoken_coverage": 0.0
+        },
+        {
+          "id": "hist6_p11_5",
+          "type": "illustration",
+          "description": "The image is a collage of four square tiles, each with a different pattern. The tiles are arranged in a grid-like pattern, with each tile having a different color and texture. The first tile on the top left shows a cross, which is a symbol of Christianity. The cross is white and appears to be made up of small dots or lines. The background of the tiles is a dark green color, and the edges are a lighter shade of green. In the middle tile, there is a black and white image of a person's face. The person's eyes are closed and their mouth is slightly open, as if they are in a peaceful or relaxed state. The image is labeled with the text \"250 B.C.\" and \"1200 A.",
+          "seconds": 3.6,
+          "guardrail_ok": false,
+          "guardrail_reason": "too long (129 words)",
+          "invented_terms": [
+            "250",
+            "1200",
+            "Christianity"
+          ],
+          "coverage": 0.5,
+          "spoken_coverage": 0.0
+        }
+      ]
+    }
+  },
+  "baselines": {
+    "template": {
+      "coverage": 0.0
+    },
+    "caption": {
+      "coverage": 0.183
+    },
+    "template+caption (the fallback)": {
+      "coverage": 0.183
+    }
+  }
+}

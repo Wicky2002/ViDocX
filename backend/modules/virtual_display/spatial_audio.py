@@ -90,14 +90,21 @@ CONFIDENCE_EARCON_FRAME = "continuation"
 # confidence cue layered on top of it.
 EARCON_OVERTONE_RATIO = 2.0
 EARCON_OVERTONE_AMPLITUDE = 1.0 / 3.0
+# Third provenance timbre: content written by a VISION model from a picture ("vision"). A perfect
+# fifth above the fundamental (ratio 1.5) rather than tier2's octave, so the three sounds -- pure
+# (certain, extractive), octave (generated from text), fifth (generated from an image) -- are
+# distinguishable by timbre alone at the same pitch and loudness.
+EARCON_VISION_OVERTONE_RATIO = 1.5
+EARCON_VISION_OVERTONE_AMPLITUDE = 0.4
 
 
 def generate_earcon(frame_type: str, confidence: str = "tier1") -> "AudioSegment":
     """
     Short mono tone marking the structural frame of the upcoming paragraph
     (pitch, see EARCON_FREQUENCIES_HZ) and, independently, whether its
-    content is Tier 1 (certain, "tier1", the default) or a Tier 2
-    validated generation ("tier2") -- timbre. Centering/positioning is the
+    content is Tier 1 (certain, "tier1", the default), a Tier 2
+    validated generation ("tier2"), or a description written by a vision
+    model from a picture ("vision") -- timbre. Centering/positioning is the
     caller's job. Passing no confidence argument reproduces the exact
     original pure-sine tone byte-for-byte, so every existing caller is
     unaffected until deliberately wired to pass "tier2" (Aug 12).
@@ -113,9 +120,14 @@ def generate_earcon(frame_type: str, confidence: str = "tier1") -> "AudioSegment
     envelope[-fade_samples:] = np.linspace(1, 0, fade_samples)
 
     waveform = np.sin(2 * np.pi * freq * t)
-    if confidence == "tier2":
-        overtone = np.sin(2 * np.pi * freq * EARCON_OVERTONE_RATIO * t)
-        waveform = waveform + EARCON_OVERTONE_AMPLITUDE * overtone
+    overtone_spec = {
+        "tier2": (EARCON_OVERTONE_RATIO, EARCON_OVERTONE_AMPLITUDE),
+        "vision": (EARCON_VISION_OVERTONE_RATIO, EARCON_VISION_OVERTONE_AMPLITUDE),
+    }.get(confidence)
+    if overtone_spec is not None:
+        ratio, amplitude = overtone_spec
+        overtone = np.sin(2 * np.pi * freq * ratio * t)
+        waveform = waveform + amplitude * overtone
         # Normalize to the waveform's OWN actual peak, not a divisor
         # assuming the two partials peak simultaneously -- they don't:
         # harmonically related sinusoids peak at different phases, so the
