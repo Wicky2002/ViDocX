@@ -1,0 +1,916 @@
+{
+ "figs": [
+  {
+   "figure_id": "pbj_00",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_00.png",
+   "caption": "",
+   "context": "",
+   "page": 0,
+   "inner_text": "",
+   "src": "Appletons_School_Readers-_First_Read p16",
+   "_panel": {
+    "kind": "text_panel",
+    "description": "12 LESSON II. Words and Phrases to be learned by Sight only. rat black the rat the black rat) my cat: my black cat,",
+    "ok": true,
+    "reason": "text image read with OCR",
+    "seconds": 0.6,
+    "ocr_chars": 115
+   },
+   "_reading": "12 LESSON II. Words and Phrases to be learned by Sight only. rat black the rat the black rat) my cat: my black cat,"
+  },
+  {
+   "figure_id": "pbj_01",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_01.png",
+   "caption": "",
+   "context": "",
+   "page": 1,
+   "inner_text": "",
+   "src": "Child_s_picture_book_IA_childspictur p4"
+  },
+  {
+   "figure_id": "pbj_02",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_02.png",
+   "caption": "",
+   "context": "",
+   "page": 2,
+   "inner_text": "",
+   "src": "ABC-_an_alphabet_IA_abcalphabet00gas p46"
+  },
+  {
+   "figure_id": "pbj_03",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_03.png",
+   "caption": "",
+   "context": "",
+   "page": 3,
+   "inner_text": "",
+   "src": "Cheerful_children_IA_cheerfulchildre p24"
+  },
+  {
+   "figure_id": "pbj_04",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_04.png",
+   "caption": "",
+   "context": "",
+   "page": 4,
+   "inner_text": "",
+   "src": "Animal_stories_for_children_IA_anima p119"
+  },
+  {
+   "figure_id": "pbj_05",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_05.png",
+   "caption": "",
+   "context": "",
+   "page": 5,
+   "inner_text": "",
+   "src": "Dogs_a_picture_book_of_pure_breds_IA p84"
+  },
+  {
+   "figure_id": "pbj_06",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_06.png",
+   "caption": "",
+   "context": "",
+   "page": 6,
+   "inner_text": "",
+   "src": "Bible_stories_for_children_IA_bibles p53"
+  },
+  {
+   "figure_id": "pbj_07",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_07.png",
+   "caption": "",
+   "context": "",
+   "page": 7,
+   "inner_text": "",
+   "src": "Canadian_fairy_tales_IA_canadianfair p91"
+  },
+  {
+   "figure_id": "pbj_08",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_08.png",
+   "caption": "",
+   "context": "",
+   "page": 8,
+   "inner_text": "",
+   "src": "Fairy_tales_-_by_Hans_Christian_Ande p27"
+  },
+  {
+   "figure_id": "pbj_09",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_09.png",
+   "caption": "",
+   "context": "",
+   "page": 9,
+   "inner_text": "",
+   "src": "A_first_book_for_children_microform_ p12"
+  },
+  {
+   "figure_id": "pbj_10",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_10.png",
+   "caption": "",
+   "context": "",
+   "page": 10,
+   "inner_text": "",
+   "src": "A_moral_alphabet_IA_cu31924013585561 p51",
+   "_panel": {
+    "kind": "text_panel",
+    "description": "With Jam and little bits of cake. Mora. How idiotic! Can Quinine Replace Cold Baths and Sound Hygiene ?",
+    "ok": true,
+    "reason": "text image read with OCR",
+    "seconds": 0.4,
+    "ocr_chars": 103
+   },
+   "_reading": "With Jam and little bits of cake. Mora. How idiotic! Can Quinine Replace Cold Baths and Sound Hygiene ?"
+  },
+  {
+   "figure_id": "pbj_11",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_11.png",
+   "caption": "",
+   "context": "",
+   "page": 11,
+   "inner_text": "",
+   "src": "Cossack_fairy_tales_and_folk-tales_I p8"
+  },
+  {
+   "figure_id": "pbj_12",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_12.png",
+   "caption": "",
+   "context": "",
+   "page": 12,
+   "inner_text": "",
+   "src": "California_plants_in_their_homes_a_b p69"
+  },
+  {
+   "figure_id": "pbj_13",
+   "crop_path": "eval\\results\\scene_trial_crops\\pbj_13.png",
+   "caption": "",
+   "context": "",
+   "page": 13,
+   "inner_text": "",
+   "src": "Carpenter_s_new_geographical_reader_ p119"
+  }
+ ],
+ "res": {
+  "en": {
+   "pbj_00": {
+    "kind": "text_panel",
+    "description": "12 LESSON II. Words and Phrases to be learned by Sight only. rat black the rat the black rat) my cat: my black cat,",
+    "ok": true,
+    "reason": "text image read with OCR",
+    "seconds": 0.5,
+    "ocr_chars": 115
+   },
+   "pbj_01": {
+    "kind": "scene",
+    "description": "",
+    "ok": false,
+    "reason": "a picture of words only",
+    "seconds": 19.0,
+    "ocr_chars": 0
+   },
+   "pbj_02": {
+    "kind": "scene",
+    "description": "This is a drawing. There is a girl.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 29.4,
+    "ocr_chars": 0,
+    "detail": "In the middle, there is a girl.",
+    "scene": {
+     "kind": "drawing",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": "girl",
+       "noun": "girl",
+       "count": "one",
+       "position": "center",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_03": {
+    "kind": "scene",
+    "description": "This is a drawing. There is the moon. There are a few clouds. The place looks like the sky.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 44.1,
+    "ocr_chars": 0,
+    "detail": "In the middle, there is the moon. In the background, there are a few clouds. The place looks like the sky.",
+    "scene": {
+     "kind": "drawing",
+     "setting": "sky",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "moon",
+       "noun": "moon",
+       "count": "one",
+       "position": "center",
+       "action": "flying"
+      },
+      {
+       "key": "cloud",
+       "noun": "clouds",
+       "count": "few",
+       "position": "background",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_04": {
+    "kind": "scene",
+    "description": "This is a drawing. There is a butterfly. There is a rose.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 41.1,
+    "ocr_chars": 0,
+    "detail": "At the top, there is a butterfly. At the bottom, there is a rose.",
+    "scene": {
+     "kind": "drawing",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": "butterfly",
+       "noun": "butterfly",
+       "count": "one",
+       "position": "top",
+       "action": null
+      },
+      {
+       "key": "rose",
+       "noun": "rose",
+       "count": "one",
+       "position": "bottom",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_05": {
+    "kind": "scene",
+    "description": "This is a drawing. A few dogs are standing. The place looks like somewhere outdoors.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 50.3,
+    "ocr_chars": 0,
+    "detail": "A few dogs are standing. The place looks like somewhere outdoors.",
+    "scene": {
+     "kind": "drawing",
+     "setting": "outdoors",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "dog",
+       "noun": "dog",
+       "count": "few",
+       "position": null,
+       "action": "standing"
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_06": {
+    "kind": "scene",
+    "description": "This is a painting. A person is standing. There are a few sheep. The place looks like a field.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 54.1,
+    "ocr_chars": 0,
+    "detail": "In the middle, a person is standing. In the background, there are a few sheep. The place looks like a field.",
+    "scene": {
+     "kind": "painting",
+     "setting": "field",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "person",
+       "noun": "person",
+       "count": "one",
+       "position": "center",
+       "action": "standing"
+      },
+      {
+       "key": "sheep",
+       "noun": "sheep",
+       "count": "few",
+       "position": "background",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_07": {
+    "kind": "scene",
+    "description": "This is a drawing. There are a few beavers. There is a rabbit.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 51.1,
+    "ocr_chars": 0,
+    "detail": "On the left, there is a rabbit. On the right, there are a few beavers.",
+    "scene": {
+     "kind": "drawing",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": null,
+       "noun": "beaver",
+       "count": "few",
+       "position": "right",
+       "action": null
+      },
+      {
+       "key": "rabbit",
+       "noun": "rabbit",
+       "count": "one",
+       "position": "left",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": [
+     "beaver"
+    ]
+   },
+   "pbj_08": {
+    "kind": "scene",
+    "description": "This is a drawing. A girl is pointing. A few swans are swimming. The place looks like a river.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 38.4,
+    "ocr_chars": 0,
+    "detail": "In the middle, a girl is pointing. In the background, there is a boat. In the front, a few swans are swimming. The place looks like a river.",
+    "scene": {
+     "kind": "drawing",
+     "setting": "river",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "girl",
+       "noun": "girl",
+       "count": "one",
+       "position": "center",
+       "action": "pointing"
+      },
+      {
+       "key": "swan",
+       "noun": "swans",
+       "count": "few",
+       "position": "foreground",
+       "action": "swimming"
+      },
+      {
+       "key": "boat",
+       "noun": "boat",
+       "count": "one",
+       "position": "background",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_09": {
+    "kind": "scene",
+    "description": "",
+    "ok": false,
+    "reason": "a picture of words only",
+    "seconds": 18.3,
+    "ocr_chars": 0
+   },
+   "pbj_10": {
+    "kind": "scene",
+    "description": "This is a picture story. A few women are sitting. There is a woman. Words in the picture: With Jam and little bits of cake. Mora. How idiotic! Can Quinine Replace Cold Baths and Sound Hygiene ?.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 37.5,
+    "ocr_chars": 0,
+    "detail": "On the left, there is a woman. On the right, a few women are sitting. Words in the picture: With Jam and little bits of cake. Mora. How idiotic! Can Quinine Replace Cold Baths and Sound Hygiene ?.",
+    "scene": {
+     "kind": "comic",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": "woman",
+       "noun": "woman",
+       "count": "few",
+       "position": "right",
+       "action": "sitting"
+      },
+      {
+       "key": "woman",
+       "noun": "woman",
+       "count": "one",
+       "position": "left",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_11": {
+    "kind": "scene",
+    "description": "This is a drawing. A dragon is flying. A bird is flying. The place looks like the sky.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 37.5,
+    "ocr_chars": 0,
+    "detail": "In the middle, a dragon is flying. In the front, a bird is flying. The place looks like the sky.",
+    "scene": {
+     "kind": "drawing",
+     "setting": "sky",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "dragon",
+       "noun": "dragon",
+       "count": "one",
+       "position": "center",
+       "action": "flying"
+      },
+      {
+       "key": "bird",
+       "noun": "bird",
+       "count": "one",
+       "position": "foreground",
+       "action": "flying"
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_12": {
+    "kind": "scene",
+    "description": "This is a drawing. There is an umbellifer. There is a blue-eyed grass.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 53.2,
+    "ocr_chars": 0,
+    "detail": "On the left, there is an umbellifer. On the left, there is a blue-eyed grass. On the right, there is a cluster lily. On the right, there is a soap-root.",
+    "scene": {
+     "kind": "drawing",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": null,
+       "noun": "umbellifer",
+       "count": "one",
+       "position": "left",
+       "action": null
+      },
+      {
+       "key": null,
+       "noun": "blue-eyed grass",
+       "count": "one",
+       "position": "left",
+       "action": null
+      },
+      {
+       "key": null,
+       "noun": "cluster lily",
+       "count": "one",
+       "position": "right",
+       "action": null
+      },
+      {
+       "key": null,
+       "noun": "soap-root",
+       "count": "one",
+       "position": "right",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": [
+     "blue-eyed grass",
+     "cluster lily",
+     "soap-root",
+     "umbellifer"
+    ]
+   },
+   "pbj_13": {
+    "kind": "scene",
+    "description": "This is a photograph. There is a balsa. A few people are sitting. The place looks like a river.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 31.1,
+    "ocr_chars": 0,
+    "detail": "In the background, there is a balsa. In the front, a few people are sitting. The place looks like a river.",
+    "scene": {
+     "kind": "photo",
+     "setting": "river",
+     "mood": null,
+     "subjects": [
+      {
+       "key": null,
+       "noun": "balsa",
+       "count": "one",
+       "position": "background",
+       "action": null
+      },
+      {
+       "key": "person",
+       "noun": "people",
+       "count": "few",
+       "position": "foreground",
+       "action": "sitting"
+      }
+     ]
+    },
+    "lexicon_gaps": [
+     "balsa"
+    ]
+   }
+  },
+  "ta": {
+   "pbj_00": {
+    "kind": "text_panel",
+    "description": "12 LESSON II. Words and Phrases to be learned by Sight only. rat black the rat the black rat) my cat: my black cat,",
+    "ok": true,
+    "reason": "text image read with OCR",
+    "seconds": 0.6,
+    "ocr_chars": 115
+   },
+   "pbj_01": {
+    "kind": "scene",
+    "description": "",
+    "ok": false,
+    "reason": "a picture of words only",
+    "seconds": 16.9,
+    "ocr_chars": 0
+   },
+   "pbj_02": {
+    "kind": "scene",
+    "description": "இது ஒரு ஓவியம். ஒரு சிறுமி இருக்கிறாள்.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 29.6,
+    "ocr_chars": 0,
+    "detail": "நடுவில் ஒரு சிறுமி இருக்கிறாள்.",
+    "scene": {
+     "kind": "drawing",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": "girl",
+       "noun": "girl",
+       "count": "one",
+       "position": "center",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_03": {
+    "kind": "scene",
+    "description": "இது ஒரு ஓவியம். நிலா இருக்கிறது. சில மேகங்கள் இருக்கின்றன. இது ஒரு வானம் போலத் தெரிகிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 44.3,
+    "ocr_chars": 0,
+    "detail": "நடுவில் நிலா இருக்கிறது. பின்னணியில் சில மேகங்கள் இருக்கின்றன. இது ஒரு வானம் போலத் தெரிகிறது.",
+    "scene": {
+     "kind": "drawing",
+     "setting": "sky",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "moon",
+       "noun": "moon",
+       "count": "one",
+       "position": "center",
+       "action": "flying"
+      },
+      {
+       "key": "cloud",
+       "noun": "clouds",
+       "count": "few",
+       "position": "background",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_04": {
+    "kind": "scene",
+    "description": "இது ஒரு ஓவியம். ஒரு வண்ணத்துப்பூச்சி இருக்கிறது. ஒரு ரோஜா இருக்கிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 37.1,
+    "ocr_chars": 0,
+    "detail": "மேலே ஒரு வண்ணத்துப்பூச்சி இருக்கிறது. கீழே ஒரு ரோஜா இருக்கிறது.",
+    "scene": {
+     "kind": "drawing",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": "butterfly",
+       "noun": "butterfly",
+       "count": "one",
+       "position": "top",
+       "action": null
+      },
+      {
+       "key": "rose",
+       "noun": "rose",
+       "count": "one",
+       "position": "bottom",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_05": {
+    "kind": "scene",
+    "description": "இது ஒரு ஓவியம். சில நாய்கள் நின்றுகொண்டு இருக்கின்றன. இது ஒரு வெளியிடம் போலத் தெரிகிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 47.3,
+    "ocr_chars": 0,
+    "detail": "சில நாய்கள் நின்றுகொண்டு இருக்கின்றன. இது ஒரு வெளியிடம் போலத் தெரிகிறது.",
+    "scene": {
+     "kind": "drawing",
+     "setting": "outdoors",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "dog",
+       "noun": "dog",
+       "count": "few",
+       "position": null,
+       "action": "standing"
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_06": {
+    "kind": "scene",
+    "description": "இது ஒரு சித்திரம். ஒரு நபர் நின்றுகொண்டு இருக்கிறார். சில செம்மறி ஆடுகள் இருக்கின்றன. இது ஒரு வயல் போலத் தெரிகிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 47.8,
+    "ocr_chars": 0,
+    "detail": "நடுவில் ஒரு நபர் நின்றுகொண்டு இருக்கிறார். பின்னணியில் சில செம்மறி ஆடுகள் இருக்கின்றன. இது ஒரு வயல் போலத் தெரிகிறது.",
+    "scene": {
+     "kind": "painting",
+     "setting": "field",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "person",
+       "noun": "person",
+       "count": "one",
+       "position": "center",
+       "action": "standing"
+      },
+      {
+       "key": "sheep",
+       "noun": "sheep",
+       "count": "few",
+       "position": "background",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_07": {
+    "kind": "scene",
+    "description": "இது ஒரு ஓவியம். சில beaver இருக்கின்றன. ஒரு முயல் இருக்கிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 45.8,
+    "ocr_chars": 0,
+    "detail": "இடது பக்கத்தில் ஒரு முயல் இருக்கிறது. வலது பக்கத்தில் சில beaver இருக்கின்றன.",
+    "scene": {
+     "kind": "drawing",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": null,
+       "noun": "beaver",
+       "count": "few",
+       "position": "right",
+       "action": null
+      },
+      {
+       "key": "rabbit",
+       "noun": "rabbit",
+       "count": "one",
+       "position": "left",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": [
+     "beaver"
+    ]
+   },
+   "pbj_08": {
+    "kind": "scene",
+    "description": "இது ஒரு ஓவியம். ஒரு சிறுமி சுட்டிக்காட்டிக்கொண்டு இருக்கிறாள். சில அன்னங்கள் நீந்திக்கொண்டு இருக்கின்றன. இது ஓர் ஆறு போலத் தெரிகிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 34.1,
+    "ocr_chars": 0,
+    "detail": "நடுவில் ஒரு சிறுமி சுட்டிக்காட்டிக்கொண்டு இருக்கிறாள். பின்னணியில் ஒரு படகு இருக்கிறது. முன்னணியில் சில அன்னங்கள் நீந்திக்கொண்டு இருக்கின்றன. இது ஓர் ஆறு போலத் தெரிகிறது.",
+    "scene": {
+     "kind": "drawing",
+     "setting": "river",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "girl",
+       "noun": "girl",
+       "count": "one",
+       "position": "center",
+       "action": "pointing"
+      },
+      {
+       "key": "swan",
+       "noun": "swans",
+       "count": "few",
+       "position": "foreground",
+       "action": "swimming"
+      },
+      {
+       "key": "boat",
+       "noun": "boat",
+       "count": "one",
+       "position": "background",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_09": {
+    "kind": "scene",
+    "description": "",
+    "ok": false,
+    "reason": "a picture of words only",
+    "seconds": 17.4,
+    "ocr_chars": 0
+   },
+   "pbj_10": {
+    "kind": "scene",
+    "description": "இது ஒரு படக்கதை. சில பெண்கள் அமர்ந்துகொண்டு இருக்கிறார்கள். ஒரு பெண் இருக்கிறாள். படத்தில் உள்ள சொற்கள்: With Jam and little bits of cake. Mora. How idiotic! Can Quinine Replace Cold Baths and Sound Hygiene ?.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 36.8,
+    "ocr_chars": 0,
+    "detail": "இடது பக்கத்தில் ஒரு பெண் இருக்கிறாள். வலது பக்கத்தில் சில பெண்கள் அமர்ந்துகொண்டு இருக்கிறார்கள். படத்தில் உள்ள சொற்கள்: With Jam and little bits of cake. Mora. How idiotic! Can Quinine Replace Cold Baths and Sound Hygiene ?.",
+    "scene": {
+     "kind": "comic",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": "woman",
+       "noun": "woman",
+       "count": "few",
+       "position": "right",
+       "action": "sitting"
+      },
+      {
+       "key": "woman",
+       "noun": "woman",
+       "count": "one",
+       "position": "left",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_11": {
+    "kind": "scene",
+    "description": "இது ஒரு ஓவியம். ஒரு டிராகன் பறந்துகொண்டு இருக்கிறது. ஒரு பறவை பறந்துகொண்டு இருக்கிறது. இது ஒரு வானம் போலத் தெரிகிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 38.3,
+    "ocr_chars": 0,
+    "detail": "நடுவில் ஒரு டிராகன் பறந்துகொண்டு இருக்கிறது. முன்னணியில் ஒரு பறவை பறந்துகொண்டு இருக்கிறது. இது ஒரு வானம் போலத் தெரிகிறது.",
+    "scene": {
+     "kind": "drawing",
+     "setting": "sky",
+     "mood": null,
+     "subjects": [
+      {
+       "key": "dragon",
+       "noun": "dragon",
+       "count": "one",
+       "position": "center",
+       "action": "flying"
+      },
+      {
+       "key": "bird",
+       "noun": "bird",
+       "count": "one",
+       "position": "foreground",
+       "action": "flying"
+      }
+     ]
+    },
+    "lexicon_gaps": []
+   },
+   "pbj_12": {
+    "kind": "scene",
+    "description": "இது ஒரு ஓவியம். ஒரு umbellifer இருக்கிறது. ஒரு blue-eyed grass இருக்கிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 52.3,
+    "ocr_chars": 0,
+    "detail": "இடது பக்கத்தில் ஒரு umbellifer இருக்கிறது. இடது பக்கத்தில் ஒரு blue-eyed grass இருக்கிறது. வலது பக்கத்தில் ஒரு cluster lily இருக்கிறது. வலது பக்கத்தில் ஒரு soap-root இருக்கிறது.",
+    "scene": {
+     "kind": "drawing",
+     "setting": null,
+     "mood": null,
+     "subjects": [
+      {
+       "key": null,
+       "noun": "umbellifer",
+       "count": "one",
+       "position": "left",
+       "action": null
+      },
+      {
+       "key": null,
+       "noun": "blue-eyed grass",
+       "count": "one",
+       "position": "left",
+       "action": null
+      },
+      {
+       "key": null,
+       "noun": "cluster lily",
+       "count": "one",
+       "position": "right",
+       "action": null
+      },
+      {
+       "key": null,
+       "noun": "soap-root",
+       "count": "one",
+       "position": "right",
+       "action": null
+      }
+     ]
+    },
+    "lexicon_gaps": [
+     "blue-eyed grass",
+     "cluster lily",
+     "soap-root",
+     "umbellifer"
+    ]
+   },
+   "pbj_13": {
+    "kind": "scene",
+    "description": "இது ஒரு புகைப்படம். ஒரு balsa இருக்கிறது. சில நபர்கள் அமர்ந்துகொண்டு இருக்கிறார்கள். இது ஓர் ஆறு போலத் தெரிகிறது.",
+    "ok": true,
+    "reason": "structured scene",
+    "seconds": 31.6,
+    "ocr_chars": 0,
+    "detail": "பின்னணியில் ஒரு balsa இருக்கிறது. முன்னணியில் சில நபர்கள் அமர்ந்துகொண்டு இருக்கிறார்கள். இது ஓர் ஆறு போலத் தெரிகிறது.",
+    "scene": {
+     "kind": "photo",
+     "setting": "river",
+     "mood": null,
+     "subjects": [
+      {
+       "key": null,
+       "noun": "balsa",
+       "count": "one",
+       "position": "background",
+       "action": null
+      },
+      {
+       "key": "person",
+       "noun": "people",
+       "count": "few",
+       "position": "foreground",
+       "action": "sitting"
+      }
+     ]
+    },
+    "lexicon_gaps": [
+     "balsa"
+    ]
+   }
+  }
+ }
+}

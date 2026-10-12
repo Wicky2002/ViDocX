@@ -30,7 +30,16 @@ does today, not the sprint log.
   description must pass a guardrail that rejects any number or name not actually
   visible in the figure, falling back to a template otherwise. Pictures of text
   (exercise boxes, tables saved as images, common in school textbooks) are read
-  aloud with OCR, in English and Sinhala.
+  aloud with OCR, in English, Sinhala and Tamil.
+- **Pictures are read as scenes, in the document's own language**
+  (`VISION_SCENES=true`) — for illustrations and photos (the bulk of a school
+  textbook's figures) the vision model fills a fixed schema (kind of picture,
+  setting, who or what, where, doing what) from a closed vocabulary, each claim
+  gets a yes/no second look, and the sentences are built from templates in
+  English, Sinhala or Tamil, so nothing is machine-translated and the model
+  cannot make the listener hear a made-up verb. "Tell me more" gives a
+  left-to-right walkthrough. Sinhala and Tamil wording is unreviewed by a native
+  speaker.
 - **Confidence conveyed as sound** — a distinct tone before an answer signals
   whether it's an exact extractive fact or an AI-generated gist.
 - **A persistent knowledge graph** links concepts within a document and recalls
@@ -177,6 +186,7 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 | `USE_VISION` | `false` (`true` under Compose) | Figure understanding: a vision model describes figures, OCR reads text-heavy pictures. Needs the GPU; adds roughly 15-30 s per described figure to `/process`. |
 | `VISION_BACKEND` | `qwen2.5-vl-3b` | `qwen2.5-vl-3b` (chosen by a measured bake-off), `smolvlm-500m` or `florence-2`. |
 | `VISION_MAX_FIGURES` / `VISION_MAX_FIGURES_PER_PAGE` | `24` / `6` | Caps on vision-described figures per document, and per page (a page with more is a picture collage, not figures). |
+| `VISION_SCENES` / `VISION_SCENE_VERIFY` / `VISION_SCENE_MOOD` | `true` / `true` / `false` | Structured scene reading of pictures in all three languages; the yes/no second look at each claimed subject and the setting; and whether a mood is narrated (off: the model said "excited" for nearly every picture). |
 | `VISION_ALLOW_UNGROUNDED` | `false` | Speak vision descriptions of figures with nothing readable in them (no OCR text, caption or labels) to check against. Off by default: audited errors were concentrated there. |
 | `MIN_SEMANTIC_SIMILARITY` | `0.35` | Retrieval floor for honest abstention: English `/ask` questions whose best match scores below this (with no active focus, and not who/when/where questions) get the "couldn't find anything" answer. `0` disables it. |
 | `USE_ANSWER_VERIFIER` | `true` | A second Tier 2 check that turns an answer the passage doesn't actually support into an abstention (Qwen backends only). |

@@ -154,6 +154,7 @@ def test_ocr_never_raises(tmp_path):
 
 @pytest.fixture
 def fake_models(monkeypatch):
+    monkeypatch.setenv("VISION_SCENES", "false")          # these tests are about the free-text route; the scene route is in test_scene_pipeline.py
     calls = {"unload_text": 0, "load": [], "describe": [], "unload": 0, "order": []}
     monkeypatch.setattr(local_llm, "unload", lambda: (calls["unload_text"].__class__, calls.__setitem__("unload_text", calls["unload_text"] + 1), calls["order"].append("text_unloaded")))
     monkeypatch.setattr(vision, "load", lambda backend=None: (calls["load"].append(backend), calls["order"].append("vision_loaded")))

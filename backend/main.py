@@ -496,6 +496,9 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                     concepts = graph_db.get_document_concepts(doc_id)
                     table_shape = (el.get("row_count"), el.get("col_count")) if block_type == "table" else None
                     vision_result = vision_results.get(el.get("figure_id")) if block_type == "figure" else None
+                    if vision_result and vision_result.get("skip"):
+                        continue   # a page-number badge, a divider: not narrated at all
+                    scene_detail = None
                     if block_type == "figure":
                         description_source = "template"
                     if vision_result and vision_result["ok"] and vision_result["kind"] == "text_panel":
@@ -506,6 +509,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                     elif vision_result and vision_result["ok"]:
                         narration_text = vision_result["description"]
                         description_source = "vision"
+                        scene_detail = vision_result.get("detail")       # the left-to-right walkthrough, spoken on "tell me more"
                     else:
                         narration_text = cognitive_engine.generate_description(
                             element_type=block_type,
@@ -523,6 +527,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                         "bbox": bbox_norm,
                         "region": region,
                         "page": page_idx,
+                        "detail_text": scene_detail,
                     })
                     # Figures have no raw extractable text (they're
                     # images) -- their generated description is the only
@@ -819,7 +824,7 @@ def _run_vision_pass(extracted_data: dict, document_language: str) -> tuple[dict
                             "figure_id": el["figure_id"], "crop_path": el["crop_path"], "caption": el.get("caption", ""),
                             "context": context, "page": page_idx, "inner_text": el.get("inner_text", ""),
                         })
-        results = vision.describe_figures(figures, lang=document_language, use_vlm=(document_language == "en"))
+        results = vision.describe_figures(figures, lang=document_language, use_vlm=(document_language == "en"))   # scenes (all languages) are decided inside
         error = None
     except Exception as e:
         logger.error(f"Vision pass failed, figures keep their template descriptions: {type(e).__name__}: {e}")
@@ -835,7 +840,7 @@ def _run_vision_pass(extracted_data: dict, document_language: str) -> tuple[dict
                         pass
 
     try:
-        backend_name = vision.resolve_backend() if document_language == "en" else None
+        backend_name = vision.resolve_backend() if (document_language == "en" or vision.scenes_enabled()) else None
     except ValueError:
         backend_name = None   # a misconfigured VISION_BACKEND must never fail /process (describe_figures already fell back)
     summary = {
@@ -843,6 +848,7 @@ def _run_vision_pass(extracted_data: dict, document_language: str) -> tuple[dict
         "figures_with_crops": seen,
         "text_panels": sum(1 for r in results.values() if r["kind"] == "text_panel"),
         "vision_accepted": sum(1 for r in results.values() if r["kind"] == "vision" and r["ok"]),
+        "scenes_accepted": sum(1 for r in results.values() if r["kind"] == "scene" and r["ok"]),
         "vision_rejected": {fid: r["reason"] for fid, r in results.items() if r["kind"] == "vision" and not r["ok"]},
         "seconds": round(time.monotonic() - started, 1),
         "error": error,
@@ -1262,11 +1268,16 @@ async def _ask_question(
         # registered figure/table description exactly.
         visual = document_store.find_visual_element(doc_id, context_text)
         if visual is not None:
-            graph_context = _get_graph_facts(doc_id, visual["context"], doc_language)
-            simplified_text, confidence = cognitive_engine.explain_visual_element_with_confidence(
-                visual["type"], visual["context"], visual["text"], doc_language=doc_language,
-                graph_facts=graph_context["neighbors"],
-            )
+            if visual.get("detail_text"):
+                # A picture read as a scene: "tell me more" is its left-to-right walkthrough, in the
+                # document's language (the text explainer is English-only and would only paraphrase the gist).
+                simplified_text, confidence = visual["detail_text"], "vision"
+            else:
+                graph_context = _get_graph_facts(doc_id, visual["context"], doc_language)
+                simplified_text, confidence = cognitive_engine.explain_visual_element_with_confidence(
+                    visual["type"], visual["context"], visual["text"], doc_language=doc_language,
+                    graph_facts=graph_context["neighbors"],
+                )
             response_mode = "explain_visual"
             if visual.get("source") == "vision":
                 confidence = "vision"   # the figure's description was written by a vision model: the third provenance timbre

@@ -60,3 +60,7 @@ backend/eval/real_documents/
 # Figure benchmark images are crops of copyrighted papers/textbooks -- rebuilt by eval/figure_bench/extract_images.py
 backend/eval/figure_bench/images/
 backend/eval/figure_bench/candidates/
+
+# survey/trial crops cut from copyrighted textbooks and picture books
+backend/eval/results/figure_survey_crops/
+backend/eval/results/scene_trial_crops/

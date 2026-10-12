@@ -44,6 +44,10 @@ services:
       # descriptions on any failure. Set USE_VISION=false to skip it (faster /process).
       USE_VISION: ${USE_VISION:-true}
       VISION_BACKEND: ${VISION_BACKEND:-qwen2.5-vl-3b}
+      # Pictures read as structured scenes, narrated in en/si/ta (scene.py); see README.
+      VISION_SCENES: ${VISION_SCENES:-true}
+      VISION_SCENE_VERIFY: ${VISION_SCENE_VERIFY:-true}
+      VISION_SCENE_MOOD: ${VISION_SCENE_MOOD:-false}
       HF_TOKEN: ${HF_TOKEN:-}
     ports:
       - "8000:8000"

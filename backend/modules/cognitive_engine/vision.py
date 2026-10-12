@@ -202,6 +202,180 @@ def describe(image_path: str, caption: str = "", context: str = "") -> str:
         return _trim_incomplete(text) if generated.shape[1] >= MAX_NEW_TOKENS else text
 
 
+# ---------- structured scene reading (pictures, for children) ----------
+
+SCENE_MAX_NEW_TOKENS = 320
+
+
+def scene_prompt(caption: str = "", neutral: bool = True) -> str:
+    """
+    Asks for a small JSON scene limited to the closed vocabulary in scene_lexicon (what narration can
+    say in en/si/ta). neutral=True is the calibrated version: no mention of a school book (the model
+    then invents classrooms, textbooks and pencils) and null is allowed for setting and mood.
+    """
+    from modules.cognitive_engine import scene_lexicon as lex
+
+    opening = "You are looking at a picture." if neutral else "You are looking at a picture from a children's school book."
+    text = (
+        opening + " Reply with ONLY one JSON object and no other words:\n"
+        '{"kind": ONE OF [' + ", ".join(list(lex.KINDS) + [lex.DECORATIVE, lex.TEXT]) + '], '
+        '"setting": ONE OF [' + ", ".join(lex.SETTINGS) + '] or null, '
+        '"mood": ONE OF [' + ", ".join(lex.MOODS) + '] or null, '
+        '"subjects": [{"noun": a simple English noun such as dog or tree, "count": a number, '
+        '"position": ONE OF [' + ", ".join(lex.POSITIONS) + '], '
+        '"action": ONE OF [' + ", ".join(lex.ACTIONS) + '] or null}]}\n'
+        "List the main people, animals and objects, at most 6, the most important first. "
+        "Use an action only for a person or animal that is clearly doing it. "
+        'Use kind "text" if the picture is only words, letters or numbers. '
+        'Use kind "decorative" for page numbers, borders, dividers, and tiny fragments of a picture. '
+        + ("Set setting only if the place is clearly visible and mood only if faces clearly show it; otherwise null. "
+           "Always include any vehicle, tool or object that a person is riding, driving, using or holding. "
+           "Do not list anything you cannot see. " if neutral else "")
+        + "If you are not sure of a field use null. Never guess."
+    )
+    if caption:
+        text += f"\nThe picture's caption is: {caption.strip()[:200]}"
+    return text
+
+
+def _ask(image_path: str, text: str, max_new_tokens: int) -> str:
+    """One chat turn about an image with the loaded backend (greedy). Raises if nothing usable is loaded."""
+    import torch
+    from PIL import Image
+
+    backend, model, processor = _state["backend"], _state["model"], _state["processor"]
+    if model is None:
+        raise RuntimeError("No vision model loaded -- call vision.load() first.")
+    if backend == "florence-2":
+        raise RuntimeError("Florence-2 cannot follow a structured prompt; use qwen2.5-vl-3b.")
+
+    with Image.open(image_path) as img:
+        image = img.convert("RGB")
+    messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": text}]}]
+    chat = processor.apply_chat_template(messages, add_generation_prompt=True)
+    inputs = processor(text=[chat], images=[image], return_tensors="pt").to(model.device)
+    with torch.no_grad():
+        out = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
+    generated = out[:, inputs["input_ids"].shape[1]:]
+    return processor.batch_decode(generated, skip_special_tokens=True)[0].strip()
+
+
+def describe_scene(image_path: str, caption: str = "", neutral: bool = True) -> str:
+    """Raw JSON text for one picture from the loaded backend (parse it with scene.parse_scene)."""
+    return _ask(image_path, scene_prompt(caption, neutral), SCENE_MAX_NEW_TOKENS)
+
+
+def confirm(image_path: str, question: str) -> bool:
+    """A yes/no look at the picture: True only for an answer that starts with "yes"."""
+    return _ask(image_path, question + " Answer only yes or no.", 4).strip().lower().startswith("yes")
+
+
+def verify_scene(image_path: str, scene: dict, check_actions: bool = False) -> dict:
+    """
+    The second look. Each claimed subject, and the setting, is asked about on its own ("Is there a
+    dog in this picture?") and kept only on a yes; a claim the model cannot confirm when asked
+    directly is dropped, not softened. Returns a new scene; the caller keeps the original.
+
+    Actions are NOT re-checked by default: on 28 real pictures (eval/scene_trial.py) the yes/no look
+    removed hallucinated subjects and settings but also removed true actions ("the driver is
+    driving" on a bus driver), so it cost more than it saved. check_actions=True turns it on.
+    """
+    from modules.cognitive_engine import scene as scene_mod, scene_lexicon as lex
+    kept = []
+    for sub in scene["subjects"]:
+        noun = scene_mod.english_noun(sub)
+        if not confirm(image_path, f"Is there a {noun} in this picture?"):
+            continue
+        sub = dict(sub)
+        if check_actions and sub["action"] and not confirm(image_path, f"Is the {noun} {sub['action']}?"):
+            sub["action"] = None
+        kept.append(sub)
+    setting = scene["setting"]
+    if setting and not confirm(image_path, f"Does this picture show {lex.SETTINGS[setting][0]}?"):
+        setting = None
+    return {**scene, "subjects": kept, "setting": setting}
+
+
+def scenes_enabled() -> bool:
+    """Structured scene reading (all three languages) is on unless VISION_SCENES=false."""
+    return os.getenv("VISION_SCENES", "true").strip().lower() != "false"
+
+
+def scene_mood_enabled() -> bool:
+    """Mood is off by default: in testing the model said "excited" for almost every picture, whatever it showed."""
+    return os.getenv("VISION_SCENE_MOOD", "false").strip().lower() == "true"
+
+
+def scene_verification_enabled() -> bool:
+    """The yes/no second look at every claimed subject (slower, drops what the model cannot confirm)."""
+    return os.getenv("VISION_SCENE_VERIFY", "true").strip().lower() != "false"
+
+
+def _diagram_labels(ocr: str, lang: str, limit: int = 12) -> list:
+    """
+    Words worth quoting from OCR of a diagram: those in the document's own script, one-letter node
+    names (B, R, H) and short numbers. Mixed junk such as "OTe" or "622085" (Tesseract noise on
+    line drawings and map textures) is dropped.
+    """
+    lo, hi = {"si": (0x0D80, 0x0DFF), "ta": (0x0B80, 0x0BFF)}.get(lang, (0, -1))
+    keep = []
+    for w in ocr.split():
+        w = w.strip(".,;:!?()[]\"'“”")
+        in_script = any(lo <= ord(c) <= hi for c in w)
+        if in_script and all(lo <= ord(c) <= hi or not c.isalpha() for c in w):
+            keep.append(w)
+        elif len(w) == 1 and w.isalpha() and w.isupper():
+            keep.append(w)
+        elif w.isdigit() and len(w) <= 3 and w[0] != "0":      # "0" and "007" are OCR specks, not labels
+            keep.append(w)
+    return keep[:limit]
+
+
+def _scene_result(figure: dict, lang: str, ocr_lang: str, t0: float):
+    """
+    The scene route for one picture. Returns a result dict, or None when the free-text English
+    description (with its guardrail) should handle this figure instead.
+
+      decorative            -> {"skip": True}: nothing is narrated at all
+      diagram / map         -> English keeps the guarded free-text description (a node-link
+                               picture is not a set of objects); Sinhala and Tamil get what OCR
+                               can read (labels are never translated)
+      a scene               -> gist + left-to-right walkthrough in the document's language
+    """
+    from modules.artificial_retina.figure_ocr import ocr_text
+    from modules.cognitive_engine import scene as scene_mod, scene_lexicon as lex
+
+    def result(ok, reason, **extra):
+        return {"kind": "scene", "description": "", "ok": ok, "reason": reason, "seconds": round(time.time() - t0, 1), "ocr_chars": 0, **extra}
+
+    scene = scene_mod.parse_scene(describe_scene(figure["crop_path"], caption=figure.get("caption", "")))
+    if scene is None:
+        return None if lang == "en" else result(False, "no usable scene")
+    if scene["kind"] == lex.DECORATIVE:
+        return result(False, "decorative picture", skip=True)
+    if scene["kind"] == lex.TEXT:
+        return result(False, "a picture of words only")
+    if scene["kind"] in ("diagram", "map"):
+        if lang == "en":
+            return None
+        labels = _diagram_labels(ocr_text(figure["crop_path"], ocr_lang), lang)
+        scene = {**scene, "subjects": [], "setting": None, "mood": None}
+        gist = scene_mod.narrate(scene, lang, "gist", labels=[" ".join(labels)] if labels else None)
+        return result(bool(labels), "diagram read as its kind plus OCR labels", description=gist, detail=gist, scene=scene)
+
+    if not scene_mood_enabled():
+        scene = {**scene, "mood": None}
+    if scene_verification_enabled() and scene["subjects"]:
+        scene = verify_scene(figure["crop_path"], scene)
+    if not scene["subjects"] and not scene["setting"]:
+        return result(False, "nothing in the picture could be confirmed", scene=scene)
+    words = [" ".join(figure["_reading"].split()[:40])] if figure.get("_reading") else None     # the words printed beside the drawing
+    return result(
+        True, "structured scene", description=scene_mod.narrate(scene, lang, "gist", labels=words),
+        detail=scene_mod.narrate(scene, lang, "walkthrough", labels=words), scene=scene, lexicon_gaps=scene_mod.lexicon_gaps(scene),
+    )
+
+
 # ---------- the guardrail ----------
 
 _REFUSAL_RE = re.compile(
@@ -343,7 +517,9 @@ def describe_figures(
     the text model can come back. Figures past max_figures (vision) and every figure on a page
     with more than max_per_page of them (a picture collage, not a figure) are skipped.
     """
-    from modules.artificial_retina.figure_ocr import looks_like_a_text_panel, ocr_reading_text, ocr_text
+    from modules.artificial_retina.figure_ocr import (
+        MIN_ILLUSTRATION_SHARE, illustration_share, looks_like_a_text_panel, ocr_reading_text, ocr_text,
+    )
     from modules.cognitive_engine import local_llm
 
     max_figures = max_figures if max_figures is not None else int(os.getenv("VISION_MAX_FIGURES", "24"))
@@ -363,13 +539,21 @@ def describe_figures(
         t0 = time.time()
         reading = ocr_reading_text(f["crop_path"], ocr_lang)
         if looks_like_a_text_panel(reading):
-            results[f["figure_id"]] = {
+            panel = {
                 "kind": "text_panel", "description": reading, "ok": True, "reason": "text image read with OCR",
                 "seconds": round(time.time() - t0, 1), "ocr_chars": len(reading),
             }
+            if scenes_enabled() and illustration_share(f["crop_path"], ocr_lang) >= MIN_ILLUSTRATION_SHARE:
+                # Words AND a picture (a story page with its drawing, a poster): reading it as words alone
+                # would drop the picture. Keep the reading, let the scene reader look first, and fall back
+                # to the reading if it finds nothing (dark fills can fool the check).
+                f["_panel"], f["_reading"] = panel, reading
+                continue
+            results[f["figure_id"]] = panel
 
     pending = [f for f in chosen if f["figure_id"] not in results][:max_figures]
-    if not pending or not use_vlm:
+    scene_mode = scenes_enabled()
+    if not pending or not (use_vlm or scene_mode):
         return results
 
     local_llm.unload()
@@ -387,6 +571,18 @@ def describe_figures(
         for f in pending:
             t0 = time.time()
             try:
+                if scene_mode:
+                    scene_outcome = _scene_result(f, lang, ocr_lang, t0)
+                    if f.get("_panel") and (scene_outcome is None or not scene_outcome["ok"]):
+                        results[f["figure_id"]] = f["_panel"]       # no picture found after all: the words are the content
+                        continue
+                    if scene_outcome is not None:
+                        results[f["figure_id"]] = scene_outcome
+                        continue
+                if not use_vlm:                       # the free-text description is English only
+                    results[f["figure_id"]] = {"kind": "vision", "description": "", "ok": False, "reason": "free-text description is English only",
+                                               "seconds": 0.0, "ocr_chars": 0}
+                    continue
                 description = describe(f["crop_path"], caption=f.get("caption", ""), context=f.get("context", ""))
                 ocr = ocr_text(f["crop_path"], ocr_lang)
                 ok, reason = check_description(

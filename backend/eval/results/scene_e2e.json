@@ -1,0 +1,577 @@
+{
+ "en": {
+  "tb_04": {
+   "kind": "scene",
+   "description": "This is a drawing. There is a boy. There is a bicycle.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 23.1,
+   "ocr_chars": 0,
+   "detail": "In the middle, there is a boy. In the front, there is a bicycle.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": "boy",
+      "noun": "boy",
+      "count": "one",
+      "position": "center",
+      "action": null
+     },
+     {
+      "key": "bicycle",
+      "noun": "bicycle",
+      "count": "one",
+      "position": "foreground",
+      "action": null
+     }
+    ]
+   },
+   "lexicon_gaps": []
+  },
+  "tb_05": {
+   "kind": "scene",
+   "description": "This is a drawing. A bus driver is driving. A few passengers are sitting.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 35.5,
+   "ocr_chars": 0,
+   "detail": "On the left, a passenger is sitting. In the middle, a bus driver is driving. On the right, a few passengers are sitting.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "bus driver",
+      "count": "one",
+      "position": "center",
+      "action": "driving"
+     },
+     {
+      "key": null,
+      "noun": "passenger",
+      "count": "few",
+      "position": "right",
+      "action": "sitting"
+     },
+     {
+      "key": null,
+      "noun": "passenger",
+      "count": "one",
+      "position": "left",
+      "action": "sitting"
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "bus driver",
+    "passenger"
+   ]
+  },
+  "tb_07": {
+   "kind": "scene",
+   "description": "This is a photograph. A few familys are praying. There is a table. The place looks like a home.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 32.1,
+   "ocr_chars": 0,
+   "detail": "In the middle, a few familys are praying. In the front, there is a table. In the front, there are a few foods. The place looks like a home.",
+   "scene": {
+    "kind": "photo",
+    "setting": "home",
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "family",
+      "count": "few",
+      "position": "center",
+      "action": "praying"
+     },
+     {
+      "key": "table",
+      "noun": "table",
+      "count": "one",
+      "position": "foreground",
+      "action": null
+     },
+     {
+      "key": null,
+      "noun": "food",
+      "count": "few",
+      "position": "foreground",
+      "action": null
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "family",
+    "food"
+   ]
+  },
+  "tb_21": {
+   "kind": "scene",
+   "description": "This is a drawing. A traffic light is pointing. A police officer is standing. The place looks like a street.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 23.5,
+   "ocr_chars": 0,
+   "detail": "On the left, a traffic light is pointing. On the right, a police officer is standing. The place looks like a street.",
+   "scene": {
+    "kind": "drawing",
+    "setting": "street",
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "traffic light",
+      "count": "one",
+      "position": "left",
+      "action": "pointing"
+     },
+     {
+      "key": "policeman",
+      "noun": "police officer",
+      "count": "one",
+      "position": "right",
+      "action": "standing"
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "traffic light"
+   ]
+  },
+  "tb_09": {
+   "kind": "scene",
+   "description": "This is a drawing. A man is standing. A woman is standing.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 27.4,
+   "ocr_chars": 0,
+   "detail": "On the left, a man is standing. On the right, a woman is standing.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": "man",
+      "noun": "man",
+      "count": "one",
+      "position": "left",
+      "action": "standing"
+     },
+     {
+      "key": "woman",
+      "noun": "woman",
+      "count": "one",
+      "position": "right",
+      "action": "standing"
+     }
+    ]
+   },
+   "lexicon_gaps": []
+  },
+  "tb_10": {
+   "kind": "vision",
+   "description": "The figure is a map showing a river flowing into a lake. The labels on the map include \"River\" pointing towards the top left, \"Lake\" at the bottom center, and \"River mouth\" near the bottom right. There is no numerical data or specific comparisons mentioned in the image.",
+   "ok": false,
+   "reason": "mentions terms not visible in the figure or its text: ['River', 'Lake']",
+   "seconds": 29.2,
+   "ocr_chars": 23
+  }
+ },
+ "si": {
+  "tb_04": {
+   "kind": "scene",
+   "description": "මෙය චිත්‍රයකි. පිරිමි ළමයෙක් ඉන්නවා. බයිසිකලයක් තියෙනවා.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 22.3,
+   "ocr_chars": 0,
+   "detail": "මැද පිරිමි ළමයෙක් ඉන්නවා. ඉදිරියේ බයිසිකලයක් තියෙනවා.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": "boy",
+      "noun": "boy",
+      "count": "one",
+      "position": "center",
+      "action": null
+     },
+     {
+      "key": "bicycle",
+      "noun": "bicycle",
+      "count": "one",
+      "position": "foreground",
+      "action": null
+     }
+    ]
+   },
+   "lexicon_gaps": []
+  },
+  "tb_05": {
+   "kind": "scene",
+   "description": "මෙය චිත්‍රයකි. bus driver එකක් පදවමින් ඉන්නවා. passengers කිහිපයක් වාඩි වෙලා ඉන්නවා.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 34.6,
+   "ocr_chars": 0,
+   "detail": "වම් පැත්තේ passenger එකක් වාඩි වෙලා ඉන්නවා. මැද bus driver එකක් පදවමින් ඉන්නවා. දකුණු පැත්තේ passengers කිහිපයක් වාඩි වෙලා ඉන්නවා.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "bus driver",
+      "count": "one",
+      "position": "center",
+      "action": "driving"
+     },
+     {
+      "key": null,
+      "noun": "passenger",
+      "count": "few",
+      "position": "right",
+      "action": "sitting"
+     },
+     {
+      "key": null,
+      "noun": "passenger",
+      "count": "one",
+      "position": "left",
+      "action": "sitting"
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "bus driver",
+    "passenger"
+   ]
+  },
+  "tb_07": {
+   "kind": "scene",
+   "description": "මෙය ඡායාරූපයකි. familys කිහිපයක් ප්‍රාර්ථනා කරමින් ඉන්නවා. මේසයක් තියෙනවා. මෙය ගෙයක් වගේ පෙනේ.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 32.0,
+   "ocr_chars": 0,
+   "detail": "මැද familys කිහිපයක් ප්‍රාර්ථනා කරමින් ඉන්නවා. ඉදිරියේ මේසයක් තියෙනවා. ඉදිරියේ foods කිහිපයක් ඉන්නවා. මෙය ගෙයක් වගේ පෙනේ.",
+   "scene": {
+    "kind": "photo",
+    "setting": "home",
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "family",
+      "count": "few",
+      "position": "center",
+      "action": "praying"
+     },
+     {
+      "key": "table",
+      "noun": "table",
+      "count": "one",
+      "position": "foreground",
+      "action": null
+     },
+     {
+      "key": null,
+      "noun": "food",
+      "count": "few",
+      "position": "foreground",
+      "action": null
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "family",
+    "food"
+   ]
+  },
+  "tb_21": {
+   "kind": "scene",
+   "description": "මෙය චිත්‍රයකි. traffic light එකක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. පොලිස් නිලධාරියෙක් හිටගෙන ඉන්නවා. මෙය වීථියක් වගේ පෙනේ.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 25.0,
+   "ocr_chars": 0,
+   "detail": "වම් පැත්තේ traffic light එකක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. දකුණු පැත්තේ පොලිස් නිලධාරියෙක් හිටගෙන ඉන්නවා. මෙය වීථියක් වගේ පෙනේ.",
+   "scene": {
+    "kind": "drawing",
+    "setting": "street",
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "traffic light",
+      "count": "one",
+      "position": "left",
+      "action": "pointing"
+     },
+     {
+      "key": "policeman",
+      "noun": "police officer",
+      "count": "one",
+      "position": "right",
+      "action": "standing"
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "traffic light"
+   ]
+  },
+  "tb_09": {
+   "kind": "scene",
+   "description": "මෙය චිත්‍රයකි. මිනිසෙක් හිටගෙන ඉන්නවා. කාන්තාවක් හිටගෙන ඉන්නවා.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 26.9,
+   "ocr_chars": 0,
+   "detail": "වම් පැත්තේ මිනිසෙක් හිටගෙන ඉන්නවා. දකුණු පැත්තේ කාන්තාවක් හිටගෙන ඉන්නවා.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": "man",
+      "noun": "man",
+      "count": "one",
+      "position": "left",
+      "action": "standing"
+     },
+     {
+      "key": "woman",
+      "noun": "woman",
+      "count": "one",
+      "position": "right",
+      "action": "standing"
+     }
+    ]
+   },
+   "lexicon_gaps": []
+  },
+  "tb_10": {
+   "kind": "scene",
+   "description": "මෙය සිතියමකි. පින්තූරයේ ඇති වචන: ගඟ OTe, වැව්‌ බැම්ම සොරොව්ව රළපනාව ඇල බිසෝ කොටුව.",
+   "ok": true,
+   "reason": "diagram read as its kind plus OCR labels",
+   "seconds": 19.5,
+   "ocr_chars": 0,
+   "detail": "මෙය සිතියමකි. පින්තූරයේ ඇති වචන: ගඟ OTe, වැව්‌ බැම්ම සොරොව්ව රළපනාව ඇල බිසෝ කොටුව.",
+   "scene": {
+    "kind": "map",
+    "setting": null,
+    "mood": null,
+    "subjects": []
+   }
+  }
+ },
+ "ta": {
+  "tb_04": {
+   "kind": "scene",
+   "description": "இது ஒரு ஓவியம். ஒரு சிறுவன் இருக்கிறான். ஒரு மிதிவண்டி இருக்கிறது.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 21.9,
+   "ocr_chars": 0,
+   "detail": "நடுவில் ஒரு சிறுவன் இருக்கிறான். முன்னணியில் ஒரு மிதிவண்டி இருக்கிறது.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": "boy",
+      "noun": "boy",
+      "count": "one",
+      "position": "center",
+      "action": null
+     },
+     {
+      "key": "bicycle",
+      "noun": "bicycle",
+      "count": "one",
+      "position": "foreground",
+      "action": null
+     }
+    ]
+   },
+   "lexicon_gaps": []
+  },
+  "tb_05": {
+   "kind": "scene",
+   "description": "இது ஒரு ஓவியம். ஒரு bus driver ஓட்டிக்கொண்டு இருக்கிறது. சில passenger அமர்ந்துகொண்டு இருக்கின்றன.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 34.1,
+   "ocr_chars": 0,
+   "detail": "இடது பக்கத்தில் ஒரு passenger அமர்ந்துகொண்டு இருக்கிறது. நடுவில் ஒரு bus driver ஓட்டிக்கொண்டு இருக்கிறது. வலது பக்கத்தில் சில passenger அமர்ந்துகொண்டு இருக்கின்றன.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "bus driver",
+      "count": "one",
+      "position": "center",
+      "action": "driving"
+     },
+     {
+      "key": null,
+      "noun": "passenger",
+      "count": "few",
+      "position": "right",
+      "action": "sitting"
+     },
+     {
+      "key": null,
+      "noun": "passenger",
+      "count": "one",
+      "position": "left",
+      "action": "sitting"
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "bus driver",
+    "passenger"
+   ]
+  },
+  "tb_07": {
+   "kind": "scene",
+   "description": "இது ஒரு புகைப்படம். சில family பிரார்த்தனை செய்துகொண்டு இருக்கின்றன. ஒரு மேசை இருக்கிறது. இது ஒரு வீடு போலத் தெரிகிறது.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 32.9,
+   "ocr_chars": 0,
+   "detail": "நடுவில் சில family பிரார்த்தனை செய்துகொண்டு இருக்கின்றன. முன்னணியில் ஒரு மேசை இருக்கிறது. முன்னணியில் சில food இருக்கின்றன. இது ஒரு வீடு போலத் தெரிகிறது.",
+   "scene": {
+    "kind": "photo",
+    "setting": "home",
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "family",
+      "count": "few",
+      "position": "center",
+      "action": "praying"
+     },
+     {
+      "key": "table",
+      "noun": "table",
+      "count": "one",
+      "position": "foreground",
+      "action": null
+     },
+     {
+      "key": null,
+      "noun": "food",
+      "count": "few",
+      "position": "foreground",
+      "action": null
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "family",
+    "food"
+   ]
+  },
+  "tb_21": {
+   "kind": "scene",
+   "description": "இது ஒரு ஓவியம். ஒரு traffic light சுட்டிக்காட்டிக்கொண்டு இருக்கிறது. ஒரு காவலர் நின்றுகொண்டு இருக்கிறார். இது ஒரு தெரு போலத் தெரிகிறது.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 24.6,
+   "ocr_chars": 0,
+   "detail": "இடது பக்கத்தில் ஒரு traffic light சுட்டிக்காட்டிக்கொண்டு இருக்கிறது. வலது பக்கத்தில் ஒரு காவலர் நின்றுகொண்டு இருக்கிறார். இது ஒரு தெரு போலத் தெரிகிறது.",
+   "scene": {
+    "kind": "drawing",
+    "setting": "street",
+    "mood": null,
+    "subjects": [
+     {
+      "key": null,
+      "noun": "traffic light",
+      "count": "one",
+      "position": "left",
+      "action": "pointing"
+     },
+     {
+      "key": "policeman",
+      "noun": "police officer",
+      "count": "one",
+      "position": "right",
+      "action": "standing"
+     }
+    ]
+   },
+   "lexicon_gaps": [
+    "traffic light"
+   ]
+  },
+  "tb_09": {
+   "kind": "scene",
+   "description": "இது ஒரு ஓவியம். ஒரு மனிதன் நின்றுகொண்டு இருக்கிறான். ஒரு பெண் நின்றுகொண்டு இருக்கிறாள்.",
+   "ok": true,
+   "reason": "structured scene",
+   "seconds": 28.5,
+   "ocr_chars": 0,
+   "detail": "இடது பக்கத்தில் ஒரு மனிதன் நின்றுகொண்டு இருக்கிறான். வலது பக்கத்தில் ஒரு பெண் நின்றுகொண்டு இருக்கிறாள்.",
+   "scene": {
+    "kind": "drawing",
+    "setting": null,
+    "mood": null,
+    "subjects": [
+     {
+      "key": "man",
+      "noun": "man",
+      "count": "one",
+      "position": "left",
+      "action": "standing"
+     },
+     {
+      "key": "woman",
+      "noun": "woman",
+      "count": "one",
+      "position": "right",
+      "action": "standing"
+     }
+    ]
+   },
+   "lexicon_gaps": []
+  },
+  "tb_10": {
+   "kind": "scene",
+   "description": "இது ஒரு நிலப்படம். படத்தில் உள்ள சொற்கள்: OD ஓ OTe, பூ 622085 “0 Bees 695209.",
+   "ok": true,
+   "reason": "diagram read as its kind plus OCR labels",
+   "seconds": 20.5,
+   "ocr_chars": 0,
+   "detail": "இது ஒரு நிலப்படம். படத்தில் உள்ள சொற்கள்: OD ஓ OTe, பூ 622085 “0 Bees 695209.",
+   "scene": {
+    "kind": "map",
+    "setting": null,
+    "mood": null,
+    "subjects": []
+   }
+  }
+ }
+}

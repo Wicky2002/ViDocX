@@ -137,3 +137,50 @@ def looks_like_a_text_panel(text: str) -> bool:
     lowered = [re.sub(r"[^a-z]", "", w.lower()) for w in words]
     function = sum(1 for w in lowered if w in _FUNCTION_WORDS)
     return function / len(words) >= MIN_FUNCTION_WORD_SHARE
+
+
+# ---------- pictures that also carry words ----------
+
+DARK_INK_LEVEL = 110          # grey level below which a pixel counts as ink (ignores light fills and gradients)
+WORD_BOX_PAD_PX = 4
+MIN_ILLUSTRATION_SHARE = 0.5  # share of the ink that is NOT inside a word box (real text panels scored 0.0; mixed pages 0.7-1.0; dark fills can fool it)
+MIN_ILLUSTRATION_AREA = 0.02  # ...and that leftover ink must cover at least this much of the image
+
+
+def illustration_share(image_path: str, lang: str = "eng") -> float:
+    """
+    How much of the picture's dark ink lies outside any OCR word box, 0 to 1. A page of pure
+    text scores near 0; a picture-book page with a drawing above its caption scores high. Used to
+    stop the OCR-first rule from reading such a page as words only and dropping the drawing.
+    Returns 0.0 on any failure (then the old behaviour holds).
+    """
+    if not ingestion._TESSERACT_AVAILABLE:
+        return 0.0
+    try:
+        import numpy as np
+        import pytesseract
+
+        with Image.open(image_path) as opened:
+            img = opened.convert("RGB")
+        scale = min(1.0, 1000 / max(img.size))
+        if scale < 1.0:
+            img = img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS)
+        tess = f"--tessdata-dir {ingestion._TESSDATA_DIR}" if ingestion._TESSDATA_DIR.exists() else ""
+        data = pytesseract.image_to_data(img, lang=lang, config=f"{tess} --psm 3".strip(), output_type=pytesseract.Output.DICT)
+        ink = np.asarray(img.convert("L")) < DARK_INK_LEVEL
+        covered = np.zeros_like(ink)
+        for word, conf, x, y, w, h in zip(data["text"], data["conf"], data["left"], data["top"], data["width"], data["height"]):
+            try:
+                ok = word.strip() and float(conf) >= READING_MIN_CONFIDENCE
+            except (TypeError, ValueError):
+                ok = False
+            if ok:
+                covered[max(0, y - WORD_BOX_PAD_PX): y + h + WORD_BOX_PAD_PX, max(0, x - WORD_BOX_PAD_PX): x + w + WORD_BOX_PAD_PX] = True
+        total = int(ink.sum())
+        outside = int((ink & ~covered).sum())
+        if total == 0 or outside / ink.size < MIN_ILLUSTRATION_AREA:
+            return 0.0
+        return outside / total
+    except Exception as e:
+        logger.warning(f"Illustration check failed: {e}")
+        return 0.0
