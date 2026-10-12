@@ -8,7 +8,7 @@ import fitz  # PyMuPDF
 import pytesseract
 from PIL import Image
 
-from modules.artificial_retina.language_detection import is_legacy_sinhala_font
+from modules.artificial_retina.language_detection import legacy_font_languages
 from modules.artificial_retina.figures import crop_figure, detect_vector_figures, is_describable, link_captions
 from modules.artificial_retina.page_furniture import strip_furniture
 from modules.artificial_retina.reading_order import order_reading
@@ -65,7 +65,23 @@ def _configure_tesseract() -> bool:
 _TESSERACT_AVAILABLE = _configure_tesseract()
 
 
-def _ocr_page(pix, zoom_x: float, zoom_y: float) -> list:
+# Tesseract language packs by language. English is always loaded too (numbers, Latin terms and
+# the English half of mixed pages); a pack is used only if its traineddata file is bundled.
+_OCR_PACKS = {"si": "sin", "ta": "tam"}
+
+
+def ocr_lang_for(language: str | None) -> str:
+    """
+    Tesseract `lang` string for a page: English plus the page's own script when its language is
+    known (a legacy-font page), otherwise English plus every bundled script (a scanned page of
+    unknown language).
+    """
+    present = {code: pack for code, pack in _OCR_PACKS.items() if (_TESSDATA_DIR / f"{pack}.traineddata").exists()}
+    chosen = [present[language]] if language in present else list(present.values())
+    return "+".join(["eng"] + chosen)
+
+
+def _ocr_page(pix, zoom_x: float, zoom_y: float, language: str | None = None) -> list:
     """
     OCR fallback for a page with no (or negligible) embedded text layer --
     e.g. a scanned page rasterized straight into the PDF, which would
@@ -95,7 +111,7 @@ def _ocr_page(pix, zoom_x: float, zoom_y: float) -> list:
         # of the literal path argument instead of being stripped.
         config = f"--tessdata-dir {_TESSDATA_DIR}" if _TESSDATA_DIR.exists() else ""
         data = pytesseract.image_to_data(
-            img, lang="eng+sin", config=config, output_type=pytesseract.Output.DICT
+            img, lang=ocr_lang_for(language), config=config, output_type=pytesseract.Output.DICT
         )
     except Exception as e:
         logger.warning(f"OCR fallback failed for a scanned page: {e}")
@@ -196,17 +212,11 @@ def _block_font_names(block: dict) -> list:
     return sorted(names)
 
 
-def _legacy_font_char_share(elements: list) -> float:
-    """Fraction of a page's native text CHARACTERS that sit in blocks using a legacy Sinhala font."""
-    total = legacy = 0
-    for el in elements:
-        if el["kind"] != "text":
-            continue
-        n = len(el["text"].strip())
-        total += n
-        if any(is_legacy_sinhala_font(f) for f in el.get("fonts", [])):
-            legacy += n
-    return (legacy / total) if total else 0.0
+def _legacy_font_page(elements: list) -> tuple[str | None, float]:
+    """(language, share) of the legacy font family -- Sinhala or Tamil -- that dominates a page's native text characters."""
+    shares = legacy_font_languages(elements)
+    lang = max(shares, key=shares.get)
+    return (lang, shares[lang]) if shares[lang] > 0 else (None, 0.0)
 
 
 def _mostly_inside(inner_bbox, outer_bbox, threshold: float = TABLE_OVERLAP_THRESHOLD) -> bool:
@@ -450,22 +460,24 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
         # ordinary digital PDFs never pay this cost.
         native_text_len = sum(len(el["text"]) for el in elements if el["kind"] == "text")
         ocr_recovered_legacy = False
+        legacy_language = None
         if native_text_len < OCR_MIN_NATIVE_TEXT_CHARS:
             ocr_elements = _ocr_page(pix, zoom_x, zoom_y)
             if ocr_elements:
                 logger.info(f"Page {page_num}: no text layer found, OCR recovered {len(ocr_elements)} block(s).")
                 elements = [el for el in elements if el["kind"] != "image"]
                 elements.extend(ocr_elements)
-        elif _legacy_font_char_share(elements) >= LEGACY_PAGE_CHAR_SHARE:
+        elif _legacy_font_page(elements)[1] >= LEGACY_PAGE_CHAR_SHARE:
+            legacy_language = _legacy_font_page(elements)[0]
             # Digital page, but its text layer is legacy-encoded garbage. Re-read
             # the page from its rendered glyphs instead. Unlike a scanned page,
             # real embedded figures are kept (the page is not one big image);
             # only the unreadable native text and tables built from it are replaced.
             hi_pix = page.get_pixmap(matrix=fitz.Matrix(LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM))
-            ocr_elements = _ocr_page(hi_pix, LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM)
+            ocr_elements = _ocr_page(hi_pix, LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM, legacy_language)
             if ocr_elements:
                 logger.info(
-                    f"Page {page_num}: legacy Sinhala font detected, native text unusable -- "
+                    f"Page {page_num}: legacy {legacy_language} font detected, native text unusable -- "
                     f"OCR recovered {len(ocr_elements)} block(s)."
                 )
                 elements = [el for el in elements if el["kind"] == "image"]
@@ -503,6 +515,7 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
             "text_blocks": text_blocks,
             "elements": elements,
             "ocr_recovered_legacy": ocr_recovered_legacy,
+            "legacy_font_language": legacy_language if ocr_recovered_legacy else None,
         })
 
     doc.close()

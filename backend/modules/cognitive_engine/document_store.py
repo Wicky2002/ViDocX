@@ -17,6 +17,8 @@ import threading
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
+
+from modules.artificial_retina.language_detection import tfidf_options
 from sklearn.metrics.pairwise import cosine_similarity
 
 logger = logging.getLogger(__name__)
@@ -32,23 +34,42 @@ _STORE_LOCK = threading.Lock()
 # scored 0.329 against the correct paragraph. 0.25 sits between the two.
 MIN_CONFIDENT_SIMILARITY = 0.25
 
-# Multilingual so the same index works for both English and Sinhala
-# documents -- same model already used by backend/eval/run_harness.py's
-# embedding-similarity metric, reused rather than introducing a second
-# model choice. Small enough to embed a document's blocks in well under a
-# second on CPU; no GPU dependency for this step.
-_EMBEDDER_MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
-_embedder = None
+# English keeps the original multilingual MiniLM (same model as eval/run_harness.py's embedding
+# metric; small enough to embed a document in well under a second on CPU). Sinhala and Tamil are
+# NOT among its training languages, and eval/embedder_language_bench.py measured it as the weakest
+# option for both (Tamil MRR 0.22, below plain keyword matching at 0.57), so those two use
+# multilingual-e5-small: the same 118M parameters, MRR 0.70 (Sinhala) and 0.64 (Tamil) on that
+# benchmark. e5 models expect "query: " / "passage: " prefixes. Evidence is Wikipedia text, not OCR'd
+# textbooks -- see STATUS.md.
+_DEFAULT_EMBEDDER = ("paraphrase-multilingual-MiniLM-L12-v2", "", "")
+_EMBEDDER_BY_LANGUAGE = {
+    "si": ("intfloat/multilingual-e5-small", "query: ", "passage: "),
+    "ta": ("intfloat/multilingual-e5-small", "query: ", "passage: "),
+}
+_embedders: dict = {}
 
 
-def _ensure_embedder_loaded():
-    global _embedder
-    if _embedder is not None:
-        return
+def _embedder_spec(doc_language: str) -> tuple:
+    return _EMBEDDER_BY_LANGUAGE.get(doc_language, _DEFAULT_EMBEDDER)
+
+
+def _ensure_embedder_loaded(doc_language: str = "en"):
+    name = _embedder_spec(doc_language)[0]
+    if name in _embedders:
+        return _embedders[name]
     from sentence_transformers import SentenceTransformer
-    logger.info(f"Loading semantic retrieval embedder '{_EMBEDDER_MODEL_NAME}' (first use only)...")
-    _embedder = SentenceTransformer(_EMBEDDER_MODEL_NAME)
+    logger.info(f"Loading semantic retrieval embedder '{name}' (first use only)...")
+    _embedders[name] = SentenceTransformer(name)
     logger.info("Semantic retrieval embedder ready.")
+    return _embedders[name]
+
+
+def _embed(texts: list, doc_language: str, role: str):
+    """Normalized embeddings for `texts` with the language's model; role is "query" or "passage"."""
+    _, query_prefix, passage_prefix = _embedder_spec(doc_language)
+    prefix = query_prefix if role == "query" else passage_prefix
+    model = _ensure_embedder_loaded(doc_language)
+    return model.encode([prefix + t for t in texts], convert_to_numpy=True, normalize_embeddings=True, show_progress_bar=False)
 
 
 def register_document(doc_id: str, blocks: list, doc_language: str = "en", channels: dict | None = None) -> None:
@@ -66,8 +87,7 @@ def register_document(doc_id: str, blocks: list, doc_language: str = "en", chann
     matrix = None
 
     if texts:
-        stop_words = "english" if doc_language == "en" else None
-        vectorizer = TfidfVectorizer(stop_words=stop_words)
+        vectorizer = TfidfVectorizer(**tfidf_options(doc_language))
         try:
             matrix = vectorizer.fit_transform(texts)
         except ValueError:
@@ -82,10 +102,7 @@ def register_document(doc_id: str, blocks: list, doc_language: str = "en", chann
     block_embeddings = None
     if texts:
         try:
-            _ensure_embedder_loaded()
-            block_embeddings = _embedder.encode(
-                texts, convert_to_numpy=True, normalize_embeddings=True, show_progress_bar=False,
-            )
+            block_embeddings = _embed(texts, doc_language, "passage")
         except Exception as e:
             logger.warning(f"Semantic embedding index unavailable for doc_id '{doc_id}', TF-IDF only: {e}")
             block_embeddings = None
@@ -361,10 +378,7 @@ def find_relevant_blocks_semantic(doc_id: str, question: str, top_k: int = 5) ->
         return []
 
     try:
-        _ensure_embedder_loaded()
-        question_embedding = _embedder.encode(
-            [question], convert_to_numpy=True, normalize_embeddings=True, show_progress_bar=False,
-        )[0]
+        question_embedding = _embed([question], entry.get("doc_language", "en"), "query")[0]
     except Exception as e:
         logger.warning(f"Semantic retrieval unavailable for doc_id '{doc_id}': {e}")
         return []

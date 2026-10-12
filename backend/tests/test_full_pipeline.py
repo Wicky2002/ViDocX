@@ -82,7 +82,7 @@ def test_process_surfaces_a_warning_for_a_legacy_sinhala_font_document(sample_pd
     except Exception as e:
         pytest.skip(f"Could not import main.py (missing model/dependency): {e}")
 
-    monkeypatch.setattr(main, "uses_legacy_sinhala_font", lambda pages_elements: True)
+    monkeypatch.setattr(main, "legacy_document_language", lambda pages_elements: "si")
 
     try:
         with TestClient(main.app) as client:

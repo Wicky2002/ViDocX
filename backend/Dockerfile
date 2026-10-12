@@ -41,7 +41,8 @@ RUN mkdir -p /app/data/tessdata && \
     TESSDATA_SRC=$(dirname "$(find /usr/share/tesseract-ocr -name eng.traineddata | head -n1)") && \
     cp "$TESSDATA_SRC/eng.traineddata" /app/data/tessdata/ && \
     curl -sL -o /app/data/tessdata/osd.traineddata "https://github.com/tesseract-ocr/tessdata/raw/main/osd.traineddata" && \
-    curl -sL -o /app/data/tessdata/sin.traineddata "https://github.com/tesseract-ocr/tessdata/raw/main/sin.traineddata"
+    curl -sL -o /app/data/tessdata/sin.traineddata "https://github.com/tesseract-ocr/tessdata_fast/raw/main/sin.traineddata" && \
+    curl -sL -o /app/data/tessdata/tam.traineddata "https://github.com/tesseract-ocr/tessdata_fast/raw/main/tam.traineddata"
 
 # CUDA-enabled torch, installed separately from requirements.txt: PyPI's
 # bare `torch==` pin only resolves to CPU wheels, and Sep 2's hosting

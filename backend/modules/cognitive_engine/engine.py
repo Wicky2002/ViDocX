@@ -118,10 +118,7 @@ class CognitiveEngine:
         # disappears if Tier 2 is enabled and its output wins.
         if element_type == "table" and table_shape and all(table_shape):
             rows, cols = table_shape
-            if doc_language == "si":
-                description += f" මෙහි පේළි {rows} ක් සහ තීරු {cols} ක් ඇත."
-            else:
-                description += f" It has {rows} rows and {cols} columns."
+            description += template_engine.TABLE_SHAPE_SENTENCE.get(doc_language, template_engine.TABLE_SHAPE_SENTENCE["en"]).format(rows=rows, cols=cols)
 
         return description
 
@@ -380,6 +377,8 @@ class CognitiveEngine:
         if graph_facts:
             if doc_language == "si":
                 explanation += f" මෙය {', '.join(graph_facts)} සමඟද සම්බන්ධ වේ."
+            elif doc_language == "ta":
+                explanation += f" இது {', '.join(graph_facts)} உடனும் தொடர்புடையது."
             else:
                 explanation += f" This also relates to {', '.join(graph_facts)}, covered elsewhere in this document."
 

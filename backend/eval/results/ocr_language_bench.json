@@ -1,0 +1,30 @@
+{
+ "zoom": 2.5,
+ "font": "Nirmala.ttc",
+ "results": {
+  "si_fast": {
+   "n": 12,
+   "mean_cer": 0.0917,
+   "median_cer": 0.043,
+   "model_bytes": 1727413
+  },
+  "si_best": {
+   "n": 12,
+   "mean_cer": 0.0914,
+   "median_cer": 0.044,
+   "model_bytes": 8282713
+  },
+  "ta_fast": {
+   "n": 12,
+   "mean_cer": 0.1008,
+   "median_cer": 0.0874,
+   "model_bytes": 3237963
+  },
+  "ta_best": {
+   "n": 12,
+   "mean_cer": 0.1035,
+   "median_cer": 0.0861,
+   "model_bytes": 6023201
+  }
+ }
+}

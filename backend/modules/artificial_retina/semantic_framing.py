@@ -21,6 +21,8 @@ than inventing new machinery. Cannot hallucinate -- it only ever picks
 between three known labels.
 """
 from sklearn.feature_extraction.text import TfidfVectorizer
+
+from modules.artificial_retina.language_detection import tfidf_options
 from sklearn.metrics.pairwise import cosine_similarity
 
 from modules.cognitive_engine.template_engine import best_matching_concept
@@ -43,9 +45,8 @@ def classify_frame(paragraph_text: str, previous_text: str, concepts: list, doc_
         return {"frame_type": "related_concept", "concept_name": concept_name}
 
     if previous_text and previous_text.strip() and paragraph_text.strip():
-        stop_words = "english" if doc_language == "en" else None
         try:
-            vectors = TfidfVectorizer(stop_words=stop_words).fit_transform([previous_text, paragraph_text])
+            vectors = TfidfVectorizer(**tfidf_options(doc_language)).fit_transform([previous_text, paragraph_text])
             similarity = cosine_similarity(vectors[0:1], vectors[1:2])[0][0]
             if similarity >= CONTINUATION_SIMILARITY_THRESHOLD:
                 return {"frame_type": "continuation", "concept_name": None}

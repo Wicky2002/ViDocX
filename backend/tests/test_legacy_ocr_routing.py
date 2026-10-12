@@ -11,8 +11,8 @@ import fitz
 import pytest
 
 from modules.artificial_retina import ingestion
-from modules.artificial_retina.ingestion import _legacy_font_char_share, parse_pdf
-from modules.artificial_retina.language_detection import is_legacy_sinhala_font
+from modules.artificial_retina.ingestion import _legacy_font_page, ocr_lang_for, parse_pdf
+from modules.artificial_retina.language_detection import is_legacy_sinhala_font, is_legacy_tamil_font, legacy_font_language
 
 GARBLED = "wd¾Ñl fkdjkq weiqrejka fiajd"
 
@@ -76,9 +76,34 @@ def test_char_share_counts_characters_not_blocks():
         {"kind": "text", "text": "b" * 20, "fonts": ["FMAbhaya"]},
         {"kind": "image", "text": ""},
     ]
-    assert _legacy_font_char_share(elements) == pytest.approx(0.2)
-    assert _legacy_font_char_share([]) == 0.0
-    assert _legacy_font_char_share([{"kind": "image", "text": ""}]) == 0.0
+    assert _legacy_font_page(elements) == ("si", pytest.approx(0.2))
+    assert _legacy_font_page([]) == (None, 0.0)
+    assert _legacy_font_page([{"kind": "image", "text": ""}]) == (None, 0.0)
+
+
+@pytest.mark.parametrize("font, expected", [
+    ("Shree-Tam-0802", True), ("SHREE-TAM-0801", True), ("Bamini", True), ("TSCII-Anna", True),
+    ("Latha", False), ("NirmalaUI", False), ("Vijaya", False), ("FMAbhaya", False), ("Helvetica", False), ("", False),
+])
+def test_is_legacy_tamil_font(font, expected):
+    assert is_legacy_tamil_font(font) is expected
+
+
+def test_a_font_belongs_to_one_language():
+    assert legacy_font_language("FMAbhaya") == "si"
+    assert legacy_font_language("Shree-Tam-0802") == "ta"
+    assert legacy_font_language("Arial") is None
+
+
+def test_a_tamil_legacy_page_is_recognised_as_tamil():
+    elements = [{"kind": "text", "text": "x" * 90, "fonts": ["Shree-Tam-0802"]}, {"kind": "text", "text": "y" * 10, "fonts": ["Arial"]}]
+    assert _legacy_font_page(elements) == ("ta", pytest.approx(0.9))
+
+
+def test_ocr_language_follows_the_page_language():
+    assert ocr_lang_for("ta") == "eng+tam"
+    assert ocr_lang_for("si") == "eng+sin"
+    assert ocr_lang_for(None) == "eng+sin+tam"       # a scanned page of unknown language gets every bundled script
 
 
 # ---------- routing ----------

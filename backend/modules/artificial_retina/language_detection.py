@@ -1,7 +1,7 @@
 """
-Detects whether a document is primarily Sinhala or English, based on the
-proportion of characters in the Sinhala Unicode block (U+0D80-U+0DFF)
-across all extracted text.
+Detects whether a document is primarily Sinhala, Tamil or English, based on the
+proportion of characters in the Sinhala (U+0D80-U+0DFF) or Tamil (U+0B80-U+0BFF)
+Unicode block across all extracted text.
 
 This only drives which TTS voice (gTTS `lang` code) and which Tier 1
 template set (English/Sinhala) narration uses -- layout classification
@@ -9,6 +9,8 @@ itself doesn't need this, since layout_heuristics.py works from font
 size/boldness/position, not text content, and is already language-agnostic.
 """
 SINHALA_BLOCK = (0x0D80, 0x0DFF)
+TAMIL_BLOCK = (0x0B80, 0x0BFF)
+SCRIPT_BLOCKS = {"si": SINHALA_BLOCK, "ta": TAMIL_BLOCK}      # language code -> Unicode block of its script
 SINHALA_THRESHOLD = 0.15  # fraction of alphabetic characters that must be Sinhala to classify the document as Sinhala
 
 # Aug 11's real, unfixed finding: pre-Unicode "legacy" Sinhala fonts (from
@@ -29,6 +31,11 @@ SINHALA_THRESHOLD = 0.15  # fraction of alphabetic characters that must be Sinha
 # has been verified against a real document in this project; this list
 # is a best-effort heuristic signal, not a verified-exhaustive one.
 LEGACY_SINHALA_FONT_PREFIXES = ("FM",)
+# Tamil has the same history: pre-Unicode fonts that put Tamil glyphs on Latin codepoints.
+# "SHREE-TAM" (Shree-Tam-xxxx) is verified on 11 real government textbooks in the catalog
+# (scripts/download_edupub.py, Tamil-medium files); the others are well-known legacy Tamil
+# families (Bamini, TSCII, TAB/TAM encodings) included on general knowledge, unverified here.
+LEGACY_TAMIL_FONT_SUBSTRINGS = ("shree-tam", "shreetam", "bamini", "tscii", "tamilweb", "vanavil", "kavipriya")
 LEGACY_SINHALA_FONT_NAME_SUBSTRINGS = (
     "dlmanel", "dlridi", "dlsandanaya", "malithi", "kaputadeepa",
     "metricasinhala", "yagant", "isirithendral", "aksharawindows",
@@ -39,12 +46,31 @@ SINHALA_TEXT_THRESHOLD = 0.3   # lower than the document threshold: a paragraph 
 MIN_LETTERS_FOR_DETECTION = 3  # a bare number or a symbol carries no language signal
 
 
+# Python's default regex word character (and so scikit-learn's default tokenizer) does NOT
+# include the vowel signs and virama of Sinhala/Tamil, so "පරිගණකය" is shredded into "පර", "ගණකය".
+# Splitting on whitespace and punctuation keeps those words whole. English keeps the library default.
+_WORD_TOKEN_PATTERN = r"[^\s.,;:!?()\[\]{}\"'\u201c\u201d\u2018\u2019\u0964\u0965-]+"
+
+
+def tfidf_options(doc_language: str) -> dict:
+    """Keyword arguments for TfidfVectorizer that suit the document's language."""
+    if doc_language == "en":
+        return {"stop_words": "english"}
+    return {"stop_words": None, "token_pattern": _WORD_TOKEN_PATTERN}
+
+
+def _script_shares(letters: list) -> dict:
+    """Fraction of `letters` that fall in each supported non-Latin script, e.g. {"si": 0.0, "ta": 0.8}."""
+    total = len(letters) or 1
+    return {lang: sum(1 for ch in letters if lo <= ord(ch) <= hi) / total for lang, (lo, hi) in SCRIPT_BLOCKS.items()}
+
+
 def detect_text_language(text: str, default: str = "en") -> str:
     """
-    Language ("si" or "en") of a single piece of text, for choosing the TTS
+    Language ("si", "ta" or "en") of a single piece of text, for choosing the TTS
     voice per paragraph. Detect_document_language decides ONE language for
     a whole document, which is wrong for the realistic Sri Lankan mixed
-    document (English title/abstract, Sinhala body, English technical terms):
+    document (English title/abstract, Sinhala or Tamil body, English technical terms):
     the English abstract got the Sinhala voice. Falls back to `default`
     (normally the document language) when the text has too few letters to
     tell -- e.g. "12" or "Fig. 3".
@@ -52,8 +78,9 @@ def detect_text_language(text: str, default: str = "en") -> str:
     letters = [ch for ch in text if ch.isalpha()]
     if len(letters) < MIN_LETTERS_FOR_DETECTION:
         return default
-    sinhala = sum(1 for ch in letters if SINHALA_BLOCK[0] <= ord(ch) <= SINHALA_BLOCK[1])
-    return "si" if (sinhala / len(letters)) >= SINHALA_TEXT_THRESHOLD else "en"
+    shares = _script_shares(letters)
+    lang, share = max(shares.items(), key=lambda kv: kv[1])
+    return lang if share >= SINHALA_TEXT_THRESHOLD else "en"
 
 
 def detect_document_language(pages_elements: list) -> str:
@@ -61,26 +88,14 @@ def detect_document_language(pages_elements: list) -> str:
     pages_elements: a list of each page's "elements" list, as produced by
     ingestion.parse_pdf (i.e. [page["elements"] for page in extracted_data["pages"]]).
 
-    Returns "si" (Sinhala) or "en" (English, the default/fallback).
+    Returns "si" (Sinhala), "ta" (Tamil) or "en" (English, the default/fallback).
     """
-    sinhala_chars = 0
-    alphabetic_chars = 0
-
-    for elements in pages_elements:
-        for el in elements:
-            if el["kind"] != "text":
-                continue
-            for ch in el["text"]:
-                if not ch.isalpha():
-                    continue
-                alphabetic_chars += 1
-                if SINHALA_BLOCK[0] <= ord(ch) <= SINHALA_BLOCK[1]:
-                    sinhala_chars += 1
-
-    if alphabetic_chars == 0:
+    letters = [ch for elements in pages_elements for el in elements if el["kind"] == "text" for ch in el["text"] if ch.isalpha()]
+    if not letters:
         return "en"
-
-    return "si" if (sinhala_chars / alphabetic_chars) >= SINHALA_THRESHOLD else "en"
+    shares = _script_shares(letters)
+    lang, share = max(shares.items(), key=lambda kv: kv[1])
+    return lang if share >= SINHALA_THRESHOLD else "en"
 
 
 def is_legacy_sinhala_font(font_name: str) -> bool:
@@ -97,6 +112,34 @@ def is_legacy_sinhala_font(font_name: str) -> bool:
     return font_name.startswith(LEGACY_SINHALA_FONT_PREFIXES) or any(
         name in font_name.lower() for name in LEGACY_SINHALA_FONT_NAME_SUBSTRINGS
     )
+
+
+def is_legacy_tamil_font(font_name: str) -> bool:
+    """True if a PostScript font name matches a known legacy (pre-Unicode) Tamil font family."""
+    return bool(font_name) and any(name in font_name.lower() for name in LEGACY_TAMIL_FONT_SUBSTRINGS)
+
+
+def legacy_font_language(font_name: str) -> str | None:
+    """"si" / "ta" if the font is a known legacy Sinhala / Tamil family, else None."""
+    if is_legacy_sinhala_font(font_name):
+        return "si"
+    if is_legacy_tamil_font(font_name):
+        return "ta"
+    return None
+
+
+def legacy_font_languages(elements: list) -> dict:
+    """Share of a page's text characters set in legacy fonts, per language: {"si": 0.0, "ta": 0.93}."""
+    total = 0
+    counts = {"si": 0, "ta": 0}
+    for el in elements:
+        if el["kind"] != "text":
+            continue
+        n = len(el["text"].strip())
+        total += n
+        for lang in {legacy_font_language(f) for f in el.get("fonts", [])} - {None}:
+            counts[lang] += n
+    return {lang: (c / total if total else 0.0) for lang, c in counts.items()}
 
 
 def uses_legacy_sinhala_font(pages_elements: list) -> bool:
@@ -134,3 +177,23 @@ def uses_legacy_sinhala_font(pages_elements: list) -> bool:
         return False
 
     return (legacy_font_blocks / text_blocks) >= SINHALA_THRESHOLD
+
+
+def legacy_document_language(pages_elements: list) -> str | None:
+    """
+    "si" / "ta" when a meaningful share of the document's text blocks use a legacy font of
+    that language (the larger share wins), else None. Generalises uses_legacy_sinhala_font.
+    """
+    text_blocks = 0
+    counts = {"si": 0, "ta": 0}
+    for elements in pages_elements:
+        for el in elements:
+            if el["kind"] != "text" or not el["text"].strip():
+                continue
+            text_blocks += 1
+            for lang in {legacy_font_language(f) for f in el.get("fonts", [])} - {None}:
+                counts[lang] += 1
+    if text_blocks == 0:
+        return None
+    lang, n = max(counts.items(), key=lambda kv: kv[1])
+    return lang if n / text_blocks >= SINHALA_THRESHOLD else None

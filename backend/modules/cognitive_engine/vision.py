@@ -348,7 +348,8 @@ def describe_figures(
 
     max_figures = max_figures if max_figures is not None else int(os.getenv("VISION_MAX_FIGURES", "24"))
     max_per_page = max_per_page if max_per_page is not None else int(os.getenv("VISION_MAX_FIGURES_PER_PAGE", "6"))
-    ocr_lang = "eng+sin" if lang == "si" else "eng"
+    from modules.artificial_retina.ingestion import ocr_lang_for
+    ocr_lang = ocr_lang_for(lang) if lang in ("si", "ta") else "eng"
 
     per_page: dict = {}
     for f in figures:

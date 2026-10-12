@@ -35,8 +35,10 @@ does today, not the sprint log.
   whether it's an exact extractive fact or an AI-generated gist.
 - **A persistent knowledge graph** links concepts within a document and recalls
   them across documents ("you've seen this concept before, in another document").
-- **English and Sinhala support**, including honest detection of undecodable
-  legacy-font Sinhala PDFs rather than silently narrating garbled text.
+- **English, Sinhala and Tamil support**: script detection, per-paragraph voice,
+  Tamil and Sinhala templates (Tamil strings not yet reviewed by a native
+  speaker), legacy-font pages in either script re-read with OCR, and a retrieval
+  model chosen by measurement for Sinhala and Tamil.
 - **Hybrid, fail-safe architecture throughout**: every AI-generated output is
   validated and grounding-checked, falling back to a deterministic, non-
   hallucinating template on any failure.
@@ -277,6 +279,7 @@ Each writes its result to `eval/results/` so every number in the thesis traces t
 | `run_harness.py` | 28-question Q&A benchmark through the real `/process` + `/ask`: lookup accuracy, explain coverage, abstention, latency. |
 | `vision_bakeoff.py`, `vision_guardrail_replay.py` | The 21-figure vision benchmark (`figure_bench/`): fact coverage per model, guardrail pass rate, and detection of deliberately fabricated numbers/names. `figure_bench/extract_images.py` rebuilds the (uncommitted) images from the source documents. |
 | `profile_documents.py` | What kinds of PDF are in the real-document catalog: Unicode vs legacy-font Sinhala vs scanned vs English, by grade and language. |
+| `ocr_language_bench.py`, `embedder_language_bench.py` | Sinhala/Tamil OCR character error for the fast and best Tesseract models, and known-item retrieval (recall, MRR) for MiniLM, LaBSE and multilingual-E5 against keyword matching, on Wikipedia text fetched by `scripts/fetch_language_corpus.py`. |
 | `study_statistics.py` | NASA-TLX / SUS scoring and paired Wilcoxon tests with effect sizes and Holm correction for the user studies; `analyze_interactions.py` summarises the interaction logs. |
 | `abstention_*.py`, `leakage_check.py` | The abstention calibration and verifier experiments, and the train/test leakage check. |
 
@@ -284,6 +287,6 @@ Each writes its result to `eval/results/` so every number in the thesis traces t
 
 See `requirements.txt`. Python 3.12, an NVIDIA GPU + CUDA-enabled `torch` for
 Tier 2 (see `backend/Dockerfile`), FFmpeg (spatial audio rendering, see
-`backend/modules/virtual_display/FFMPEG_SETUP.md`), Tesseract OCR (English +
-Sinhala language data), Docker (recommended deployment path), Neo4j (optional —
+`backend/modules/virtual_display/FFMPEG_SETUP.md`), Tesseract OCR (English,
+Sinhala and Tamil language data), Docker (recommended deployment path), Neo4j (optional —
 degrades gracefully to generic descriptions if unavailable).

@@ -10,6 +10,8 @@ on top of this by engine.py.
 import re
 
 from sklearn.feature_extraction.text import TfidfVectorizer
+
+from modules.artificial_retina.language_detection import tfidf_options
 from sklearn.metrics.pairwise import cosine_similarity
 
 RELATION_SIMILARITY_THRESHOLD = 0.12
@@ -36,11 +38,31 @@ TABLE_TEMPLATES_SI = {
     "generic": "මෙය වගුවකි. නිශ්චිත අගයන් සඳහා අවට පෙළ බලන්න.",
 }
 
+# Tamil (Oct 2026 addition). Written by the developer, NOT reviewed by a native Tamil speaker --
+# have one check these before relying on them in a demo. Same deterministic, cannot-hallucinate
+# design as the Sinhala sets; a language code with no entry here falls back to English.
+FIGURE_TEMPLATES_TA = {
+    "with_concept": "இது '{concept}' தொடர்பான படம். இந்தக் கருத்து இந்த ஆவணத்தில் முன்பே அறிமுகப்படுத்தப்பட்டுள்ளது.",
+    "generic": "இது ஒரு படம். மேலும் விவரங்களுக்கு அருகிலுள்ள உரையைப் பாருங்கள்.",
+}
+
+TABLE_TEMPLATES_TA = {
+    "with_concept": "இது '{concept}' தொடர்பான அட்டவணை. குறிப்பிட்ட மதிப்புகளுக்கு அருகிலுள்ள உரையைப் பாருங்கள்.",
+    "generic": "இது ஒரு அட்டவணை. குறிப்பிட்ட மதிப்புகளுக்கு அருகிலுள்ள உரையைப் பாருங்கள்.",
+}
+
+TABLE_SHAPE_SENTENCE = {
+    "en": " It has {rows} rows and {cols} columns.",
+    "si": " මෙහි පේළි {rows} ක් සහ තීරු {cols} ක් ඇත.",
+    "ta": " இதில் {rows} வரிசைகளும் {cols} நெடுவரிசைகளும் உள்ளன.",
+}
+
 # Used by the /ask Q&A endpoint when document_store.find_relevant_block
 # finds nothing relevant enough to answer from.
 NO_MATCH_ANSWER = {
     "en": "I couldn't find anything in the document related to that question.",
     "si": "එම ප්‍රශ්නයට අදාළ කිසිවක් ලේඛනයේ සොයාගත නොහැකි විය.",
+    "ta": "அந்தக் கேள்விக்குத் தொடர்புடைய எதுவும் ஆவணத்தில் கிடைக்கவில்லை.",
 }
 
 # Used by the /ask endpoint's spatial-deixis jump (Aug 18) when the
@@ -51,6 +73,7 @@ NO_MATCH_ANSWER = {
 SPATIAL_REGION_NO_MATCH_ANSWER = {
     "en": "I couldn't find anything narrated in that part of the document.",
     "si": "ලේඛනයේ එම කොටසේ කථනය කළ කිසිවක් සොයාගත නොහැකි විය.",
+    "ta": "ஆவணத்தின் அந்தப் பகுதியில் விவரிக்கப்பட்ட எதுவும் கிடைக்கவில்லை.",
 }
 
 # Math/formula accessibility (Aug 5 spike: "GO on a scoped version", Aug
@@ -83,6 +106,17 @@ MATH_CATEGORY_PHRASES_SI = {
 }
 MATH_GENERIC_TEMPLATE_SI = "මෙය ගණිතමය ප්‍රකාශනයකි. වැඩි විස්තර සඳහා අවට පෙළ බලන්න."
 
+MATH_CATEGORY_PHRASES_TA = {
+    "comparison": "ஒரு சமனின்மை அல்லது ஒப்பீடு",
+    "set_notation": "கணக் குறியீடு",
+    "summation": "ஒரு கூட்டுத்தொகை",
+    "integral": "ஒரு தொகையீடு",
+    "product": "ஒரு பெருக்கற்பலன்",
+    "root": "ஒரு வர்க்கமூலம்",
+    "subscript_superscript": "கீழெழுத்து அல்லது மேலெழுத்து கொண்ட மாறிகள்",
+}
+MATH_GENERIC_TEMPLATE_TA = "இது ஒரு கணிதக் கோவை. சூழலுக்கு அருகிலுள்ள உரையைப் பாருங்கள்."
+
 # Persistent cross-document concept graph (Aug 31 backup item). Concept
 # nodes in Neo4j are already MERGEd globally by name (graph_db.py), so
 # the graph has been able to answer "has this concept appeared before,
@@ -100,6 +134,8 @@ CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE = "You've also seen '{concept}' before,
 # other Sinhala template set in this project.
 CROSS_DOCUMENT_CALLOUT_TEMPLATE_SI = "ඔබ '{concept}' මීට පෙර '{title}' තුළද දැක ඇත."
 CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE_SI = "ඔබ '{concept}' මීට පෙර '{title}' සහ තවත් ලේඛන {n} ක තුළද දැක ඇත."
+CROSS_DOCUMENT_CALLOUT_TEMPLATE_TA = "'{concept}' என்பதை நீங்கள் முன்பு '{title}' இலும் பார்த்துள்ளீர்கள்."
+CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE_TA = "'{concept}' என்பதை நீங்கள் முன்பு '{title}' மற்றும் மேலும் {n} ஆவணங்களிலும் பார்த்துள்ளீர்கள்."
 
 # "Semantic retina" structural framing cues (see artificial_retina/
 # semantic_framing.py) -- spoken immediately before a paragraph's own
@@ -120,10 +156,21 @@ FRAME_TEMPLATES_SI = {
     "related_concept": "{concept} ට සම්බන්ධයි.",
 }
 
+FRAME_TEMPLATES_TA = {
+    "new_topic": "புதிய தலைப்பு.",
+    "continuation": "தொடர்கிறது.",
+    "related_concept": "{concept} தொடர்பானது.",
+}
+
+
+def _by_language(doc_language: str, en, si, ta):
+    """The English / Sinhala / Tamil variant of a template set; any other language code falls back to English."""
+    return {"si": si, "ta": ta}.get(doc_language, en)
+
 
 def generate_frame_cue(frame_type: str, concept_name: str | None, doc_language: str = "en") -> str:
     """Renders a structural framing cue for the given frame classification (see semantic_framing.classify_frame)."""
-    templates = FRAME_TEMPLATES_SI if doc_language == "si" else FRAME_TEMPLATES
+    templates = _by_language(doc_language, FRAME_TEMPLATES, FRAME_TEMPLATES_SI, FRAME_TEMPLATES_TA)
     template = templates.get(frame_type, templates["new_topic"])
     if frame_type == "related_concept" and concept_name:
         return template.format(concept=concept_name)
@@ -153,15 +200,16 @@ def best_matching_concept(context_text: str, concepts: list, doc_language: str =
 
     for concept in concepts:
         name = concept["name"].strip()
-        if name and re.search(rf"\b{re.escape(name)}\b", context_text, re.IGNORECASE):
+        # \b is wrong for Sinhala/Tamil: their vowel signs are not "word" characters, so a name that
+        # ends in one never has a boundary after it. Look around for any letter/mark instead.
+        if name and re.search(rf"(?<![\w஀-෿]){re.escape(name)}(?![\w஀-෿])", context_text, re.IGNORECASE):
             return concept["name"]
 
     corpus = [context_text] + [f"{c['name']} {c['definition']}" for c in concepts]
-    # sklearn has no built-in Sinhala stopword list -- only filter for English,
-    # rather than silently applying English stopwords to Sinhala text.
-    stop_words = "english" if doc_language == "en" else None
+    # sklearn has no Sinhala/Tamil stopword list -- tfidf_options filters English only and
+    # tokenizes the Indic scripts on whitespace so words are not split at their vowel signs.
     try:
-        vectors = TfidfVectorizer(stop_words=stop_words).fit_transform(corpus)
+        vectors = TfidfVectorizer(**tfidf_options(doc_language)).fit_transform(corpus)
     except ValueError:
         # context_text was only stopwords/too short -- no signal to match on
         return None
@@ -184,10 +232,10 @@ def generate_description(element_type: str, context_text: str, concepts: list, d
               narrates a Sinhala-authored document in Sinhala; it does not
               translate an English document into Sinhala or vice versa.
     """
-    if doc_language == "si":
-        templates = TABLE_TEMPLATES_SI if element_type == "table" else FIGURE_TEMPLATES_SI
+    if element_type == "table":
+        templates = _by_language(doc_language, TABLE_TEMPLATES, TABLE_TEMPLATES_SI, TABLE_TEMPLATES_TA)
     else:
-        templates = TABLE_TEMPLATES if element_type == "table" else FIGURE_TEMPLATES
+        templates = _by_language(doc_language, FIGURE_TEMPLATES, FIGURE_TEMPLATES_SI, FIGURE_TEMPLATES_TA)
 
     concept_name = best_matching_concept(context_text, concepts, doc_language=doc_language)
 
@@ -211,7 +259,7 @@ def describe_math_expression(text: str, fonts: list | None = None, doc_language:
     like meaningless noise to a listener, not a helpful description.
     """
     fonts = fonts or []
-    phrases = MATH_CATEGORY_PHRASES_SI if doc_language == "si" else MATH_CATEGORY_PHRASES
+    phrases = _by_language(doc_language, MATH_CATEGORY_PHRASES, MATH_CATEGORY_PHRASES_SI, MATH_CATEGORY_PHRASES_TA)
     categories = []
     if any(c in text for c in "≤≥<>≠"):
         categories.append(phrases["comparison"])
@@ -234,15 +282,17 @@ def describe_math_expression(text: str, fonts: list | None = None, doc_language:
         categories.append(phrases["subscript_superscript"])
 
     if not categories:
-        return MATH_GENERIC_TEMPLATE_SI if doc_language == "si" else MATH_GENERIC_TEMPLATE
+        return _by_language(doc_language, MATH_GENERIC_TEMPLATE, MATH_GENERIC_TEMPLATE_SI, MATH_GENERIC_TEMPLATE_TA)
 
     if len(categories) == 1:
         category_text = categories[0]
     else:
-        category_text = ", ".join(categories[:-1]) + f", and {categories[-1]}"
+        category_text = ", ".join(categories[:-1]) + (f" மற்றும் {categories[-1]}" if doc_language == "ta" else f", and {categories[-1]}")
 
     if doc_language == "si":
         return f"මෙම ප්‍රකාශනයේ {category_text} අඩංගු වේ."
+    if doc_language == "ta":
+        return f"இந்தக் கோவையில் {category_text} உள்ளது."
     return f"This expression contains {category_text}."
 
 
@@ -271,8 +321,8 @@ def generate_cross_document_callout(concept_name: str, prior_documents: list, do
     remaining = len(prior_documents) - 1
 
     if remaining <= 0:
-        template = CROSS_DOCUMENT_CALLOUT_TEMPLATE_SI if doc_language == "si" else CROSS_DOCUMENT_CALLOUT_TEMPLATE
+        template = _by_language(doc_language, CROSS_DOCUMENT_CALLOUT_TEMPLATE, CROSS_DOCUMENT_CALLOUT_TEMPLATE_SI, CROSS_DOCUMENT_CALLOUT_TEMPLATE_TA)
         return template.format(concept=concept_name, title=first["title"])
 
-    template = CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE_SI if doc_language == "si" else CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE
+    template = _by_language(doc_language, CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE, CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE_SI, CROSS_DOCUMENT_CALLOUT_TEMPLATE_MULTIPLE_TA)
     return template.format(concept=concept_name, title=first["title"], n=remaining)

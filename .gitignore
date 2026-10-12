@@ -22,8 +22,11 @@ backend/models/
 # Tesseract OCR language data (~16MB third-party binary files, not authored
 # by this project) -- reproducible on a fresh machine per DEMO_RUNBOOK.md:
 # copy eng/osd.traineddata from the Tesseract install, download
-# sin.traineddata from github.com/tesseract-ocr/tessdata
+# sin.traineddata and tam.traineddata (the "fast" models) from
+# github.com/tesseract-ocr/tessdata_fast
 backend/data/tessdata/
+# both model variants downloaded to compare them (eval/ocr_language_bench.py)
+backend/data/tessdata_candidates/
 
 # Personal development-process docs (viva runbook, presentation prep,
 # thesis drafts) -- not project documentation, kept locally, not part of

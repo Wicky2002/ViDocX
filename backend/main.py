@@ -60,7 +60,7 @@ from modules.artificial_retina.ingestion import parse_pdf
 from modules.artificial_retina.semantic_classifier import DocumentSemanticClassifier
 from modules.artificial_retina.layout_heuristics import classify_elements, compute_baseline_font_size
 from modules.artificial_retina.bbox_utils import normalize_bbox
-from modules.artificial_retina.language_detection import detect_document_language, detect_text_language, uses_legacy_sinhala_font
+from modules.artificial_retina.language_detection import detect_document_language, detect_text_language, legacy_document_language
 from modules.artificial_retina.semantic_framing import classify_frame
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules.virtual_display.channel_config import ChannelConfig, default_config, parse_channels
@@ -283,18 +283,21 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
         # wouldn't actually help).
         document_language_warning = None
         ocr_legacy_pages = sum(1 for pg in extracted_data["pages"] if pg.get("ocr_recovered_legacy"))
+        legacy_names = {"si": "Sinhala", "ta": "Tamil"}
         if ocr_legacy_pages:
+            ocr_langs = sorted({pg["legacy_font_language"] for pg in extracted_data["pages"] if pg.get("legacy_font_language")})
+            ocr_language_name = " and ".join(legacy_names[c] for c in ocr_langs) or "Sinhala"
             # Pages whose legacy-encoded text layer was replaced by OCR (see
             # ingestion.py): the text IS readable now, but it is machine-read,
             # so say so rather than presenting it as exact.
             document_language_warning = (
-                f"{ocr_legacy_pages} page(s) use a legacy (pre-Unicode) Sinhala font. Their text was recovered "
+                f"{ocr_legacy_pages} page(s) use a legacy (pre-Unicode) {ocr_language_name} font. Their text was recovered "
                 f"with OCR, so narration may contain recognition errors."
             )
             logger.warning(f"doc_id legacy-font OCR note: {document_language_warning}")
-        elif document_language == "en" and uses_legacy_sinhala_font(all_pages_elements):
+        elif document_language == "en" and legacy_document_language(all_pages_elements):
             document_language_warning = (
-                "This document appears to use a legacy (pre-Unicode) Sinhala font that cannot be "
+                f"This document appears to use a legacy (pre-Unicode) {legacy_names[legacy_document_language(all_pages_elements)]} font that cannot be "
                 "read correctly yet -- narration below may be garbled, not genuine English."
             )
             logger.warning(f"doc_id will use legacy-Sinhala-font warning: {document_language_warning}")
