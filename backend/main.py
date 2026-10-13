@@ -328,7 +328,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
         # uses_legacy_sinhala_font's own docstring for why relabeling
         # wouldn't actually help).
         document_language_warning = None
-        ocr_legacy_pages = sum(1 for pg in extracted_data["pages"] if pg.get("ocr_recovered_legacy"))
+        ocr_legacy_pages = sum(1 for pg in extracted_data["pages"] if pg.get("ocr_recovered_legacy") or pg.get("legacy_blocks_reread") or pg.get("legacy_blocks_dropped"))
         legacy_names = {"si": "Sinhala", "ta": "Tamil"}
         if ocr_legacy_pages:
             ocr_langs = sorted({pg["legacy_font_language"] for pg in extracted_data["pages"] if pg.get("legacy_font_language")})

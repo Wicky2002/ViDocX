@@ -128,12 +128,57 @@ def test_a_page_with_only_a_little_legacy_text_keeps_its_native_text(tmp_path, m
     _tag_garbled_as_legacy(monkeypatch)
 
     ocr_calls = []
-    monkeypatch.setattr(ingestion, "_ocr_page", lambda *a, **k: ocr_calls.append(1) or [])
+    monkeypatch.setattr(ingestion, "_ocr_page", lambda pix, zx, zy, language=None: ocr_calls.append((round(pix.width), language)) or [])
 
     page = parse_pdf(path)["pages"][0]
-    assert page["ocr_recovered_legacy"] is False
-    assert ocr_calls == []
-    assert any("ordinary English paragraph" in el["text"] for el in page["elements"] if el["kind"] == "text")
+    assert page["ocr_recovered_legacy"] is False                      # the PAGE was not re-read...
+    assert len(ocr_calls) == 1 and ocr_calls[0][1] == "si" and ocr_calls[0][0] < 600     # ...only the one legacy block, from a small region
+    texts = [el["text"] for el in page["elements"] if el["kind"] == "text"]
+    assert any("ordinary English paragraph" in t for t in texts)
+    assert any("wd¾Ñl" in t for t in texts)                           # OCR read nothing anywhere: text kept, the warning path applies
+    assert page["legacy_blocks_reread"] == 0 and page["legacy_blocks_dropped"] == 0
+
+
+def test_a_legacy_block_on_an_ordinary_page_is_replaced_by_what_ocr_reads(tmp_path, monkeypatch):
+    body = "An ordinary English paragraph with a proper text layer that should be read natively, not re-recognised. " * 3
+    path = _legacy_style_pdf(tmp_path, garbled_text="wd¾Ñl", extra_body=body)
+    _tag_garbled_as_legacy(monkeypatch)
+    monkeypatch.setattr(ingestion, "_ocr_page", lambda pix, zx, zy, language=None: [{"kind": "text", "text": "ශ්‍රී ලංකාව", "bbox": [0, 0, 1, 1]}])
+
+    page = parse_pdf(path)["pages"][0]
+    texts = [el["text"] for el in page["elements"] if el["kind"] == "text"]
+    assert "ශ්‍රී ලංකාව" in texts and not any("wd¾Ñl" in t for t in texts)
+    assert page["legacy_blocks_reread"] == 1 and page["legacy_blocks_dropped"] == 0
+    assert page["legacy_font_language"] == "si" and page["ocr_recovered_legacy"] is False
+
+
+def test_blocks_ocr_cannot_read_are_dropped_only_if_ocr_read_another_block(monkeypatch):
+    legacy = lambda text: {"kind": "text", "text": text, "bbox": [10, 10, 100, 30], "legacy_language": "si"}
+    plain = {"kind": "text", "text": "Plain text", "bbox": [10, 50, 100, 70]}
+
+    class FakePage:
+        rect = fitz.Rect(0, 0, 200, 200)
+        def get_pixmap(self, matrix=None, clip=None):
+            return type("P", (), {"width": 10, "height": 10})()
+
+    replies = iter([[{"text": "readable heading"}], []])
+    monkeypatch.setattr(ingestion, "_ocr_page", lambda *a, **k: next(replies))
+    out, reread, dropped, lang = ingestion._reread_legacy_blocks(FakePage(), [legacy("g1"), plain, legacy("g2")])
+    assert [e["text"] for e in out] == ["readable heading", "Plain text"] and (reread, dropped, lang) == (1, 1, "si")
+
+    monkeypatch.setattr(ingestion, "_ocr_page", lambda *a, **k: [])
+    out, reread, dropped, _ = ingestion._reread_legacy_blocks(FakePage(), [legacy("g1"), plain, legacy("g2")])
+    assert [e["text"] for e in out] == ["g1", "Plain text", "g2"] and (reread, dropped) == (0, 0)
+
+
+def test_a_block_is_legacy_when_at_least_half_its_fonts_are():
+    from modules.artificial_retina.ingestion import _block_legacy_language
+    block = lambda *fonts: {"lines": [{"spans": [{"font": f, "text": "x"} for f in fonts]}]}
+    assert _block_legacy_language(block("FMAbhaya")) == "si"
+    assert _block_legacy_language(block("FMAbhaya", "Times-Roman")) == "si"        # half is enough: the text is mostly legacy
+    assert _block_legacy_language(block("FMAbhaya", "Times-Roman", "Arial")) is None
+    assert _block_legacy_language(block("Shree-Tam-0802")) == "ta"
+    assert _block_legacy_language(block("Helvetica")) is None
 
 
 def test_if_ocr_is_unavailable_the_native_text_is_kept_and_not_marked_recovered(tmp_path, monkeypatch):
@@ -177,3 +222,11 @@ def test_process_says_the_text_was_recovered_with_ocr(tmp_path, monkeypatch, tes
 
     warning = response.json()["document_language_warning"]
     assert warning and "recovered with OCR" in warning and "1 page(s)" in warning
+
+
+def test_noisy_ocr_blocks_are_dropped_but_clean_ones_and_unscored_ones_stay():
+    from modules.artificial_retina.ingestion import MIN_OCR_BLOCK_CONFIDENCE, _confident
+    elements = [{"text": "real", "ocr_confidence": 93.0}, {"text": "noise", "ocr_confidence": 10.0}, {"text": "edge", "ocr_confidence": MIN_OCR_BLOCK_CONFIDENCE},
+                {"text": "unscored"}]
+    assert [e["text"] for e in _confident(elements, MIN_OCR_BLOCK_CONFIDENCE)] == ["real", "edge", "unscored"]
+    assert len(_confident(elements, 0)) == 4

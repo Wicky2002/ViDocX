@@ -8,7 +8,7 @@ import fitz  # PyMuPDF
 import pytesseract
 from PIL import Image
 
-from modules.artificial_retina.language_detection import legacy_font_languages
+from modules.artificial_retina.language_detection import legacy_font_language, legacy_font_languages
 from modules.artificial_retina.figures import crop_figure, detect_vector_figures, is_describable, link_captions
 from modules.artificial_retina.page_furniture import strip_furniture
 from modules.artificial_retina.reading_order import order_reading
@@ -81,6 +81,17 @@ def ocr_lang_for(language: str | None) -> str:
     return "+".join(["eng"] + chosen)
 
 
+# OCR of a picture-heavy page reads noise out of illustrations ("293%", "5555 _ 222 ="). Measured on 36 real
+# Sinhala Grade 1-5 pages: that noise has a mean word confidence of 0-51, real text 90-96. Blocks below this
+# are dropped wherever the page also has a text layer to fall back on (a pure scan keeps everything).
+MIN_OCR_BLOCK_CONFIDENCE = 60.0
+
+
+def _confident(elements: list, minimum: float) -> list:
+    """OCR elements whose mean word confidence reaches `minimum` (elements without a score pass)."""
+    return [el for el in elements if el.get("ocr_confidence", 100.0) >= minimum]
+
+
 def _ocr_page(pix, zoom_x: float, zoom_y: float, language: str | None = None) -> list:
     """
     OCR fallback for a page with no (or negligible) embedded text layer --
@@ -130,6 +141,7 @@ def _ocr_page(pix, zoom_x: float, zoom_y: float, language: str | None = None) ->
             key, {"words": [], "word_heights": [], "x0": x, "y0": y, "x1": x + w, "y1": y + h}
         )
         block["words"].append(word)
+        block.setdefault("confs", []).append(conf)
         block["word_heights"].append(h)
         block["x0"] = min(block["x0"], x)
         block["y0"] = min(block["y0"], y)
@@ -155,8 +167,61 @@ def _ocr_page(pix, zoom_x: float, zoom_y: float, language: str | None = None) ->
             # stays a stable font-size proxy regardless of paragraph length.
             "avg_font_size": sorted(block["word_heights"])[len(block["word_heights"]) // 2] / zoom_y,
             "bold_ratio": 0.0,
+            "ocr_confidence": round(sum(block["confs"]) / len(block["confs"]), 1),
         })
     return elements
+
+
+def _block_legacy_language(block: dict) -> str | None:
+    """"si" / "ta" if at least half of a text block's fonts are legacy (pre-Unicode) families of that language, else None."""
+    names = _block_font_names(block)
+    legacy = [lang for lang in (legacy_font_language(n) for n in names) if lang]
+    if not legacy or len(legacy) * 2 < len(names):
+        return None
+    return max(set(legacy), key=legacy.count)
+
+
+def _reread_legacy_blocks(page, elements: list) -> tuple[list, int, int, str | None]:
+    """
+    A page that is not read as a whole still has legacy-font blocks on it (a heading, a caption, a
+    boxed note): their text layer decodes to garbage. Each is re-read from its own region with OCR,
+    which reads a short heading far better than a whole-page pass does.
+
+    Blocks OCR cannot read are dropped, because narrating nonsense is worse than silence -- but only if
+    OCR read at least one other block on the page. If it read none, OCR is probably unavailable or the
+    page is unreadable, so every block is left as it was and the document-level warning still fires.
+    Returns (elements, blocks re-read, blocks dropped, the legacy language seen).
+    """
+    language = None
+    results = []
+    for el in elements:
+        lang = el.get("legacy_language") if el["kind"] == "text" else None
+        if not lang:
+            results.append((el, None))
+            continue
+        language = language or lang
+        x0, y0, x1, y1 = el["bbox"]
+        pad = 2.0
+        clip = fitz.Rect(max(0, x0 - pad), max(0, y0 - pad), min(page.rect.width, x1 + pad), min(page.rect.height, y1 + pad))
+        text = ""
+        try:
+            pix = page.get_pixmap(matrix=fitz.Matrix(LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM), clip=clip)
+            text = " ".join(e["text"] for e in _ocr_page(pix, LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM, lang)).strip()
+        except Exception as e:
+            logger.warning(f"Legacy block re-read failed: {e}")
+        results.append((el, text))
+
+    read_any = any(text for _, text in results if text is not None)
+    out, reread, dropped = [], 0, 0
+    for el, text in results:
+        if text is None or (not text and not read_any):
+            out.append(el)
+        elif text:
+            out.append({**el, "text": text, "ocr_recovered": True, "legacy_language": None})
+            reread += 1
+        else:
+            dropped += 1
+    return out, reread, dropped, language
 
 
 def _block_bold_ratio(block: dict) -> float:
@@ -430,6 +495,7 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
                     "avg_font_size": _block_avg_font_size(block),
                     "bold_ratio": _block_bold_ratio(block),
                     "fonts": _block_font_names(block),
+                    "legacy_language": _block_legacy_language(block),
                 })
             elif block.get("type") == 1:
                 elements.append({
@@ -463,6 +529,8 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
         legacy_language = None
         if native_text_len < OCR_MIN_NATIVE_TEXT_CHARS:
             ocr_elements = _ocr_page(pix, zoom_x, zoom_y)
+            if native_text_len:                      # some text layer exists: the page is mostly picture, so distrust noisy OCR
+                ocr_elements = _confident(ocr_elements, MIN_OCR_BLOCK_CONFIDENCE)
             if ocr_elements:
                 logger.info(f"Page {page_num}: no text layer found, OCR recovered {len(ocr_elements)} block(s).")
                 elements = [el for el in elements if el["kind"] != "image"]
@@ -474,7 +542,7 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
             # real embedded figures are kept (the page is not one big image);
             # only the unreadable native text and tables built from it are replaced.
             hi_pix = page.get_pixmap(matrix=fitz.Matrix(LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM))
-            ocr_elements = _ocr_page(hi_pix, LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM, legacy_language)
+            ocr_elements = _confident(_ocr_page(hi_pix, LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM, legacy_language), MIN_OCR_BLOCK_CONFIDENCE)
             if ocr_elements:
                 logger.info(
                     f"Page {page_num}: legacy {legacy_language} font detected, native text unusable -- "
@@ -483,6 +551,18 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
                 elements = [el for el in elements if el["kind"] == "image"]
                 elements.extend(ocr_elements)
                 ocr_recovered_legacy = True
+
+        legacy_blocks_reread = legacy_blocks_dropped = 0
+        # Whatever the page-level passes above did not recover is handled block by block: a heading-only page
+        # has too little text for the page-level path, and a whole-page OCR often misses a short heading that
+        # reads cleanly when cropped.
+        if not ocr_recovered_legacy:       # only elements tagged legacy are touched, so OCR-made elements are safe
+            elements, legacy_blocks_reread, legacy_blocks_dropped, block_language = _reread_legacy_blocks(page, elements)
+            if legacy_blocks_reread or legacy_blocks_dropped:
+                legacy_language = legacy_language or block_language
+                logger.info(
+                    f"Page {page_num}: {legacy_blocks_reread} legacy-font block(s) re-read with OCR, {legacy_blocks_dropped} unreadable block(s) dropped."
+                )
 
         # Vector charts/diagrams (no embedded image to find), then ids, captions and
         # optional crops. Skipped on OCR-recovered pages: their "text layer" is not real
@@ -515,7 +595,9 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
             "text_blocks": text_blocks,
             "elements": elements,
             "ocr_recovered_legacy": ocr_recovered_legacy,
-            "legacy_font_language": legacy_language if ocr_recovered_legacy else None,
+            "legacy_font_language": legacy_language if (ocr_recovered_legacy or legacy_blocks_reread or legacy_blocks_dropped) else None,
+            "legacy_blocks_reread": legacy_blocks_reread,
+            "legacy_blocks_dropped": legacy_blocks_dropped,
         })
 
     doc.close()
