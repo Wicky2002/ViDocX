@@ -66,3 +66,6 @@ backend/eval/figure_bench/candidates/
 # survey/trial crops cut from copyrighted textbooks and picture books
 backend/eval/results/figure_survey_crops/
 backend/eval/results/scene_trial_crops/
+
+# cached sentence embeddings for the dialogue router (rebuilt on first use)
+backend/data/dialogue_router.npz

@@ -65,6 +65,9 @@ from modules.artificial_retina.language_detection import detect_document_languag
 from modules.artificial_retina.semantic_framing import classify_frame
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules import jobs, library
+from modules.spatial_semantic.graph import build_graph
+from modules.spatial_semantic import cursor as ssg_cursor
+from modules.dialogue import replies as dialogue_replies
 from modules.virtual_display.channel_config import ChannelConfig, default_config, parse_channels
 from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import ABSTAIN, CognitiveEngine
@@ -664,6 +667,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                     "original_text": original_text,
                     "frame_type": frame["frame_type"] if frame else None,
                     "description_source": description_source,
+                    "objects": (vision_result or {}).get("objects") if block_type == "figure" else None,
                     "cross_document_note": cross_document_callout_text,
                     "bbox": bbox_norm,
                     "region": region,
@@ -682,6 +686,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
         )
         document_store.register_visual_elements(doc_id, visual_elements)
         document_store.register_outline(doc_id, outline)
+        document_store.register_graph(doc_id, build_graph(rendered_pages).to_dict())
 
         # Study logging: tag this document's session (participant + condition),
         # then record that it was processed. Never affects the response.
@@ -766,6 +771,10 @@ def _restore_library() -> int:
             continue
         try:
             document_store.import_document(doc_id, payload)
+            if document_store.get_graph(doc_id) is None:         # saved before the graph existed: rebuild it from the stored pages
+                stored = library.load_response(doc_id)
+                if stored:
+                    document_store.register_graph(doc_id, build_graph(stored["pages"]).to_dict())
             restored += 1
         except Exception as e:
             logger.warning(f"Could not restore {doc_id}: {e}")
@@ -1138,7 +1147,7 @@ def _channels_for(doc_id: str) -> ChannelConfig:
 
 
 def _render_answer_audio(
-    text: str, element_id: str, lang: str, confidence: str, channels: ChannelConfig | None = None,
+    text: str, element_id: str, lang: str, confidence: str, channels: ChannelConfig | None = None, bbox: list | None = None,
 ) -> str | None:
     """
     Renders an on-demand Q&A/explain-visual/verbatim answer prefixed with
@@ -1158,7 +1167,8 @@ def _render_answer_audio(
     try:
         intro_path = audio_engine.render_confidence_earcon(confidence, element_id) if channels.confidence else None
         content_path = audio_engine.render_element(
-            text=text, bbox=[500, 500, 500, 500], element_id=element_id, lang=_voice_lang(text, lang),
+            text=text, bbox=bbox or [500, 500, 500, 500], element_id=element_id, lang=_voice_lang(text, lang),
+            **({"spatial": channels.spatial} if bbox else {}),     # a centred answer is the same either way; a placed one honours the spatial channel
         )
         if intro_path:
             combined = AudioSegment.from_wav(intro_path) + AudioSegment.from_wav(content_path)
@@ -1170,18 +1180,128 @@ def _render_answer_audio(
         return None
 
 
+ROUTER_ENABLED = os.getenv("ROUTER_ENABLED", "true").strip().lower() != "false"
+
+
+def _route_utterance(doc_id: str, question_text: str, context_text: str | None, ui: str, doc_language: str):
+    """
+    The dialogue router's turn: language choice, moving around the page, help and small talk are handled here.
+    Returns the response dict, or None to let the older handling take the utterance (playback, outline, explain,
+    read exactly, and ordinary questions to the book). Never raises: any failure means "not handled here".
+    """
+    if not ROUTER_ENABLED:
+        return None
+    try:
+        from modules.dialogue import router as dialogue_router
+        graph = document_store.get_graph(doc_id)
+        state = document_store.get_cursor(doc_id)
+        decision = dialogue_router.route(question_text, {"exploring": state.get("node") is not None, "last_kind": state.get("last_kind")})
+    except Exception as e:
+        logger.warning(f"Dialogue router unavailable, using the pattern handlers: {type(e).__name__}: {e}")
+        return None
+
+    base = {"doc_id": doc_id, "question": question_text, "matched_page": None, "confidence": "tier1", "intent": decision.intent,
+            "router_confidence": round(decision.confidence, 2)}
+    answer_id = f"{doc_id}_dlg_{uuid.uuid4().hex[:8]}"
+
+    def reply(text: str, mode: str, **extra):
+        return {**base, "answer": text, "mode": mode, "audio_url": _render_answer_audio(text, answer_id, ui, "tier1", _channels_for(doc_id)), **extra}
+
+    if decision.intent == "language.switch":
+        if decision.language:
+            text = dialogue_replies.pick(dialogue_replies.LANGUAGE_CONFIRMED, decision.language)
+            return {**base, "answer": text, "mode": "language_switch", "ui_lang": decision.language,
+                    "audio_url": _render_answer_audio(text, answer_id, decision.language, "tier1", _channels_for(doc_id))}
+        return reply(decision.clarify, "clarify")
+    if decision.intent == "help":
+        return reply(dialogue_replies.pick(dialogue_replies.HELP, ui), "help")
+    if decision.intent == "smalltalk":
+        return reply(dialogue_replies.pick(dialogue_replies.SMALLTALK, ui), "smalltalk")
+    if decision.clarify:
+        return reply(decision.clarify, "clarify")
+    if decision.intent.startswith("ssg.") and decision.op:
+        if graph is None or not graph.order:
+            return reply(dialogue_replies.pick(dialogue_replies.NO_DOCUMENT_STRUCTURE, ui), "spatial")
+        result = ssg_cursor.apply(graph, state, decision.op, ui)
+        new_state = result["state"]
+        if decision.op.get("kind"):
+            new_state["last_kind"] = decision.op["kind"]
+        document_store.set_cursor(doc_id, new_state)
+        return {**base, "answer": result["text"], "mode": "spatial", "op": result["op"], "node_id": result["node_id"], "moved": result["moved"],
+                "jump_to_index": result["audio_index"] if result["moved"] else None, "bbox": result["bbox"],
+                "audio_url": _render_answer_audio(result["text"], answer_id, ui, "tier1", _channels_for(doc_id), bbox=result["bbox"])}
+    if decision.intent.startswith("playback.") and decision.command:
+        return {**base, "answer": PLAYBACK_CONFIRMATIONS[decision.command], "mode": "playback_control", "command": decision.command, "audio_url": None}
+    if decision.intent.startswith("outline.") and decision.outline:
+        return _handle_outline_request(doc_id, question_text, decision.outline, context_text, doc_language)
+    return None
+
+
+@app.post("/api/v1/ui/language")
+async def choose_language(utterance: str = Form(None), audio: UploadFile = File(None)):
+    """
+    Picks the language the person will speak and hear, before any document is open: a blind user cannot be asked
+    to click a menu. Takes what they said as text or as a recording (speech recognition is left to guess the
+    language) and answers in the chosen language. If no language is recognised it asks again in all three.
+    """
+    text = utterance
+    if audio is not None:
+        path = TEMP_DIR / f"lang_{uuid.uuid4().hex}_{audio.filename or 'clip.webm'}"
+        try:
+            with open(path, "wb") as buffer:
+                shutil.copyfileobj(audio.file, buffer)
+            # A one-word clip gives no signal to guess its language from, so listen for each language in turn
+            # and keep the first hearing that names one.
+            from modules.dialogue import slots as _slots
+            heard = []
+            for hint in ("en", "si", "ta"):
+                attempt = speech_to_text.transcribe(str(path), language=hint)
+                heard.append(attempt)
+                if _slots.extract(attempt or "")["target_lang"]:
+                    break
+            text = next((h for h in heard if h and __import__("modules.dialogue.slots", fromlist=["x"]).extract(h)["target_lang"]), heard[0] if heard else "")
+        except Exception as e:
+            logger.warning(f"Language-choice transcription failed: {e}")
+        finally:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+    from modules.dialogue import slots as slot_mod
+    chosen = slot_mod.extract(text or "")["target_lang"]
+    if chosen is None:
+        both = " ".join(dialogue_replies.LANGUAGE_NOT_UNDERSTOOD[k] for k in ("en", "si", "ta"))
+        return {"ok": False, "heard": text, "answer": both, "audio_url": None}
+    answer = dialogue_replies.pick(dialogue_replies.LANGUAGE_CONFIRMED, chosen)
+    return {"ok": True, "lang": chosen, "heard": text, "answer": answer,
+            "audio_url": _render_answer_audio(answer, f"ui_lang_{uuid.uuid4().hex[:8]}", chosen, "tier1")}
+
+
+@app.get("/api/v1/ui/language-prompt")
+def language_prompt():
+    """The three-language spoken invitation to choose a language, as audio (cached per language)."""
+    urls = {}
+    for lang in ("en", "si", "ta"):
+        element_id = f"ui_prompt_{lang}"
+        if not (AUDIO_DIR / f"spatial_{element_id}.wav").exists():
+            _render_answer_audio(dialogue_replies.LANGUAGE_PROMPT[lang], element_id, lang, "tier1")
+        urls[lang] = f"/audio/spatial_{element_id}.wav" if (AUDIO_DIR / f"spatial_{element_id}.wav").exists() else None
+    return {"prompts": urls, "texts": dialogue_replies.LANGUAGE_PROMPT}
+
+
 @app.post("/api/v1/document/{doc_id}/ask")
 async def ask_question(
     doc_id: str,
     question: str = Form(None),
     audio: UploadFile = File(None),
     context_text: str = Form(None),
+    ui_lang: str = Form(None),
 ):
     """Study-logging wrapper around _ask_question: records what happened (mode, confidence, latency) without changing the response."""
     started = time.monotonic()
     input_kind = "audio" if audio is not None else "text"
     try:
-        result = await _ask_question(doc_id, question, audio, context_text)
+        result = await _ask_question(doc_id, question, audio, context_text, ui_lang)
     except HTTPException as e:
         interaction_log.log_event(
             doc_id, "ask_error", input=input_kind, status=e.status_code,
@@ -1235,6 +1355,7 @@ async def _ask_question(
     question: str | None,
     audio: UploadFile | None,
     context_text: str | None,
+    ui_lang: str | None = None,
 ):
     """
     Answer a question about a previously processed document -- "stop
@@ -1264,7 +1385,7 @@ async def _ask_question(
         try:
             with open(temp_audio_path, "wb") as buffer:
                 shutil.copyfileobj(audio.file, buffer)
-            question_text = speech_to_text.transcribe(str(temp_audio_path), language=doc_language)
+            question_text = speech_to_text.transcribe(str(temp_audio_path), language=(ui_lang if ui_lang in ("en", "si", "ta") else doc_language))
             logger.info(f"Transcribed voice question: {question_text}")
         except Exception as e:
             logger.error(f"Speech-to-text failed: {e}")
@@ -1289,6 +1410,11 @@ async def _ask_question(
             status_code=400,
             detail={"error": "Provide either a 'question' text field or an 'audio' clip."},
         )
+
+    ui = ui_lang if ui_lang in ("en", "si", "ta") else doc_language
+    routed = _route_utterance(doc_id, question_text, context_text, ui, doc_language)
+    if routed is not None:
+        return routed
 
     # Section navigation first: "next section" is two words containing "next", which the plain
     # playback command below would otherwise swallow.

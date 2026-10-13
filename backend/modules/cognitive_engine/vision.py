@@ -260,6 +260,78 @@ def _ask(image_path: str, text: str, max_new_tokens: int) -> str:
     return processor.batch_decode(generated, skip_special_tokens=True)[0].strip()
 
 
+GROUNDING_PROMPT = (
+    "Detect every distinct person, animal and object in this picture. Reply with ONLY a JSON list, no other words, like "
+    '[{"bbox_2d": [x1, y1, x2, y2], "label": "dog"}]. Use a simple English noun as the label. '
+    "Give one box per individual. Do not list anything you cannot see."
+)
+GROUNDING_MAX_NEW_TOKENS = 400
+
+
+def ground_objects(image_path: str, noun: str | None = None) -> list:
+    """
+    Objects the model can locate: [{"label": str, "box": [x0, y0, x1, y1]}] with the box as fractions of the
+    picture (0-1). Qwen2.5-VL answers in pixel coordinates of the image AS IT WAS RESIZED for the model, so the
+    resized size is read back from the processor's patch grid (14 px patches) before normalising. Boxes that are
+    degenerate or outside the picture are dropped. Raises if no Qwen backend is loaded.
+    """
+    import json as _json
+    import torch
+    from PIL import Image
+
+    backend, model, processor = _state["backend"], _state["model"], _state["processor"]
+    if model is None or backend != "qwen2.5-vl-3b":
+        raise RuntimeError("Grounding needs the Qwen2.5-VL backend to be loaded.")
+    with Image.open(image_path) as img:
+        image = img.convert("RGB")
+    prompt = GROUNDING_PROMPT if noun is None else (
+        f'Locate every {noun} in this picture. Reply with ONLY a JSON list, no other words, like '
+        f'[{{"bbox_2d": [x1, y1, x2, y2], "label": "{noun}"}}]. One box per individual {noun}. If there is no {noun}, reply [].'
+    )
+    messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}]
+    chat = processor.apply_chat_template(messages, add_generation_prompt=True)
+    inputs = processor(text=[chat], images=[image], return_tensors="pt").to(model.device)
+    grid = inputs["image_grid_thw"][0]
+    height_px, width_px = int(grid[1]) * 14, int(grid[2]) * 14
+    with torch.no_grad():
+        out = model.generate(**inputs, max_new_tokens=GROUNDING_MAX_NEW_TOKENS, do_sample=False)
+    raw = processor.batch_decode(out[:, inputs["input_ids"].shape[1]:], skip_special_tokens=True)[0]
+    found = parse_grounding(raw, width_px, height_px)
+    if noun:                                   # the question named the thing: whatever label the model wrote, that is what it is
+        for o in found:
+            o["label"] = noun
+    return found
+
+
+def parse_grounding(raw: str, width_px: int, height_px: int) -> list:
+    """Turns the model's JSON list of pixel boxes into normalised, validated objects (see ground_objects)."""
+    import json as _json
+    start, end = raw.find("["), raw.rfind("]")
+    if start < 0 or end <= start:
+        return []
+    try:
+        items = _json.loads(raw[start:end + 1])
+    except ValueError:
+        # a generation cut off by the token limit: keep the complete objects before the break
+        cut = raw.rfind("}", start)
+        try:
+            items = _json.loads(raw[start:cut + 1] + "]") if cut > start else []
+        except ValueError:
+            return []
+    objects = []
+    for item in items if isinstance(items, list) else []:
+        try:
+            x0, y0, x1, y1 = [float(v) for v in item["bbox_2d"]]
+            label = str(item.get("label", "")).strip().lower()
+        except (KeyError, TypeError, ValueError):
+            continue
+        box = [x0 / width_px, y0 / height_px, x1 / width_px, y1 / height_px]
+        box = [min(1.0, max(0.0, v)) for v in box]
+        if label and box[2] - box[0] > 0.01 and box[3] - box[1] > 0.01:
+            objects.append({"label": label, "box": [round(v, 4) for v in box]})
+    return objects
+
+
 def describe_scene(image_path: str, caption: str = "", neutral: bool = True) -> str:
     """Raw JSON text for one picture from the loaded backend (parse it with scene.parse_scene)."""
     return _ask(image_path, scene_prompt(caption, neutral), SCENE_MAX_NEW_TOKENS)
@@ -373,6 +445,7 @@ def _scene_result(figure: dict, lang: str, ocr_lang: str, t0: float):
     return result(
         True, "structured scene", description=scene_mod.narrate(scene, lang, "gist", labels=words),
         detail=scene_mod.narrate(scene, lang, "walkthrough", labels=words), scene=scene, lexicon_gaps=scene_mod.lexicon_gaps(scene),
+        objects=scene_mod.objects_from_scene(scene),
     )
 
 

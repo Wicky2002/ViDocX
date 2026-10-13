@@ -174,6 +174,27 @@ def english_noun(sub: dict) -> str:
     return lex.NOUNS[sub["key"]]["en"][0] if sub["key"] else sub["noun"]
 
 
+# Where on the picture a position word puts a subject, as fractions of the picture [x0, y0, x1, y1]. Coarse by design:
+# the scene reader gives a position word, not a box. A detector that returns real boxes replaces these (box_source).
+COARSE_BOX = {
+    "left": [0.0, 0.0, 0.4, 1.0], "center": [0.3, 0.0, 0.7, 1.0], "right": [0.6, 0.0, 1.0, 1.0],
+    "top": [0.0, 0.0, 1.0, 0.4], "bottom": [0.0, 0.6, 1.0, 1.0], "background": [0.0, 0.0, 1.0, 0.6], "foreground": [0.0, 0.4, 1.0, 1.0],
+    None: [0.0, 0.0, 1.0, 1.0],
+}
+
+
+def objects_from_scene(scene: dict) -> list:
+    """
+    The verified subjects of a scene as objects for the spatial-semantic graph: [{"label", "key", "count", "box",
+    "box_source"}], the box a coarse one from the subject's position word. Labels are the English singular; the
+    graph translates them with the scene vocabulary when it speaks.
+    """
+    return [
+        {"label": english_noun(s), "key": s["key"], "count": s["count"], "box": list(COARSE_BOX[s["position"]]), "box_source": "coarse"}
+        for s in scene.get("subjects", [])
+    ]
+
+
 def lexicon_gaps(scene: dict) -> list:
     """Nouns the scene uses that Sinhala and Tamil narration will have to keep in English."""
     return sorted({s["noun"] for s in scene.get("subjects", []) if s["key"] is None})

@@ -20,6 +20,61 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let spaceHeld = false;
 
+// The language the person speaks and hears, chosen by voice (or the keys 1, 2, 3) and remembered on this device.
+// It is separate from the document's own language: a Sinhala-speaking child can read an English book and still
+// be spoken to in Sinhala.
+let uiLang = null;
+try { uiLang = localStorage.getItem("vidocx_ui_lang"); } catch (e) { /* storage may be blocked: the choice just is not remembered */ }
+
+function setUiLang(lang) {
+  uiLang = lang;
+  try { localStorage.setItem("vidocx_ui_lang", lang); } catch (e) { /* best effort */ }
+  document.documentElement.setAttribute("data-ui-lang", lang);
+}
+
+async function playLanguagePrompt() {
+  // Spoken at the start, in all three languages one after another, until a language has been chosen.
+  try {
+    const response = await fetch("/api/v1/ui/language-prompt");
+    const { prompts } = await response.json();
+    for (const lang of ["en", "si", "ta"]) {
+      if (!prompts[lang]) continue;
+      await new Promise((resolve) => {
+        const audio = new Audio(prompts[lang]);
+        audio.onended = resolve; audio.onerror = resolve;
+        audio.play().catch(resolve);          // browsers may block sound before the first key press: then it simply stays silent
+      });
+      if (uiLang) return;
+    }
+  } catch (e) { /* the written prompt on the page is the fallback */ }
+}
+
+async function chooseLanguage(formData) {
+  // Used before any document is open; /ask handles a language change once one is.
+  try {
+    const response = await fetch("/api/v1/ui/language", { method: "POST", body: formData });
+    const data = await response.json();
+    answerBox.textContent = data.answer;
+    if (data.ok) setUiLang(data.lang);
+    if (data.audio_url) new Audio(data.audio_url).play().catch(() => {});
+    else speak(data.answer);
+  } catch (e) {
+    speak("Sorry, I didn't catch that. Please try again.");
+  }
+}
+
+document.addEventListener("keydown", (event) => {
+  // 1, 2, 3 choose English, Sinhala, Tamil without speaking, for anyone who prefers a key.
+  const keys = { "1": "en", "2": "si", "3": "ta" };
+  if (!currentDocId && keys[event.key] && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    const form = new FormData();
+    form.append("utterance", { en: "English", si: "සිංහල", ta: "தமிழ்" }[keys[event.key]]);
+    chooseLanguage(form);
+  }
+});
+
+window.addEventListener("load", () => { if (!uiLang) playLanguagePrompt(); });
+
 // Study logging (see modules/interaction_log.py): fire-and-forget, metadata
 // only, and it must NEVER interfere with playback -- every failure is swallowed.
 function logEvent(event, extra) {
@@ -295,6 +350,7 @@ async function askQuestion(formData) {
   if (!currentDocId) return;
 
   formData.append("context_text", lastPlayedText);
+  if (uiLang) formData.append("ui_lang", uiLang);
 
   answerBox.textContent = "";
   answerBox.setAttribute("aria-busy", "true");
@@ -311,6 +367,28 @@ async function askQuestion(formData) {
     }
 
     answerBox.removeAttribute("aria-busy");
+
+    if (data.mode === "language_switch") {
+      setUiLang(data.ui_lang);
+      answerBox.textContent = data.answer;
+      if (data.audio_url) new Audio(data.audio_url).play().catch(() => {});
+      return;
+    }
+
+    if (data.mode === "spatial" || data.mode === "help" || data.mode === "smalltalk" || data.mode === "clarify") {
+      // Moving around the page by voice: say what is there (the sound comes from where it is), and make
+      // "next" / "previous" carry on from this spot.
+      answerBox.textContent = data.answer;
+      if (data.jump_to_index !== null && data.jump_to_index !== undefined) currentPlaybackIndex = data.jump_to_index - 1;
+      if (data.audio_url) {
+        const audio = new Audio(data.audio_url);
+        audio.addEventListener("play", () => { lastPlayedText = data.answer; });
+        audio.play().catch(() => {});
+      } else {
+        speak(data.answer);
+      }
+      return;
+    }
 
     if (data.mode === "playback_control") {
       answerBox.textContent = data.answer;
@@ -402,7 +480,7 @@ async function startRecording() {
       const blob = new Blob(recordedChunks, { type: "audio/webm" });
       const formData = new FormData();
       formData.append("audio", blob, "question.webm");
-      askQuestion(formData).then(() => {
+      (currentDocId ? askQuestion(formData) : chooseLanguage(formData)).then(() => {
         recordStatus.textContent = "";
       });
     };

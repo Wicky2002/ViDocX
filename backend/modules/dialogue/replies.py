@@ -1,0 +1,50 @@
+"""
+Fixed replies in English, Sinhala and Tamil for the things the router handles itself: choosing a language, asking
+for help, and a little small talk. Developer-written, unreviewed by a native speaker (as elsewhere).
+"""
+
+LANGUAGE_NAMES = {"en": "English", "si": "සිංහල", "ta": "தமிழ்"}
+
+# Spoken in all three, one after another, when the page opens and nothing has been chosen yet.
+LANGUAGE_PROMPT = {
+    "en": "To choose English, say English.",
+    "si": "සිංහල තෝරා ගැනීමට, සිංහල කියන්න.",
+    "ta": "தமிழைத் தேர்ந்தெடுக்க, தமிழ் என்று சொல்லுங்கள்.",
+}
+
+LANGUAGE_CONFIRMED = {
+    "en": "English selected. You can say help to hear what you can ask.",
+    "si": "සිංහල තෝරා ගත්තා. ඔබට අසන්න පුළුවන් දේ දැනගැනීමට උදව් කියන්න.",
+    "ta": "தமிழ் தேர்ந்தெடுக்கப்பட்டது. நீங்கள் என்ன கேட்கலாம் என்பதை அறிய உதவி என்று சொல்லுங்கள்.",
+}
+
+LANGUAGE_NOT_UNDERSTOOD = {
+    "en": "Sorry, which language: English, Sinhala or Tamil?",
+    "si": "සමාවෙන්න, කුමන භාෂාවද: ඉංග්‍රීසි, සිංහල හෝ දෙමළ?",
+    "ta": "மன்னிக்கவும், எந்த மொழி: ஆங்கிலம், சிங்களம் அல்லது தமிழ்?",
+}
+
+HELP = {
+    "en": ("You can say: start, pause, next, or go back. Ask where you are, what is to the left or right, what is around, "
+           "or to describe the page. Say go to the figure, or what is in the picture. Or ask any question about the book."),
+    "si": ("ඔබට කියන්න පුළුවන්: පටන් ගන්න, නවත්වන්න, ඊළඟ, ආපසු. මම කොහෙද, වමට හෝ දකුණට මොනවාද, අවට මොනවාද, පිටුව විස්තර කරන්න කියා අසන්න. "
+           "රූපයට යන්න, හෝ පින්තූරයේ මොනවාද කියාත් කියන්න පුළුවන්. පොත ගැන ඕනෑම ප්‍රශ්නයක් අසන්න."),
+    "ta": ("நீங்கள் சொல்லலாம்: தொடங்கு, நிறுத்து, அடுத்து, திரும்பிப் போ. நான் எங்கே, இடது வலது என்ன, சுற்றி என்ன, பக்கத்தை விவரி என்றும் கேட்கலாம். "
+           "படத்திற்குப் போ, அல்லது படத்தில் என்ன இருக்கிறது என்றும் சொல்லலாம். புத்தகம் பற்றி எந்தக் கேள்வியையும் கேளுங்கள்."),
+}
+
+SMALLTALK = {
+    "en": "Hello! I am here to help you read this book. You can ask me anything about it, or say help.",
+    "si": "ආයුබෝවන්! මම ඔබට මේ පොත කියවීමට උදව් කරන්නම්. ඒ ගැන ඕනෑම දෙයක් අසන්න, නැත්නම් උදව් කියන්න.",
+    "ta": "வணக்கம்! இந்தப் புத்தகத்தைப் படிக்க நான் உதவுகிறேன். அதைப் பற்றி எதையும் கேளுங்கள், அல்லது உதவி என்று சொல்லுங்கள்.",
+}
+
+NO_DOCUMENT_STRUCTURE = {
+    "en": "This document has no page layout to explore yet.",
+    "si": "මෙම ලේඛනයේ ගවේෂණය කිරීමට පිටු පිරිසැලසුමක් නැත.",
+    "ta": "இந்த ஆவணத்தில் ஆராய பக்க அமைப்பு இல்லை.",
+}
+
+
+def pick(table: dict, lang: str) -> str:
+    return table.get(lang, table["en"])

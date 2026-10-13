@@ -404,7 +404,7 @@ def export_document(doc_id: str):
         return None
     return {
         "blocks": entry["blocks"], "doc_language": entry.get("doc_language", "en"), "channels": entry.get("channels"),
-        "visual_elements": entry.get("visual_elements", []), "outline": entry.get("outline", []),
+        "visual_elements": entry.get("visual_elements", []), "outline": entry.get("outline", []), "graph": entry.get("graph"),
     }
 
 
@@ -413,3 +413,35 @@ def import_document(doc_id: str, payload: dict) -> None:
     register_document(doc_id, payload["blocks"], doc_language=payload.get("doc_language", "en"), channels=payload.get("channels"))
     register_visual_elements(doc_id, payload.get("visual_elements", []))
     register_outline(doc_id, payload.get("outline", []))
+    if payload.get("graph"):
+        register_graph(doc_id, payload["graph"])
+
+
+# ---------- the spatial-semantic graph and the cursor on it (modules/spatial_semantic) ----------
+
+def register_graph(doc_id: str, graph_dict: dict) -> None:
+    """Stores a document's spatial-semantic graph (JSON-safe) and resets its cursor."""
+    entry = _STORE.setdefault(doc_id, {})
+    entry["graph"] = graph_dict
+    entry.pop("_graph_obj", None)
+    entry["cursor"] = {"node": None}
+
+
+def get_graph(doc_id: str):
+    """The document's Graph object (built from the stored dict once, then cached), or None."""
+    entry = _STORE.get(doc_id)
+    if not entry or not entry.get("graph"):
+        return None
+    if "_graph_obj" not in entry:
+        from modules.spatial_semantic.graph import Graph
+        entry["_graph_obj"] = Graph.from_dict(entry["graph"])
+    return entry["_graph_obj"]
+
+
+def get_cursor(doc_id: str) -> dict:
+    return dict(_STORE.get(doc_id, {}).get("cursor") or {"node": None})
+
+
+def set_cursor(doc_id: str, state: dict) -> None:
+    if doc_id in _STORE:
+        _STORE[doc_id]["cursor"] = dict(state)
