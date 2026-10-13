@@ -74,17 +74,54 @@ form.addEventListener("submit", async (event) => {
   languageWarningEl.textContent = "";
 
   try {
-    const response = await fetch("/api/v1/document/process", {
-      method: "POST",
-      body: formData,
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data?.detail?.message || data?.detail?.error || "Processing failed");
+    // The upload is queued as a background job so a long document never holds one request open;
+    // this page then polls the job and shows what it is doing.
+    const queued = await fetch("/api/v1/jobs", { method: "POST", body: formData });
+    const job = await queued.json();
+    if (!queued.ok) {
+      throw new Error(job?.detail?.message || job?.detail?.error || "Upload failed");
     }
+    await waitForJob(job.job_id);
+    const response = await fetch(`/api/v1/document/${encodeURIComponent(job.doc_id)}`);
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.detail?.error || "Could not load the processed document");
+    }
+    showDocument(data);
+    loadLibrary();
+  } catch (err) {
+    statusEl.removeAttribute("aria-busy");
+    statusEl.textContent = `Error: ${err.message}`;
+  }
+});
 
+// Polls a processing job until it finishes, showing its stage and speaking each new stage once.
+async function waitForJob(jobId) {
+  let lastStage = "";
+  for (;;) {
+    const response = await fetch(`/api/v1/jobs/${jobId}`);
+    const job = await response.json();
+    if (!response.ok) throw new Error(job?.detail?.error || "Lost track of the job");
+    if (job.status === "failed") throw new Error(job.error || "Processing failed");
+    if (job.status === "done") return job;
+
+    let text;
+    if (job.status === "queued") {
+      text = job.queue_position > 0 ? `Waiting — ${job.queue_position} document(s) ahead` : "Waiting to start";
+    } else if (job.stage === "narrating" && job.total) {
+      text = `Reading page ${Math.min(job.done + 1, job.total)} of ${job.total}`;
+    } else {
+      text = job.stage.charAt(0).toUpperCase() + job.stage.slice(1);
+    }
+    statusEl.textContent = text;
+    if (job.stage !== lastStage && job.status === "running") { speak(text); lastStage = job.stage; }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+}
+
+// Everything that happens once a processed document is in hand -- fresh from a job or opened from the library.
+function showDocument(data) {
+  try {
     statusEl.removeAttribute("aria-busy");
     statusEl.textContent = `Done — ${data.elements_narrated} elements narrated across ${data.pages.length} page(s). Document language: ${data.document_language}.`;
 
@@ -107,7 +144,50 @@ form.addEventListener("submit", async (event) => {
     statusEl.removeAttribute("aria-busy");
     statusEl.textContent = `Error: ${err.message}`;
   }
-});
+}
+
+// The library: documents already processed (they survive a server restart), opened with no waiting.
+const libraryList = document.getElementById("libraryList");
+
+async function loadLibrary() {
+  if (!libraryList) return;
+  try {
+    const response = await fetch("/api/v1/library");
+    const { documents } = await response.json();
+    libraryList.innerHTML = "";
+    if (!documents.length) {
+      libraryList.textContent = "No documents have been processed yet.";
+      return;
+    }
+    documents.forEach((d) => {
+      const li = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      const languageName = { en: "English", si: "Sinhala", ta: "Tamil" }[d.language] || d.language;
+      const when = new Date(d.created_at * 1000).toLocaleString();
+      button.textContent = `${d.title} — ${languageName}, ${d.pages} page${d.pages === 1 ? "" : "s"}, processed ${when}`;
+      button.addEventListener("click", async () => {
+        statusEl.textContent = "Opening document";
+        try {
+          const r = await fetch(`/api/v1/document/${encodeURIComponent(d.doc_id)}`);
+          const data = await r.json();
+          if (!r.ok) throw new Error(data?.detail?.error || "Could not open the document");
+          if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+          lastPlayedText = "";
+          currentPlaybackIndex = -1;
+          showDocument(data);
+        } catch (err) {
+          statusEl.textContent = `Error: ${err.message}`;
+        }
+      });
+      li.appendChild(button);
+      libraryList.appendChild(li);
+    });
+  } catch (e) {
+    libraryList.textContent = "The library could not be loaded.";
+  }
+}
+loadLibrary();
 
 function renderResults(data) {
   // Shows the extracted text visually (useful for sighted testers and for

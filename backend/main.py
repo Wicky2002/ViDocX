@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 import contextvars
 import shutil
+import threading
 import os
 import re
 import uuid
@@ -63,6 +64,7 @@ from modules.artificial_retina.bbox_utils import normalize_bbox
 from modules.artificial_retina.language_detection import detect_document_language, detect_text_language, legacy_document_language
 from modules.artificial_retina.semantic_framing import classify_frame
 from modules.virtual_display.spatial_audio import SpatialAudioEngine
+from modules import jobs, library
 from modules.virtual_display.channel_config import ChannelConfig, default_config, parse_channels
 from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import ABSTAIN, CognitiveEngine
@@ -113,7 +115,10 @@ def _sanitize_upload_filename(raw_filename: str | None) -> str:
 async def lifespan(app: FastAPI):
     logger.info("Initializing Neo4j Graph Database connection...")
     graph_db.connect()
+    _restore_library()
+    jobs.start(_job_worker)
     yield
+    jobs.stop()
     logger.info("Shutting down Neo4j Graph Database connection...")
     graph_db.close()
 
@@ -187,9 +192,12 @@ def read_root():
     }
 
 
-@app.post("/api/v1/document/process")
-async def process_document(file: UploadFile = File(...), channels: str = Form(None), participant_id: str = Form(None)):
-    process_started = time.monotonic()
+def _accept_upload(file: UploadFile, channels: str | None) -> tuple:
+    """
+    The intake half of /process: validates the request, saves the upload under a unique name and
+    reserves a doc_id. Returns (channel_config, safe_filename, temp_file_path, doc_id); on any
+    failure the partial file and the reservation are cleaned up and the error is raised.
+    """
     # Audio-channel ablation condition (see channel_config.py) -- parsed
     # before any side effect so a mistyped study condition fails loudly
     # instead of silently running the wrong one.
@@ -228,12 +236,50 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                     )
                 buffer.write(chunk)
         logger.info(f"File saved to: {temp_file_path} ({bytes_written} bytes)")
+    except Exception:
+        try:
+            if temp_file_path.exists():
+                os.remove(temp_file_path)
+        except OSError:
+            pass
+        document_store.release_doc_id(doc_id)
+        raise
+    return channel_config, safe_filename, temp_file_path, doc_id
 
+
+@app.post("/api/v1/document/process")
+async def process_document(file: UploadFile = File(...), channels: str = Form(None), participant_id: str = Form(None)):
+    """Synchronous processing: the request stays open until the document is done. Prefer POST /api/v1/jobs."""
+    process_started = time.monotonic()
+    channel_config, safe_filename, temp_file_path, doc_id = _accept_upload(file, channels)
+    return _process_saved_pdf(temp_file_path, safe_filename, doc_id, channel_config, participant_id, process_started)
+
+
+# One document at a time: the pipeline needs the whole GPU (text and vision models are swapped in and
+# out of 6 GB), so the synchronous endpoint and the background worker share this lock.
+_PROCESS_LOCK = threading.Lock()
+
+
+def _process_saved_pdf(temp_file_path, safe_filename, doc_id, channel_config, participant_id, process_started, progress=None):
+    with _PROCESS_LOCK:
+        return _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_config, participant_id, process_started, progress)
+
+
+def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_config, participant_id, process_started, progress=None):
+    """
+    The processing half of /process: parse, classify, describe, narrate, spatialize and index the saved
+    PDF, then store the result. progress(stage, done, total) is called as it goes (used by the job queue).
+    Cleans up the saved file and the doc_id reservation if anything fails.
+    """
+    report = progress or (lambda stage, done=0, total=0: None)
+    try:
         graph_db.create_document_node(doc_id=doc_id, title=safe_filename)
 
+        report("reading the document")
         logger.info("Starting PDF ingestion...")
         extracted_data = parse_pdf(str(temp_file_path), crop_figures=USE_VISION)
         logger.info(f"PDF ingestion complete: {len(extracted_data.get('pages', []))} pages")
+        report("narrating", 0, len(extracted_data.get("pages", [])))
 
         rendered_pages = []
         running_context = ""
@@ -303,11 +349,13 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
             logger.warning(f"doc_id will use legacy-Sinhala-font warning: {document_language_warning}")
 
         vision_results, vision_summary = {}, None
+        report("looking at the pictures")
         if USE_VISION:
             vision_results, vision_summary = _run_vision_pass(extracted_data, document_language)
 
         for page_idx, page in enumerate(extracted_data["pages"]):
             logger.info(f"Processing page {page_idx + 1}...")
+            report("narrating", page_idx, len(extracted_data["pages"]))
 
             classified_elements = classify_elements(page["elements"], baseline_size=document_baseline_font_size)
 
@@ -628,6 +676,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                 "elements": page_elements_out,
             })
 
+        report("indexing")
         document_store.register_document(
             doc_id, retrievable_blocks, doc_language=document_language, channels=channel_config.to_dict(),
         )
@@ -651,7 +700,7 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
             logger.warning(f"Failed to cleanup temp file: {cleanup_error}")
 
         logger.info(f"Document processing complete: {safe_filename} ({elements_rendered} elements narrated)")
-        return {
+        response = {
             "filename": safe_filename,
             "doc_id": doc_id,
             "status": "Successfully parsed, classified, described, and spatialized",
@@ -663,6 +712,8 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
             "vision": vision_summary,
             "pages": rendered_pages,
         }
+        _persist(doc_id, safe_filename, response)
+        return response
 
     except Exception as e:
         logger.error(f"Document processing failed: {type(e).__name__}: {e}")
@@ -693,6 +744,76 @@ async def process_document(file: UploadFile = File(...), channels: str = Form(No
                 "message": "Document processing failed. Check server logs for details.",
             }
         )
+
+
+def _persist(doc_id: str, title: str, response: dict) -> None:
+    """Saves a finished document so it survives a restart. A failure here is logged, never raised."""
+    try:
+        payload = document_store.export_document(doc_id)
+        if payload is not None:
+            library.save_document(doc_id, title, response, payload)
+    except Exception as e:
+        logger.warning(f"Could not save {doc_id} to the library (it still works until the server restarts): {e}")
+
+
+def _restore_library() -> int:
+    """Brings every saved document back into memory at start-up. Returns how many were restored."""
+    restored = 0
+    for doc_id in library.all_doc_ids():
+        payload = library.load_store(doc_id)
+        if payload is None:
+            logger.warning(f"Library entry {doc_id} has no readable store file; skipped.")
+            continue
+        try:
+            document_store.import_document(doc_id, payload)
+            restored += 1
+        except Exception as e:
+            logger.warning(f"Could not restore {doc_id}: {e}")
+    logger.info(f"Library: {restored} document(s) restored")
+    return restored
+
+
+def _job_worker(job: dict, progress) -> None:
+    """Runs one queued upload through the pipeline (called on the worker thread)."""
+    _process_saved_pdf(
+        Path(job["temp_path"]), job["filename"], job["doc_id"], parse_channels(job["channels"]),
+        job["participant_id"], time.monotonic(), progress,
+    )
+
+
+@app.post("/api/v1/jobs", status_code=202)
+async def submit_job(file: UploadFile = File(...), channels: str = Form(None), participant_id: str = Form(None)):
+    """Queues an upload for background processing and returns at once; poll GET /api/v1/jobs/{job_id}."""
+    _, safe_filename, temp_file_path, doc_id = _accept_upload(file, channels)
+    job_id = jobs.submit(doc_id, safe_filename, str(temp_file_path), channels, participant_id)
+    return {"job_id": job_id, "doc_id": doc_id, "status": "queued", "queue_position": library.queue_position(job_id)}
+
+
+@app.get("/api/v1/jobs/{job_id}")
+def job_status(job_id: str):
+    job = library.get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail={"error": "No such job."})
+    return {
+        "job_id": job_id, "doc_id": job["doc_id"], "filename": job["filename"], "status": job["status"],
+        "stage": job["stage"], "done": job["done"], "total": job["total"], "error": job["error"],
+        "queue_position": library.queue_position(job_id),
+    }
+
+
+@app.get("/api/v1/library")
+def list_library():
+    """Every processed document, newest first: what a student picks from, with nothing to wait for."""
+    return {"documents": library.list_documents()}
+
+
+@app.get("/api/v1/document/{doc_id}")
+def get_document(doc_id: str):
+    """The stored result of a processed document (the same body /process returned)."""
+    response = library.load_response(doc_id)
+    if response is None or not document_store.is_registered(doc_id):
+        raise HTTPException(status_code=404, detail={"error": "No such document."})
+    return response
 
 
 # Recognizes a request to simplify/explain rather than a content question.

@@ -209,3 +209,10 @@ def _build_spatial_layout_pdf(path: Path) -> Path:
 @pytest.fixture
 def spatial_layout_pdf(tmp_path) -> Path:
     return _build_spatial_layout_pdf(tmp_path / "spatial_layout.pdf")
+
+
+
+@pytest.fixture(autouse=True)
+def _isolated_library(tmp_path, monkeypatch):
+    """Every test gets its own empty document library, so tests never read or write the real data/library."""
+    monkeypatch.setenv("LIBRARY_DIR", str(tmp_path / "library"))

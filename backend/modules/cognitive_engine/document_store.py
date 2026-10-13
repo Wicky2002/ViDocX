@@ -393,3 +393,23 @@ def find_relevant_blocks_semantic(doc_id: str, question: str, top_k: int = 5) ->
         {"block": entry["blocks"][i], "similarity": float(similarities[i])}
         for i in top_indices
     ]
+
+
+# ---------- persistence (see modules/library.py) ----------
+
+def export_document(doc_id: str):
+    """What must be saved to bring a processed document back after a restart (JSON-safe), or None."""
+    entry = _STORE.get(doc_id)
+    if not entry or "blocks" not in entry:
+        return None
+    return {
+        "blocks": entry["blocks"], "doc_language": entry.get("doc_language", "en"), "channels": entry.get("channels"),
+        "visual_elements": entry.get("visual_elements", []), "outline": entry.get("outline", []),
+    }
+
+
+def import_document(doc_id: str, payload: dict) -> None:
+    """Re-registers a saved document; the search indexes are rebuilt from its blocks."""
+    register_document(doc_id, payload["blocks"], doc_language=payload.get("doc_language", "en"), channels=payload.get("channels"))
+    register_visual_elements(doc_id, payload.get("visual_elements", []))
+    register_outline(doc_id, payload.get("outline", []))

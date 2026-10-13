@@ -138,7 +138,17 @@ timeout. It's fine for previewing the fast `/ask` endpoint remotely; a full
 `/process` call (several minutes for a real document) cannot complete through it
 and should always be run directly against the host.
 
-The API itself: `POST /api/v1/document/process` (multipart, field `file`, `.pdf`
+Uploads are processed in the background, one document at a time (the GPU holds one
+model at a time): `POST /api/v1/jobs` returns `202` with a `job_id` at once,
+`GET /api/v1/jobs/{job_id}` reports `status` (queued / running / done / failed), the
+current stage, pages done and the queue position, and the finished document is then
+at `GET /api/v1/document/{doc_id}`. `GET /api/v1/library` lists every processed
+document. Documents, their narration text and their search data are kept in
+`backend/data/library/` (SQLite + JSON) and restored when the server starts, so a
+restart, a closed laptop or a power cut loses nothing; an upload interrupted by a
+restart is queued again. `LIBRARY_DIR` moves the folder.
+
+The original synchronous endpoint is still there: `POST /api/v1/document/process` (multipart, field `file`, `.pdf`
 only, size-capped via `MAX_UPLOAD_MB`) and `POST /api/v1/document/{doc_id}/ask`
 (multipart, field `question` or `audio`).
 
