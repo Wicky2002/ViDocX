@@ -333,6 +333,18 @@
 </div>
 
 <main>
+  <section class="card" aria-labelledby="joinHeading">
+    <h2 id="joinHeading">Join your class</h2>
+    <form id="joinForm">
+      <label for="classCode">Your six-digit code (from your teacher)</label>
+      <input type="text" id="classCode" inputmode="numeric" autocomplete="off" maxlength="12">
+      <button type="submit">Join</button>
+    </form>
+    <p id="joinStatus" role="status" aria-live="polite"></p>
+    <ul id="assignmentList"></ul>
+    <p class="hint">Once a book is open: press <kbd>T</kbd> to hear your task, <kbd>D</kbd> when you think you are there, <kbd>N</kbd> for the next task.</p>
+  </section>
+
   <section class="card">
     <h2><span class="step-badge">1</span> Upload a document</h2>
     <form id="uploadForm">
@@ -440,5 +452,6 @@
 <footer>ViDocX — an AI-driven multimodal framework for spatially aware PDF accessibility</footer>
 
 <script src="app.js"></script>
+<script src="student.js"></script>
 </body>
 </html>

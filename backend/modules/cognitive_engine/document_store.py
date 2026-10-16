@@ -420,10 +420,13 @@ def import_document(doc_id: str, payload: dict) -> None:
 # ---------- the spatial-semantic graph and the cursor on it (modules/spatial_semantic) ----------
 
 def register_graph(doc_id: str, graph_dict: dict) -> None:
-    """Stores a document's spatial-semantic graph (JSON-safe) and resets its cursor."""
+    """Stores a document's spatial-semantic graph (JSON-safe). Cursors on nodes that still exist are kept, so a teacher's
+    correction does not throw twenty students back to the start; the rest are reset."""
     entry = _STORE.setdefault(doc_id, {})
     entry["graph"] = graph_dict
     entry.pop("_graph_obj", None)
+    nodes = graph_dict.get("nodes", {})
+    entry["cursors"] = {k: v for k, v in entry.get("cursors", {}).items() if v.get("node") in nodes}
     entry["cursor"] = {"node": None}
 
 
@@ -438,10 +441,18 @@ def get_graph(doc_id: str):
     return entry["_graph_obj"]
 
 
-def get_cursor(doc_id: str) -> dict:
-    return dict(_STORE.get(doc_id, {}).get("cursor") or {"node": None})
+def get_cursor(doc_id: str, session: str | None = None) -> dict:
+    """Where a reader's finger is. Each student session has its own; without a session there is one shared cursor."""
+    entry = _STORE.get(doc_id, {})
+    if session:
+        return dict(entry.get("cursors", {}).get(session) or {"node": None})
+    return dict(entry.get("cursor") or {"node": None})
 
 
-def set_cursor(doc_id: str, state: dict) -> None:
-    if doc_id in _STORE:
+def set_cursor(doc_id: str, state: dict, session: str | None = None) -> None:
+    if doc_id not in _STORE:
+        return
+    if session:
+        _STORE[doc_id].setdefault("cursors", {})[session] = dict(state)
+    else:
         _STORE[doc_id]["cursor"] = dict(state)

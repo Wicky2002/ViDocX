@@ -140,6 +140,41 @@ async def add_request_id(request: Request, call_next):
         _REQUEST_ID_CTX.reset(token)
 
 
+# Per-device limit on the endpoints that run models, so one runaway client (a stuck key, a script) cannot starve the
+# other students sharing the laptop's GPU. A token bucket per client address: ASK_BURST requests at once, refilled
+# at ASK_RATE per second. ASK_RATE=0 turns it off.
+ASK_RATE = float(os.getenv("ASK_RATE", "3"))
+ASK_BURST = float(os.getenv("ASK_BURST", "12"))
+_buckets: dict = {}
+_bucket_lock = threading.Lock()
+_LIMITED = re.compile(r"^/api/v1/(document/[^/]+/(ask|simplify)|ui/language|jobs|document/process)$")
+
+
+def _allow(client: str) -> bool:
+    now = time.monotonic()
+    with _bucket_lock:
+        tokens, last = _buckets.get(client, (ASK_BURST, now))
+        tokens = min(ASK_BURST, tokens + (now - last) * ASK_RATE)
+        if tokens < 1:
+            _buckets[client] = (tokens, now)
+            return False
+        _buckets[client] = (tokens - 1, now)
+        if len(_buckets) > 5000:
+            _buckets.clear()
+        return True
+
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    if ASK_RATE > 0 and request.method == "POST" and _LIMITED.match(request.url.path):
+        if not _allow(request.client.host if request.client else "unknown"):
+            from fastapi.responses import JSONResponse
+            return JSONResponse(status_code=429, content={"detail": {"error": "Too many requests from this device.",
+                                                                     "spoken": "One moment please, I am still answering."}},
+                                headers={"Retry-After": "2"})
+    return await call_next(request)
+
+
 TEMP_DIR = Path("data/temp")
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
 AUDIO_DIR = Path("data/audio")
@@ -178,6 +213,8 @@ except Exception as e:
     raise
 
 # Serve generated spatial audio files and the minimal demo UI
+from routes_classroom import router as classroom_router  # noqa: E402
+app.include_router(classroom_router)
 app.mount("/audio", StaticFiles(directory=str(AUDIO_DIR)), name="audio")
 app.mount("/demo", StaticFiles(directory=str(STATIC_DIR), html=True), name="demo")
 
@@ -775,6 +812,9 @@ def _restore_library() -> int:
                 stored = library.load_response(doc_id)
                 if stored:
                     document_store.register_graph(doc_id, build_graph(stored["pages"]).to_dict())
+            from modules import classroom
+            if classroom.corrections(doc_id):
+                _apply_teacher_corrections(doc_id)
             restored += 1
         except Exception as e:
             logger.warning(f"Could not restore {doc_id}: {e}")
@@ -819,10 +859,83 @@ def list_library():
 @app.get("/api/v1/document/{doc_id}")
 def get_document(doc_id: str):
     """The stored result of a processed document (the same body /process returned)."""
-    response = library.load_response(doc_id)
+    response = corrected_response(doc_id)
     if response is None or not document_store.is_registered(doc_id):
         raise HTTPException(status_code=404, detail={"error": "No such document."})
     return response
+
+
+def _teacher_audio_path(doc_id: str, node_id: str, text: str) -> Path:
+    import hashlib
+    return AUDIO_DIR / f"teacher_{re.sub(r'[^A-Za-z0-9_-]', '_', doc_id)}_{node_id}_{hashlib.sha1(text.encode('utf-8')).hexdigest()[:10]}.wav"
+
+
+def corrected_response(doc_id: str):
+    """The stored response with the teacher's corrections applied (and the re-recorded audio for them, when there is any)."""
+    from modules import classroom
+    response = library.load_response(doc_id)
+    if response is None:
+        return None
+    fixes = classroom.corrections(doc_id)
+    if not fixes:
+        return response
+    pages = classroom.apply_corrections(response.get("pages", []), fixes)
+    for page in pages:
+        for i, el in enumerate(page["elements"]):
+            if el.get("teacher_checked") and el.get("audio_url"):
+                path = _teacher_audio_path(doc_id, f"p{page['page_number']}_e{i}", el.get("text", ""))
+                if path.exists():
+                    el["audio_url"] = f"/audio/{path.name}"
+    return {**response, "pages": pages}
+
+
+def _apply_teacher_corrections(doc_id: str, rerecord: list | None = None) -> None:
+    """
+    Makes the teacher's corrections take effect everywhere a student meets the document: the spatial graph (what
+    the finger hears), the question-answering text (a corrected figure description is what answers draw on) and,
+    for the elements in `rerecord`, the narration audio.
+    """
+    from modules import classroom
+    response, store = library.load_response(doc_id), library.load_store(doc_id)
+    if response is None or store is None:
+        return
+    fixes = classroom.corrections(doc_id)
+    pages = classroom.apply_corrections(response.get("pages", []), fixes)
+    language = response.get("document_language") or "en"
+    for node_id in rerecord or []:
+        where = classroom.node_index(node_id)
+        if not where:
+            continue
+        el = next((p["elements"][where[1]] for p in pages if p["page_number"] == where[0] and where[1] < len(p["elements"])), None)
+        if not el or not el.get("audio_url"):
+            continue
+        target = _teacher_audio_path(doc_id, node_id, el.get("text", ""))
+        if target.exists():
+            continue
+        try:
+            made = audio_engine.render_element(text=el["text"], bbox=el.get("bbox") or [500, 500, 500, 500],
+                                               element_id=f"teacher_{node_id}", lang=_voice_lang(el["text"], language))
+            Path(made).replace(target)
+        except Exception as e:
+            logger.warning(f"Could not re-record {doc_id}/{node_id}: {e}")
+    # what answers draw on: replace the machine text of each corrected element in the stored blocks and visual elements
+    originals = {}
+    for p in response.get("pages", []):
+        for i, el in enumerate(p["elements"]):
+            originals[f"p{p['page_number']}_e{i}"] = (el.get("text") or "").strip()
+    replaced = {}
+    for fix in fixes:
+        if fix["field"] == "text" and originals.get(fix["node_id"]):
+            replaced[originals[fix["node_id"]]] = fix["value"]
+    payload = dict(store)
+    if replaced:
+        payload["blocks"] = [{**b, "text": replaced.get((b.get("text") or "").strip(), b.get("text"))} for b in store.get("blocks", [])]
+        payload["visual_elements"] = [{**v, "text": replaced.get((v.get("text") or "").strip(), v.get("text"))} for v in store.get("visual_elements", [])]
+    cursors = dict(document_store._STORE.get(doc_id, {}).get("cursors", {}))
+    payload.pop("graph", None)
+    document_store.import_document(doc_id, payload)
+    document_store._STORE[doc_id]["cursors"] = cursors
+    document_store.register_graph(doc_id, build_graph(pages).to_dict())
 
 
 # Recognizes a request to simplify/explain rather than a content question.
@@ -1163,6 +1276,8 @@ def _render_answer_audio(
     With the confidence channel off the answer plays with no tone. Answers
     are already rendered centred, so the spatial channel changes nothing here.
     """
+    if not ANSWER_AUDIO:
+        return None
     channels = channels or default_config()
     try:
         intro_path = audio_engine.render_confidence_earcon(confidence, element_id) if channels.confidence else None
@@ -1181,9 +1296,30 @@ def _render_answer_audio(
 
 
 ROUTER_ENABLED = os.getenv("ROUTER_ENABLED", "true").strip().lower() != "false"
+# Answer audio can be switched off for automated runs (the simulated students and the load test read the text);
+# narration of processed documents is unaffected.
+ANSWER_AUDIO = os.getenv("ANSWER_AUDIO", "true").strip().lower() != "false"
 
 
-def _route_utterance(doc_id: str, question_text: str, context_text: str | None, ui: str, doc_language: str):
+def _teacher_layer(doc_id: str, node_id: str | None, lang: str) -> str:
+    """What the teacher has added at this place: a "checked" line for a corrected element, then any pinned notes."""
+    if not node_id:
+        return ""
+    try:
+        from modules import classroom
+        top = node_id.split("_o")[0]
+        parts = []
+        if any(c["node_id"] == top for c in classroom.corrections(doc_id)):
+            parts.append(dialogue_replies.pick(dialogue_replies.TEACHER_CHECKED, lang))
+        for note in classroom.notes(doc_id, top):
+            parts.append(f"{dialogue_replies.pick(dialogue_replies.TEACHER_NOTE, lang)}: {note['text']}")
+        return " ".join(parts)
+    except Exception as e:
+        logger.warning(f"Teacher notes unavailable: {e}")
+        return ""
+
+
+def _route_utterance(doc_id: str, question_text: str, context_text: str | None, ui: str, doc_language: str, session: str | None = None):
     """
     The dialogue router's turn: language choice, moving around the page, help and small talk are handled here.
     Returns the response dict, or None to let the older handling take the utterance (playback, outline, explain,
@@ -1194,7 +1330,7 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
     try:
         from modules.dialogue import router as dialogue_router
         graph = document_store.get_graph(doc_id)
-        state = document_store.get_cursor(doc_id)
+        state = document_store.get_cursor(doc_id, session)
         decision = dialogue_router.route(question_text, {"exploring": state.get("node") is not None, "last_kind": state.get("last_kind")})
     except Exception as e:
         logger.warning(f"Dialogue router unavailable, using the pattern handlers: {type(e).__name__}: {e}")
@@ -1226,7 +1362,11 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
         new_state = result["state"]
         if decision.op.get("kind"):
             new_state["last_kind"] = decision.op["kind"]
-        document_store.set_cursor(doc_id, new_state)
+        document_store.set_cursor(doc_id, new_state, session)
+        if result["moved"] or result["op"] in ("where", "describe"):
+            extra_words = _teacher_layer(doc_id, result["node_id"], ui)
+            if extra_words:
+                result["text"] = f"{result['text']} {extra_words}"
         return {**base, "answer": result["text"], "mode": "spatial", "op": result["op"], "node_id": result["node_id"], "moved": result["moved"],
                 "jump_to_index": result["audio_index"] if result["moved"] else None, "bbox": result["bbox"],
                 "audio_url": _render_answer_audio(result["text"], answer_id, ui, "tier1", _channels_for(doc_id), bbox=result["bbox"])}
@@ -1296,12 +1436,13 @@ async def ask_question(
     audio: UploadFile = File(None),
     context_text: str = Form(None),
     ui_lang: str = Form(None),
+    session: str = Form(None),
 ):
     """Study-logging wrapper around _ask_question: records what happened (mode, confidence, latency) without changing the response."""
     started = time.monotonic()
     input_kind = "audio" if audio is not None else "text"
     try:
-        result = await _ask_question(doc_id, question, audio, context_text, ui_lang)
+        result = await _ask_question(doc_id, question, audio, context_text, ui_lang, session)
     except HTTPException as e:
         interaction_log.log_event(
             doc_id, "ask_error", input=input_kind, status=e.status_code,
@@ -1318,7 +1459,21 @@ async def ask_question(
             question=interaction_log.text_field(result.get("question")),
             answer=interaction_log.text_field(result.get("answer")),
         )
+        if session:
+            _log_student_turn(session, doc_id, result, round((time.monotonic() - started) * 1000))
     return result
+
+
+def _log_student_turn(session: str, doc_id: str, result: dict, latency_ms: int) -> None:
+    """Records a signed-in student's turn for the teacher's analytics. Never raises."""
+    try:
+        from modules import classroom
+        who = classroom.session(session)
+        if who:
+            classroom.log_activity(session, who["code"], doc_id, result, latency_ms)
+            classroom.touch(session)
+    except Exception as e:
+        logger.warning(f"Could not record a student turn: {e}")
 
 
 class ClientEvent(BaseModel):
@@ -1356,6 +1511,7 @@ async def _ask_question(
     audio: UploadFile | None,
     context_text: str | None,
     ui_lang: str | None = None,
+    session: str | None = None,
 ):
     """
     Answer a question about a previously processed document -- "stop
@@ -1412,7 +1568,7 @@ async def _ask_question(
         )
 
     ui = ui_lang if ui_lang in ("en", "si", "ta") else doc_language
-    routed = _route_utterance(doc_id, question_text, context_text, ui, doc_language)
+    routed = _route_utterance(doc_id, question_text, context_text, ui, doc_language, session)
     if routed is not None:
         return routed
 

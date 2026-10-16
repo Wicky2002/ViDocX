@@ -1,0 +1,566 @@
+"""
+The classroom layer: what a teacher needs around ViDocX, and what twenty students sharing one laptop need.
+
+A blind student's experience of a page depends on the page having been made ready for them: a figure with no real
+description, a heading the parser mistook for body text, or a scanned page with nothing on it is a dead end no
+interface can fix. In a school that work falls to a teacher, who may be sighted or may be blind, and who has very
+little time. This module gives them:
+
+  classes and access codes   a class, its students as anonymous six-digit codes (no names, no accounts, nothing
+                             typed but digits), and the documents assigned to it
+  sessions                   each student's own place in a document, so twenty virtual fingers do not collide
+  readiness check            what in a processed document a student would get stuck on, ranked, with where it is
+  corrections                the teacher fixes a description, a heading or a misread passage; the correction
+                             replaces what the student hears and is marked as checked by a person
+  notes                      a teacher's remark pinned to a place on the page, spoken when the finger arrives there
+  exploration tasks          "find the table, then say what is below it": written by the teacher or generated from
+                             the page's geometry, and checked against where the student's finger actually is
+  analytics                  how each student moved through a document (coverage, where they got lost, what they
+                             never reached), as numbers for a sighted teacher and as a spoken summary for a blind one
+  accessible export          the corrected document as a semantic HTML file any screen reader can open
+
+All of it is plain SQLite next to the library (data/library/classroom.db). Nothing here needs a model or the internet.
+Students are identified only by their code; the code-to-name list stays with the teacher, on paper if they like.
+"""
+import hashlib
+import html
+import json
+import secrets
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+from modules import library
+
+_LOCK = threading.Lock()
+TOKEN_HOURS = 12
+IDLE_GAP_SECONDS = 120              # a pause longer than this is not counted as active time
+LONG_PARAGRAPH_WORDS = 150
+CORRECTABLE_FIELDS = ("text", "type")
+ELEMENT_TYPES = ("header", "body", "figure", "table", "equation")
+
+_tokens: dict = {}                  # teacher token -> (class_id, expiry)
+
+
+def _db() -> sqlite3.Connection:
+    con = sqlite3.connect(library.root() / "classroom.db", timeout=30)
+    con.row_factory = sqlite3.Row
+    con.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS classes (class_id TEXT PRIMARY KEY, name TEXT, pin_salt TEXT, pin_hash TEXT, created_at REAL);
+        CREATE TABLE IF NOT EXISTS students (code TEXT PRIMARY KEY, class_id TEXT, label TEXT, created_at REAL);
+        CREATE TABLE IF NOT EXISTS sessions (session_id TEXT PRIMARY KEY, code TEXT, class_id TEXT, started REAL, last_seen REAL);
+        CREATE TABLE IF NOT EXISTS assignments (class_id TEXT, doc_id TEXT, title TEXT, created_at REAL, PRIMARY KEY (class_id, doc_id));
+        CREATE TABLE IF NOT EXISTS notes (note_id TEXT PRIMARY KEY, doc_id TEXT, node_id TEXT, text TEXT, author TEXT, created_at REAL);
+        CREATE TABLE IF NOT EXISTS corrections (doc_id TEXT, node_id TEXT, field TEXT, value TEXT, author TEXT, created_at REAL,
+                                                PRIMARY KEY (doc_id, node_id, field));
+        CREATE TABLE IF NOT EXISTS tasks (task_id TEXT PRIMARY KEY, doc_id TEXT, class_id TEXT, prompt TEXT, target_node TEXT,
+                                          kind TEXT, generated INTEGER, created_at REAL);
+        CREATE TABLE IF NOT EXISTS attempts (task_id TEXT, session_id TEXT, code TEXT, success INTEGER, turns INTEGER, seconds REAL,
+                                             created_at REAL);
+        CREATE TABLE IF NOT EXISTS activity (session_id TEXT, code TEXT, doc_id TEXT, ts REAL, intent TEXT, mode TEXT, op TEXT,
+                                             node_id TEXT, page INTEGER, moved INTEGER, abstained INTEGER, latency_ms INTEGER);
+        CREATE INDEX IF NOT EXISTS activity_doc ON activity (doc_id);
+        """
+    )
+    return con
+
+
+def _write(sql: str, args: tuple = ()) -> None:
+    with _LOCK, _db() as con:
+        con.execute(sql, args)
+
+
+def _rows(sql: str, args: tuple = ()) -> list:
+    with _db() as con:
+        return [dict(r) for r in con.execute(sql, args).fetchall()]
+
+
+def _new_id() -> str:
+    return secrets.token_hex(6)
+
+
+# ---------- classes, teachers and students ----------
+
+def _hash_pin(pin: str, salt: str) -> str:
+    return hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), bytes.fromhex(salt), 100_000).hex()
+
+
+def create_class(name: str, pin: str) -> dict:
+    if not name.strip() or len(pin.strip()) < 4:
+        raise ValueError("A class needs a name and a PIN of at least four characters.")
+    class_id, salt = _new_id(), secrets.token_hex(16)
+    _write("INSERT INTO classes VALUES (?,?,?,?,?)", (class_id, name.strip(), salt, _hash_pin(pin.strip(), salt), time.time()))
+    return {"class_id": class_id, "name": name.strip()}
+
+
+def list_classes() -> list:
+    return _rows("SELECT class_id, name, created_at FROM classes ORDER BY created_at")
+
+
+def get_class(class_id: str):
+    rows = _rows("SELECT class_id, name, created_at FROM classes WHERE class_id = ?", (class_id,))
+    return rows[0] if rows else None
+
+
+def teacher_login(class_id: str, pin: str):
+    """A token for the class's teacher if the PIN is right, else None."""
+    rows = _rows("SELECT pin_salt, pin_hash FROM classes WHERE class_id = ?", (class_id,))
+    if not rows or not secrets.compare_digest(_hash_pin((pin or "").strip(), rows[0]["pin_salt"]), rows[0]["pin_hash"]):
+        return None
+    token = secrets.token_urlsafe(24)
+    _tokens[token] = (class_id, time.time() + TOKEN_HOURS * 3600)
+    return token
+
+
+def class_for_token(token: str | None):
+    entry = _tokens.get(token or "")
+    if not entry or entry[1] < time.time():
+        _tokens.pop(token or "", None)
+        return None
+    return entry[0]
+
+
+def add_students(class_id: str, count: int, labels: list | None = None) -> list:
+    """`count` new six-digit access codes (digits are the same to type and to say in every language)."""
+    labels = labels or []
+    taken = {r["code"] for r in _rows("SELECT code FROM students")}
+    out = []
+    for i in range(max(0, min(int(count), 60))):
+        code = f"{secrets.randbelow(900000) + 100000}"
+        while code in taken:
+            code = f"{secrets.randbelow(900000) + 100000}"
+        taken.add(code)
+        label = (labels[i] if i < len(labels) else "") or f"Student {len(_rows('SELECT code FROM students WHERE class_id = ?', (class_id,))) + 1}"
+        _write("INSERT INTO students VALUES (?,?,?,?)", (code, class_id, label, time.time()))
+        out.append({"code": code, "label": label})
+    return out
+
+
+def students(class_id: str) -> list:
+    return _rows("SELECT code, label, created_at FROM students WHERE class_id = ? ORDER BY created_at", (class_id,))
+
+
+def remove_student(class_id: str, code: str) -> bool:
+    before = len(students(class_id))
+    _write("DELETE FROM students WHERE class_id = ? AND code = ?", (class_id, code))
+    return len(students(class_id)) < before
+
+
+def normalise_code(code: str | None) -> str:
+    return "".join(ch for ch in (code or "") if ch.isdigit())
+
+
+def join(code: str):
+    """A student session for an access code, or None if the code is unknown."""
+    code = normalise_code(code)
+    rows = _rows("SELECT code, class_id, label FROM students WHERE code = ?", (code,))
+    if not rows:
+        return None
+    session_id = secrets.token_urlsafe(16)
+    now = time.time()
+    _write("INSERT INTO sessions VALUES (?,?,?,?,?)", (session_id, code, rows[0]["class_id"], now, now))
+    cls = get_class(rows[0]["class_id"])
+    return {"session": session_id, "code": code, "class_id": rows[0]["class_id"], "class_name": cls["name"] if cls else "",
+            "assignments": assignments(rows[0]["class_id"])}
+
+
+def session(session_id: str | None):
+    if not session_id:
+        return None
+    rows = _rows("SELECT * FROM sessions WHERE session_id = ?", (session_id,))
+    return rows[0] if rows else None
+
+
+def touch(session_id: str) -> None:
+    _write("UPDATE sessions SET last_seen = ? WHERE session_id = ?", (time.time(), session_id))
+
+
+def assign(class_id: str, doc_id: str, title: str = "") -> None:
+    _write("INSERT OR REPLACE INTO assignments VALUES (?,?,?,?)", (class_id, doc_id, title, time.time()))
+
+
+def unassign(class_id: str, doc_id: str) -> None:
+    _write("DELETE FROM assignments WHERE class_id = ? AND doc_id = ?", (class_id, doc_id))
+
+
+def assignments(class_id: str) -> list:
+    return _rows("SELECT doc_id, title, created_at FROM assignments WHERE class_id = ? ORDER BY created_at", (class_id,))
+
+
+# ---------- notes ----------
+
+def add_note(doc_id: str, node_id: str, text: str, author: str = "teacher") -> dict:
+    if not text.strip():
+        raise ValueError("A note needs some text.")
+    note = {"note_id": _new_id(), "doc_id": doc_id, "node_id": node_id, "text": text.strip(), "author": author, "created_at": time.time()}
+    _write("INSERT INTO notes VALUES (?,?,?,?,?,?)", tuple(note.values()))
+    return note
+
+
+def notes(doc_id: str, node_id: str | None = None) -> list:
+    if node_id:
+        return _rows("SELECT * FROM notes WHERE doc_id = ? AND node_id = ? ORDER BY created_at", (doc_id, node_id))
+    return _rows("SELECT * FROM notes WHERE doc_id = ? ORDER BY created_at", (doc_id,))
+
+
+def delete_note(note_id: str) -> None:
+    _write("DELETE FROM notes WHERE note_id = ?", (note_id,))
+
+
+# ---------- corrections ----------
+
+def set_correction(doc_id: str, node_id: str, field: str, value: str, author: str = "teacher") -> None:
+    if field not in CORRECTABLE_FIELDS:
+        raise ValueError(f"Only {', '.join(CORRECTABLE_FIELDS)} can be corrected.")
+    if field == "type" and value not in ELEMENT_TYPES:
+        raise ValueError(f"The type must be one of {', '.join(ELEMENT_TYPES)}.")
+    if field == "text" and not value.strip():
+        raise ValueError("A correction needs some text.")
+    _write("INSERT OR REPLACE INTO corrections VALUES (?,?,?,?,?,?)", (doc_id, node_id, field, value.strip(), author, time.time()))
+
+
+def clear_correction(doc_id: str, node_id: str, field: str | None = None) -> None:
+    if field:
+        _write("DELETE FROM corrections WHERE doc_id = ? AND node_id = ? AND field = ?", (doc_id, node_id, field))
+    else:
+        _write("DELETE FROM corrections WHERE doc_id = ? AND node_id = ?", (doc_id, node_id))
+
+
+def corrections(doc_id: str) -> list:
+    return _rows("SELECT * FROM corrections WHERE doc_id = ? ORDER BY created_at", (doc_id,))
+
+
+def node_index(node_id: str):
+    """(page_number, element index) from a top-level node id such as "p3_e7"; None for anything else."""
+    try:
+        page, element = node_id.split("_")
+        if not (page.startswith("p") and element.startswith("e")):
+            return None
+        return int(page[1:]), int(element[1:])
+    except ValueError:
+        return None
+
+
+def apply_corrections(pages: list, fixes: list) -> list:
+    """
+    A copy of the /process pages with the teacher's corrections applied. A corrected element keeps what the machine
+    produced in "machine_text"/"machine_type" and is marked description_source "teacher", so everything downstream
+    (narration, the graph, the export) can say that a person checked it.
+    """
+    out = json.loads(json.dumps(pages))
+    by_page = {p["page_number"]: p for p in out}
+    for fix in fixes:
+        where = node_index(fix["node_id"])
+        if not where or where[0] not in by_page or where[1] >= len(by_page[where[0]]["elements"]):
+            continue
+        el = by_page[where[0]]["elements"][where[1]]
+        if fix["field"] == "text":
+            el.setdefault("machine_text", el.get("text", ""))
+            el["text"] = fix["value"]
+            el["description_source"] = "teacher"
+        elif fix["field"] == "type":
+            el.setdefault("machine_type", el.get("type"))
+            el["type"] = fix["value"]
+        el["teacher_checked"] = True
+    return out
+
+
+# ---------- the readiness check ----------
+
+_SEVERITY_WEIGHT = {"blocker": 12, "major": 5, "minor": 1}
+
+
+def readiness(response: dict, fixes: list | None = None) -> dict:
+    """
+    What in a processed document a blind student would get stuck on, most serious first. Each issue names the
+    element (node_id, page, region), what is wrong, and what the teacher can do. The score is 100 minus weighted
+    issues (never below 0): a rough guide to how much checking a document still needs, not a measure of quality.
+    """
+    pages = apply_corrections(response.get("pages", []), fixes or [])
+    issues = []
+
+    def issue(severity, page, idx, el, problem, action):
+        issues.append({"severity": severity, "node_id": f"p{page}_e{idx}" if idx is not None else None, "page": page + 1,
+                       "region": (el or {}).get("region"), "type": (el or {}).get("type"), "problem": problem, "action": action,
+                       "excerpt": " ".join(((el or {}).get("text") or "").split()[:14])})
+
+    headings = 0
+    for page in pages:
+        p, els = page["page_number"], page["elements"]
+        if not els:
+            issue("blocker", p, None, None, "This page has nothing a student can hear.",
+                  "Check whether the page is a scan or a picture; add a description as a note or a correction.")
+        for i, el in enumerate(els):
+            kind, text, source = el.get("type"), (el.get("text") or "").strip(), el.get("description_source")
+            checked = el.get("teacher_checked")
+            if kind == "header":
+                headings += 1
+            if kind == "figure" and not checked:
+                if source in (None, "template", "none") or text.lower().startswith("this is a figure"):
+                    issue("blocker", p, i, el, "This picture has no description: the student hears only that a figure is here.",
+                          "Write a short description of what the picture shows.")
+                else:
+                    issue("major", p, i, el, f"This picture's description was written by the computer ({source}) and has not been checked.",
+                          "Listen to it and correct anything wrong, or mark it as checked.")
+            if kind == "table" and not checked and ("refer to the surrounding text" in text.lower() or len(text.split()) < 6):
+                issue("major", p, i, el, "This table was not read: the student hears only its size.",
+                      "Type the table's key rows, or add a note saying what it shows.")
+            if kind == "equation" and not checked:
+                issue("minor", p, i, el, "This equation is read as the computer understood it.", "Check how it is spoken.")
+            if kind == "body" and len(text.split()) > LONG_PARAGRAPH_WORDS:
+                issue("minor", p, i, el, f"A long paragraph ({len(text.split())} words) is hard to hold in memory when heard.",
+                      "Consider splitting it, or tell students they can ask for a simpler version.")
+            if kind in ("header", "body") and text and sum(ch.isalpha() for ch in text) < 0.4 * len(text) and len(text) > 8:
+                issue("major", p, i, el, "This text looks garbled (more symbols than letters): it may be misread.",
+                      "Correct the text, or remove it if it is page decoration.")
+    if pages and headings == 0:
+        issue("major", 0, None, None, "No headings were found, so students cannot jump between sections.",
+              "Mark the section titles as headings (correct their type).")
+    if response.get("document_language_warning"):
+        issue("major", 0, None, None, response["document_language_warning"], "Check that the voice matches the document's language.")
+    order = {"blocker": 0, "major": 1, "minor": 2}
+    issues.sort(key=lambda x: (order[x["severity"]], x["page"]))
+    score = max(0, 100 - sum(_SEVERITY_WEIGHT[i["severity"]] for i in issues))
+    counts = {s: sum(1 for i in issues if i["severity"] == s) for s in order}
+    return {"score": score, "counts": counts, "issues": issues}
+
+
+def readiness_spoken(report: dict, limit: int = 3) -> str:
+    """The readiness report as one short paragraph to be read aloud to a blind teacher."""
+    c = report["counts"]
+    if not report["issues"]:
+        return f"Readiness {report['score']} out of 100. Nothing needs checking."
+    text = (f"Readiness {report['score']} out of 100. {c['blocker']} problem{'s' if c['blocker'] != 1 else ''} that block a student, "
+            f"{c['major']} to check, {c['minor']} minor. ")
+    for issue in report["issues"][:limit]:
+        where = f"Page {issue['page']}" + (f", {issue['region']}" if issue.get("region") else "")
+        text += f"{where}: {issue['problem']} "
+    return text.strip()
+
+
+# ---------- exploration tasks ----------
+
+KIND_WORD = {"heading": "heading", "paragraph": "paragraph", "figure": "picture", "table": "table", "equation": "equation"}
+
+
+def add_task(doc_id: str, prompt: str, target_node: str, class_id: str | None = None, kind: str = "find", generated: bool = False) -> dict:
+    task = {"task_id": _new_id(), "doc_id": doc_id, "class_id": class_id, "prompt": prompt.strip(), "target_node": target_node,
+            "kind": kind, "generated": int(generated), "created_at": time.time()}
+    _write("INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?)", tuple(task.values()))
+    return task
+
+
+def tasks(doc_id: str, class_id: str | None = None) -> list:
+    if class_id:
+        return _rows("SELECT * FROM tasks WHERE doc_id = ? AND (class_id = ? OR class_id IS NULL) ORDER BY created_at", (doc_id, class_id))
+    return _rows("SELECT * FROM tasks WHERE doc_id = ? ORDER BY created_at", (doc_id,))
+
+
+def get_task(task_id: str):
+    rows = _rows("SELECT * FROM tasks WHERE task_id = ?", (task_id,))
+    return rows[0] if rows else None
+
+
+def delete_task(task_id: str) -> None:
+    _write("DELETE FROM tasks WHERE task_id = ?", (task_id,))
+
+
+def _quote(text: str, words: int = 6) -> str:
+    parts = text.split()
+    return " ".join(parts[:words]) + ("..." if len(parts) > words else "")
+
+
+def generate_tasks(graph, max_tasks: int = 6, seed: int = 0) -> list:
+    """
+    Exploration exercises read off the page's geometry, so a teacher gets a worksheet for any document without
+    writing one. Each is (prompt, target node): "find" tasks send the student to a thing; "beside" tasks send them
+    to a thing and then one step in a direction, which a summary or a linear reading cannot answer.
+    Only unambiguous targets are used (a numbered figure, a heading with words, a clear neighbour).
+    """
+    import random
+    rng = random.Random(seed)
+    out = []
+    for page in graph.page_numbers():
+        ids = graph.page_ids(page)
+        for node_id in ids:
+            node = graph.node(node_id)
+            if node["kind"] in ("figure", "table"):
+                same = [i for i in ids if graph.node(i)["kind"] == node["kind"]]
+                name = f"{KIND_WORD[node['kind']]} {node['number']}" if node.get("number") else (
+                    f"the {KIND_WORD[node['kind']]} on page {page + 1}" if len(same) == 1 else None)
+                if name:
+                    out.append({"prompt": f"Find {name}." if node.get("number") else f"Find {name}.", "target_node": node_id, "kind": "find"})
+            if node["kind"] == "heading" and len(node["text"].split()) >= 2:
+                below = graph.neighbour(node_id, "down")
+                if below and graph.node(below)["kind"] in ("figure", "table", "paragraph"):
+                    out.append({"prompt": f"Go to the heading “{_quote(node['text'])}”, then move to what is directly below it.",
+                                "target_node": below, "kind": "beside"})
+            if node["kind"] == "figure":
+                right = graph.neighbour(node_id, "right")
+                if right and graph.node(right)["kind"] in ("paragraph", "table", "figure"):
+                    out.append({"prompt": f"Find the {KIND_WORD['figure']}{' ' + node['number'] if node.get('number') else f' on page {page + 1}'}, "
+                                          "then move to what is to its right.", "target_node": right, "kind": "beside"})
+    rng.shuffle(out)
+    seen, chosen = set(), []
+    for t in out:
+        if t["target_node"] in seen:
+            continue
+        seen.add(t["target_node"])
+        chosen.append(t)
+        if len(chosen) >= max_tasks:
+            break
+    return chosen
+
+
+def check_task(task: dict, node_id: str | None) -> bool:
+    """Done when the student's finger is on the target (or on an object inside it, for a figure)."""
+    if not node_id:
+        return False
+    return node_id == task["target_node"] or node_id.startswith(task["target_node"] + "_o")
+
+
+def record_attempt(task_id: str, session_id: str | None, code: str | None, success: bool, turns: int = 0, seconds: float = 0.0) -> None:
+    _write("INSERT INTO attempts VALUES (?,?,?,?,?,?,?)", (task_id, session_id, code, int(success), turns, seconds, time.time()))
+
+
+# ---------- activity and analytics ----------
+
+LOST_INTENTS = ("ssg.where", "help")
+
+
+def log_activity(session_id: str | None, code: str | None, doc_id: str, result: dict, latency_ms: int) -> None:
+    """One student turn. Only what is needed for the teacher's view: no audio, no free text."""
+    _write(
+        "INSERT INTO activity VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        (session_id, code, doc_id, time.time(), result.get("intent"), result.get("mode"), result.get("op"), result.get("node_id"),
+         _page_of(result.get("node_id")), int(bool(result.get("moved"))), int(bool(result.get("abstained"))), latency_ms),
+    )
+
+
+def _page_of(node_id):
+    where = node_index((node_id or "").split("_o")[0]) if node_id else None
+    return where[0] if where else None
+
+
+def analytics(doc_id: str, graph=None, class_id: str | None = None) -> dict:
+    """
+    How students moved through one document. Per student: turns, active minutes, distinct places visited, share of
+    the document's structure reached, how often they asked where they were or needed help, failed moves (nothing
+    in that direction), unanswered questions, tasks done. Per document: how many students reached each element,
+    and the important elements (headings, figures, tables) that nobody reached.
+    """
+    codes = None
+    if class_id:
+        codes = {s["code"] for s in students(class_id)}
+    rows = [r for r in _rows("SELECT * FROM activity WHERE doc_id = ? ORDER BY ts", (doc_id,)) if codes is None or r["code"] in codes]
+    tops = [n for n in graph.order] if graph else []
+    per, reached = {}, {}
+    for r in rows:
+        who = r["code"] or "anonymous"
+        s = per.setdefault(who, {"turns": 0, "active_seconds": 0.0, "_last": None, "nodes": set(), "pages": set(), "lost": 0,
+                                 "failed_moves": 0, "unanswered": 0, "spatial_turns": 0, "question_turns": 0})
+        s["turns"] += 1
+        if s["_last"] is not None and r["ts"] - s["_last"] <= IDLE_GAP_SECONDS:
+            s["active_seconds"] += r["ts"] - s["_last"]
+        s["_last"] = r["ts"]
+        if r["node_id"]:
+            top = r["node_id"].split("_o")[0]
+            s["nodes"].add(top)
+            reached.setdefault(top, set()).add(who)
+        if r["page"] is not None:
+            s["pages"].add(r["page"])
+        if r["intent"] in LOST_INTENTS or r["mode"] == "clarify":
+            s["lost"] += 1
+        if r["mode"] == "spatial":
+            s["spatial_turns"] += 1
+            if r["op"] == "move" and not r["moved"]:
+                s["failed_moves"] += 1
+        elif r["mode"] not in ("playback_control", "language_switch", "help", "smalltalk", "clarify"):
+            s["question_turns"] += 1
+        if r["abstained"]:
+            s["unanswered"] += 1
+    done = {}
+    for a in _rows("SELECT a.* FROM attempts a JOIN tasks t ON a.task_id = t.task_id WHERE t.doc_id = ?", (doc_id,)):
+        d = done.setdefault(a["code"] or "anonymous", {"tried": 0, "done": 0})
+        d["tried"] += 1
+        d["done"] += a["success"]
+    students_out = []
+    for who, s in per.items():
+        students_out.append({
+            "code": who, "turns": s["turns"], "active_minutes": round(s["active_seconds"] / 60, 1), "places_visited": len(s["nodes"]),
+            "pages_visited": len(s["pages"]), "coverage": round(len(s["nodes"]) / len(tops), 3) if tops else None,
+            "lost_signals": s["lost"], "failed_moves": s["failed_moves"], "unanswered_questions": s["unanswered"],
+            "spatial_turns": s["spatial_turns"], "question_turns": s["question_turns"],
+            "tasks_done": done.get(who, {}).get("done", 0), "tasks_tried": done.get(who, {}).get("tried", 0),
+        })
+    students_out.sort(key=lambda x: x["code"])
+    heat, unreached = [], []
+    if graph:
+        for node_id in tops:
+            node = graph.node(node_id)
+            count = len(reached.get(node_id, ()))
+            heat.append({"node_id": node_id, "page": node["page"] + 1, "kind": node["kind"], "bbox": node["bbox"], "students": count,
+                         "label": node["label"]})
+            if count == 0 and node["kind"] in ("heading", "figure", "table") and per:
+                unreached.append({"node_id": node_id, "page": node["page"] + 1, "kind": node["kind"], "label": node["label"]})
+    return {"doc_id": doc_id, "students": students_out, "turns": len(rows), "heat": heat, "never_reached": unreached}
+
+
+def analytics_spoken(report: dict, limit: int = 3) -> str:
+    """The analytics as a short paragraph for a blind teacher."""
+    s = report["students"]
+    if not s:
+        return "No student has opened this document yet."
+    mean_cov = [x["coverage"] for x in s if x["coverage"] is not None]
+    text = f"{len(s)} student{'s' if len(s) != 1 else ''} used this document, {report['turns']} turns in all. "
+    if mean_cov:
+        text += f"On average they reached {round(100 * sum(mean_cov) / len(mean_cov))} percent of it. "
+    lost = sorted(s, key=lambda x: -x["lost_signals"])
+    if lost[0]["lost_signals"] >= 3:
+        text += f"Student {lost[0]['code']} asked where they were or for help {lost[0]['lost_signals']} times and may need support. "
+    if report["never_reached"]:
+        names = "; ".join(f"the {n['kind']} on page {n['page']}" for n in report["never_reached"][:limit])
+        text += f"Nobody reached: {names}."
+    return text.strip()
+
+
+# ---------- accessible export ----------
+
+def export_html(title: str, pages: list, note_rows: list, language: str = "en") -> str:
+    """
+    The corrected document as semantic HTML: real headings, figures with their descriptions (and who wrote them),
+    tables, the teacher's notes as asides, and each page's elements with where they sit. Opens in any screen reader
+    or braille display software, so the work a teacher puts in is not locked inside ViDocX.
+    """
+    esc = html.escape
+    by_node = {}
+    for n in note_rows:
+        by_node.setdefault(n["node_id"], []).append(n)
+    out = [f"<!doctype html><html lang=\"{esc(language)}\"><head><meta charset=\"utf-8\"><title>{esc(title)}</title>",
+           "<style>body{font:18px/1.6 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 1em}"
+           "figure{border-left:4px solid #888;margin:1em 0;padding:.5em 1em}aside{background:#fff6d5;padding:.5em 1em;margin:.5em 0}"
+           ".where{color:#555;font-size:.85em}</style></head><body>", f"<h1>{esc(title)}</h1>"]
+    for page in pages:
+        p = page["page_number"]
+        out.append(f"<section aria-label=\"Page {p + 1}\"><h2>Page {p + 1}</h2>")
+        for i, el in enumerate(page["elements"]):
+            node_id, text, kind = f"p{p}_e{i}", esc((el.get("text") or "").strip()), el.get("type")
+            where = f"<span class=\"where\">({esc(el.get('region') or '')})</span>" if el.get("region") else ""
+            if kind == "header":
+                out.append(f"<h3>{text}</h3>")
+            elif kind == "figure":
+                who = "checked by the teacher" if el.get("teacher_checked") else (
+                    "computer-generated description, not checked" if el.get("description_source") not in (None, "native") else "")
+                out.append(f"<figure role=\"img\" aria-label=\"{text}\"><figcaption><strong>Picture</strong> {where}: {text}"
+                           f"{f' <em>({who})</em>' if who else ''}</figcaption></figure>")
+            elif kind == "table":
+                out.append(f"<div role=\"table\" aria-label=\"Table\"><strong>Table</strong> {where}: {text}</div>")
+            else:
+                out.append(f"<p>{text} {where if kind == 'equation' else ''}</p>")
+            for n in by_node.get(node_id, []):
+                out.append(f"<aside><strong>Teacher's note:</strong> {esc(n['text'])}</aside>")
+        out.append("</section>")
+    out.append("</body></html>")
+    return "\n".join(out)

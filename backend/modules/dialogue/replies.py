@@ -46,5 +46,15 @@ NO_DOCUMENT_STRUCTURE = {
 }
 
 
+# Said before a teacher's note when the finger lands on the place it is pinned to.
+TEACHER_NOTE = {"en": "Teacher's note", "si": "ගුරු සටහන", "ta": "ஆசிரியர் குறிப்பு"}
+
+# Said after an element the teacher has corrected or checked, so the student knows a person stands behind it.
+TEACHER_CHECKED = {"en": "Checked by your teacher.", "si": "ඔබේ ගුරුවරයා පරීක්ෂා කළා.", "ta": "உங்கள் ஆசிரியர் சரிபார்த்தார்."}
+
+TASK_DONE = {"en": "Well done, you found it.", "si": "හොඳයි, ඔබ එය සොයා ගත්තා.", "ta": "நன்று, நீங்கள் அதைக் கண்டுபிடித்தீர்கள்."}
+TASK_NOT_YET = {"en": "Not there yet. Keep exploring.", "si": "තවම නැහැ. දිගටම සොයන්න.", "ta": "இன்னும் இல்லை. தொடர்ந்து தேடுங்கள்."}
+
+
 def pick(table: dict, lang: str) -> str:
     return table.get(lang, table["en"])

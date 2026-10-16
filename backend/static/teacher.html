@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViDocX Teacher Console</title>
+<style>
+  :root {
+    --bg: #eef2f9; --surface: #fff; --primary: #1d4e89; --primary-dark: #123055; --accent: #0f9d8f;
+    --text: #17202e; --muted: #5b6472; --border: #dde3ec; --danger: #c0392b; --warn: #b7791f; --ok: #15803d;
+    --heading: #2b6cb0; --body: #64748b; --figure: #b7791f; --table: #15803d; --equation: #7c3aed;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; padding: 1.25rem 1rem; }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  header p { margin: .25rem 0 0; opacity: .9; }
+  main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+  h2 { margin: 0 0 .5rem; font-size: 1.25rem; color: var(--primary-dark); }
+  h3 { margin: 1rem 0 .5rem; font-size: 1.05rem; }
+  label { display: block; font-weight: 600; margin: .5rem 0 .2rem; }
+  input, select, textarea, button { font: inherit; }
+  input, select, textarea { width: 100%; max-width: 32rem; padding: .45rem .6rem; border: 1px solid var(--border); border-radius: 8px; }
+  textarea { max-width: 100%; min-height: 6rem; }
+  button { background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: .5rem .9rem; margin: .3rem .3rem .3rem 0; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  button.danger { background: var(--danger); }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .box:focus { outline: 3px solid #f6ad55; outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+  .grow { flex: 1 1 340px; min-width: 0; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  #live { position: sticky; top: 0; z-index: 5; background: #fffbea; border-bottom: 1px solid #f0d999; padding: .5rem 1rem; min-height: 2.4rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .score { font-size: 2rem; font-weight: 700; }
+  .sev-blocker { color: var(--danger); font-weight: 700; }
+  .sev-major { color: var(--warn); font-weight: 700; }
+  .sev-minor { color: var(--muted); }
+  .issues li { margin: .3rem 0; }
+  .issues button { margin-left: .4rem; padding: .15rem .55rem; font-size: .85rem; }
+  .pages { display: flex; flex-wrap: wrap; gap: 1rem; }
+  .pagemap { position: relative; width: 300px; height: 424px; background: #fafbfd; border: 1px solid var(--border); border-radius: 6px; flex: none; }
+  .pagemap .label { position: absolute; top: -1.4rem; left: 0; font-size: .85rem; color: var(--muted); }
+  .box { position: absolute; border: 2px solid var(--body); background: rgba(100, 116, 139, .12); border-radius: 3px; cursor: pointer; overflow: hidden;
+         font-size: 10px; line-height: 1.1; padding: 1px 2px; color: var(--text); }
+  .box.header { border-color: var(--heading); background: rgba(43, 108, 176, .14); }
+  .box.figure { border-color: var(--figure); background: rgba(183, 121, 31, .16); }
+  .box.table { border-color: var(--table); background: rgba(21, 128, 61, .14); }
+  .box.equation { border-color: var(--equation); }
+  .box.issue { box-shadow: 0 0 0 3px rgba(192, 57, 43, .55); }
+  .box.checked::after { content: "✓"; position: absolute; right: 2px; top: 0; color: var(--ok); font-weight: 700; font-size: 12px; }
+  .box.selected { outline: 3px solid var(--primary); z-index: 2; }
+  .box .heat { position: absolute; inset: 0; background: rgba(15, 157, 143, .0); pointer-events: none; }
+  .legend span { display: inline-block; margin-right: .8rem; font-size: .85rem; }
+  .legend i { display: inline-block; width: .8rem; height: .8rem; border: 2px solid; margin-right: .25rem; vertical-align: -1px; }
+  .codes { font-family: ui-monospace, Consolas, monospace; font-size: 1.15rem; }
+  .pill { display: inline-block; padding: 0 .5rem; border-radius: 999px; background: #edf2f7; font-size: .85rem; }
+  @media (max-width: 640px) { .pagemap { width: 100%; height: auto; aspect-ratio: 1 / 1.414; } }
+  @media print { header, #live, button, .noprint { display: none !important; } .card { border: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ViDocX Teacher Console</h1>
+  <p>Prepare books for your blind and visually impaired students, set exploration tasks, and see how they get on.</p>
+</header>
+<div id="live" role="status" aria-live="polite">Welcome. Sign in to your class, or create one.</div>
+<main>
+  <section class="card" aria-labelledby="speechHeading">
+    <h2 id="speechHeading" class="hidden">Speech</h2>
+    <label><input type="checkbox" id="readAloud" style="width:auto"> Read every message aloud (for teachers using the console by ear; works with or without a screen reader)</label>
+  </section>
+
+  <section class="card" id="signin" aria-labelledby="signinHeading">
+    <h2 id="signinHeading">Sign in</h2>
+    <div class="row">
+      <form id="loginForm" class="grow">
+        <label for="classSelect">Class</label>
+        <select id="classSelect"></select>
+        <label for="pin">Teacher PIN</label>
+        <input type="password" id="pin" autocomplete="current-password">
+        <button type="submit">Sign in</button>
+      </form>
+      <form id="createForm" class="grow">
+        <h3>New class</h3>
+        <label for="newName">Class name</label>
+        <input id="newName" placeholder="Grade 7 Science">
+        <label for="newPin">Choose a PIN (at least 4 characters)</label>
+        <input type="password" id="newPin" autocomplete="new-password">
+        <label for="adminKey">Administrator key (only if this laptop has one set)</label>
+        <input type="password" id="adminKey" autocomplete="off">
+        <button type="submit" class="secondary">Create class</button>
+      </form>
+    </div>
+  </section>
+
+  <div id="console" class="hidden">
+    <section class="card" aria-labelledby="studentsHeading">
+      <h2 id="studentsHeading">Students</h2>
+      <p class="muted">Each student gets a six-digit code: no names or accounts are stored. Keep the list of who has which code yourself (print it).</p>
+      <form id="addStudents" class="row">
+        <div><label for="studentCount">How many new codes</label><input id="studentCount" type="number" min="1" max="60" value="5" style="width:7rem"></div>
+        <div class="grow"><label for="studentLabels">Optional labels, comma separated (initials or seat numbers, not full names)</label><input id="studentLabels"></div>
+        <div><button type="submit" style="margin-top:2.1rem">Add codes</button></div>
+      </form>
+      <table aria-label="Student codes"><thead><tr><th>Label</th><th>Code</th><th class="noprint">Remove</th></tr></thead><tbody id="studentRows"></tbody></table>
+      <button type="button" class="secondary" onclick="window.print()">Print codes</button>
+    </section>
+
+    <section class="card" aria-labelledby="booksHeading">
+      <h2 id="booksHeading">Books</h2>
+      <p class="muted">Documents processed on this laptop. Assign the ones your class should read; review each before students use it.
+        To add a book, upload it on the <a href="/demo/">student page</a> (processing continues in the background).</p>
+      <table aria-label="Books"><thead><tr><th>Book</th><th>Pages</th><th>Assigned</th><th>Actions</th></tr></thead><tbody id="bookRows"></tbody></table>
+    </section>
+
+    <section class="card hidden" id="review" aria-labelledby="reviewHeading">
+      <h2 id="reviewHeading">Review</h2>
+      <div class="row">
+        <div class="grow">
+          <h3 id="readinessHeading">Readiness</h3>
+          <p><span class="score" id="score">–</span> <span class="muted">out of 100</span> <button type="button" class="secondary" id="speakReadiness">Read the summary</button></p>
+          <ol class="issues" id="issues" aria-labelledby="readinessHeading"></ol>
+        </div>
+        <div class="grow" id="editor" aria-labelledby="editorHeading">
+          <h3 id="editorHeading">Selected element</h3>
+          <p id="elInfo" class="muted">Choose an element on the page map or from the list of issues.</p>
+          <div id="elForm" class="hidden">
+            <p id="elMachine" class="muted"></p>
+            <label for="elType">Type</label>
+            <select id="elType"><option value="header">Heading</option><option value="body">Paragraph</option><option value="figure">Picture</option>
+              <option value="table">Table</option><option value="equation">Equation</option></select>
+            <label for="elText">What the student hears</label>
+            <textarea id="elText"></textarea>
+            <div>
+              <button type="button" id="saveText">Save my version</button>
+              <button type="button" class="secondary" id="markChecked">It is correct: mark as checked</button>
+              <button type="button" class="secondary" id="restoreEl">Restore the computer's version</button>
+              <button type="button" class="secondary" id="listenEl">Listen</button>
+            </div>
+            <label for="noteText">Pin a note here (spoken when a student reaches this place)</label>
+            <textarea id="noteText" style="min-height:3rem" placeholder="e.g. Count the petals: we will use this in class."></textarea>
+            <button type="button" id="addNote">Pin note</button>
+            <ul id="elNotes"></ul>
+            <button type="button" class="secondary" id="useAsTarget">Make a task with this as the target</button>
+          </div>
+        </div>
+      </div>
+      <h3>Page map</h3>
+      <p class="legend" aria-hidden="true"><span><i style="border-color:var(--heading)"></i>heading</span><span><i style="border-color:var(--body)"></i>paragraph</span>
+        <span><i style="border-color:var(--figure)"></i>picture</span><span><i style="border-color:var(--table)"></i>table</span>
+        <span><i style="border-color:var(--danger)"></i>needs attention</span><span>✓ checked</span></p>
+      <label style="font-weight:400"><input type="checkbox" id="showHeat" style="width:auto"> Shade by how many students reached each part</label>
+      <p class="muted">Each box is an element where it sits on the page. Use Tab to move between them and Enter to select.</p>
+      <div class="pages" id="pages"></div>
+    </section>
+
+    <section class="card hidden" id="worksheet" aria-labelledby="worksheetHeading">
+      <h2 id="worksheetHeading">Exploration tasks</h2>
+      <p class="muted">Tasks send students to a place on the page ("find the table, then move below it"). They press D when they think they are there; ViDocX checks where their finger actually is.</p>
+      <button type="button" id="generateTasks">Make tasks from the page layout</button>
+      <form id="taskForm" class="hidden">
+        <label for="taskPrompt">Task for the element <span id="taskTarget"></span></label>
+        <input id="taskPrompt" placeholder="Find the picture of the flower.">
+        <button type="submit">Add task</button>
+      </form>
+      <ol id="taskList"></ol>
+    </section>
+
+    <section class="card hidden" id="insights" aria-labelledby="insightsHeading">
+      <h2 id="insightsHeading">How students got on</h2>
+      <button type="button" class="secondary" id="refreshInsights">Refresh</button> <button type="button" class="secondary" id="speakInsights">Read the summary</button>
+      <p id="insightSummary"></p>
+      <table aria-label="Students in this book"><thead><tr><th>Code</th><th>Turns</th><th>Active min</th><th>Reached</th><th>Lost / help</th><th>Failed moves</th>
+        <th>Unanswered</th><th>Tasks done</th></tr></thead><tbody id="insightRows"></tbody></table>
+      <h3>Nobody reached</h3>
+      <ul id="neverReached"></ul>
+    </section>
+  </div>
+</main>
+<script src="teacher.js"></script>
+</body>
+</html>

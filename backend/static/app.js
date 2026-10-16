@@ -195,6 +195,7 @@ function showDocument(data) {
 
     renderResults(data);
     speak("Document ready. Press and hold spacebar and say start to begin.");
+    if (window.vidocxStudent) window.vidocxStudent.documentOpened(data.doc_id);
   } catch (err) {
     statusEl.removeAttribute("aria-busy");
     statusEl.textContent = `Error: ${err.message}`;
@@ -351,6 +352,9 @@ async function askQuestion(formData) {
 
   formData.append("context_text", lastPlayedText);
   if (uiLang) formData.append("ui_lang", uiLang);
+  // A signed-in student has their own place in the book (and their turns count for their teacher's view).
+  const studentSession = window.vidocxStudent && window.vidocxStudent.session;
+  if (studentSession) formData.append("session", studentSession);
 
   answerBox.textContent = "";
   answerBox.setAttribute("aria-busy", "true");
@@ -363,6 +367,12 @@ async function askQuestion(formData) {
     const data = await response.json();
 
     if (!response.ok) {
+      if (data?.detail?.spoken) {            // e.g. "One moment please" when this device is asking faster than answers come
+        answerBox.removeAttribute("aria-busy");
+        answerBox.textContent = data.detail.spoken;
+        speak(data.detail.spoken);
+        return;
+      }
       throw new Error(data?.detail?.error || "Could not get an answer");
     }
 
