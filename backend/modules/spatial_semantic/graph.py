@@ -31,6 +31,7 @@ TABLE_MENTION = re.compile(_TABLE_WORDS + r"\s*(\d+(?:\.\d+)?)", re.IGNORECASE)
 CAPTION_MAX_GAP = 90         # board units (of 1000) between a caption and its figure
 MIN_OVERLAP = 0.25           # share of the narrower box's width that must overlap for a caption to belong to a figure
 CONE_RATIO = 1.7             # a neighbour must lie within about 60 degrees of the direction asked for
+OVERLAP_TOLERANCE = 20       # board units two boxes may overlap along a direction and still count as side by side
 
 
 class Graph:
@@ -154,6 +155,10 @@ def _directional_score(a: list, b: list, direction: str):
         gap = (b[1] - a[3]) if direction == "down" else (a[1] - b[3])
         side_gap = _interval_gap(a[0], a[2], b[0], b[2])
     if along_centre <= 0 or along_centre * CONE_RATIO < side_centre and side_gap > 0:
+        return None
+    if gap < -OVERLAP_TOLERANCE and side_gap > 0:
+        # b overlaps a along the direction but lies on another row (or column): a full-width heading is above the
+        # picture beside it, not to its left, however far its centre is
         return None
     return max(gap, 0.0) + 2.0 * side_gap + 0.05 * along_centre
 
