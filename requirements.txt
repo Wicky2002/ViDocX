@@ -21,7 +21,9 @@ transformers==5.4.0      # Hugging Face (Qwen2.5 chat models, tokenizers)
 
 # --- Spatial Audio Engine (The Virtual Display) ---
 pydub==0.25.1            # For spatial mapping and audio manipulation
-gTTS==2.5.4              # Google Text-to-Speech
+gTTS==2.5.4              # Google Text-to-Speech (online fallback; offline voices below)
+soundfile==0.13.1        # Offline voices (modules/virtual_display/offline_tts.py: MMS English/Tamil via transformers)
+segno==1.6.6             # Classroom mode: the join QR code (tools/classroom.py)
 numpy==2.4.4             # Sample-level array manipulation for binaural rendering
 scipy==1.17.1            # Head-shadow low-pass filter (butter/lfilter) for binaural rendering
 

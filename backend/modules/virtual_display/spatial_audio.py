@@ -150,22 +150,29 @@ def generate_earcon(frame_type: str, confidence: str = "tier1") -> "AudioSegment
     )
 
 
-def _generate_speech_segment(text: str, lang: str, temp_id: str) -> "AudioSegment":
+def speech_segment(text: str, lang: str, temp_file: Path) -> "AudioSegment":
     """
-    Minimal gTTS -> AudioSegment helper for short cue phrases. Deliberately
-    separate from SpatialAudioEngine.render_element's full pipeline
-    (spatialization + file export + the extensive error handling already
-    tested there) rather than refactoring that tested code path -- this
-    only needs the raw speech segment before it gets combined with an
-    earcon in render_frame_intro below.
+    Mono speech for `text`. Offline voices first (offline_tts: MMS English/Tamil, Sinhala VITS) when installed and
+    allowed by TTS_BACKEND; gTTS otherwise, or as the fallback in "auto" mode if an offline voice fails.
     """
-    temp_file = AUDIO_DIR / f"temp_{temp_id}.mp3"
+    from modules.virtual_display import offline_tts
+    if offline_tts.use_offline(lang):
+        try:
+            return offline_tts.synthesize(text, lang)
+        except Exception as e:
+            if offline_tts.backend() == "offline":
+                raise
+            logger.warning(f"Offline voice failed for lang={lang} ({type(e).__name__}: {e}); falling back to gTTS")
+    return _online_speech(text, lang, temp_file)
+
+
+def _online_speech(text: str, lang: str, temp_file: Path) -> "AudioSegment":
+    """gTTS to an MP3 temp file, loaded with pydub (needs the internet)."""
     try:
-        tts = gTTS(text=text, lang=lang, slow=False)
-        tts.save(str(temp_file))
-        time.sleep(0.1)
+        gTTS(text=text, lang=lang, slow=False).save(str(temp_file))
+        time.sleep(0.1)          # let Windows release the file before pydub opens it
         if not temp_file.exists() or temp_file.stat().st_size == 0:
-            raise ValueError(f"gTTS failed to produce audio for cue '{temp_id}'")
+            raise ValueError(f"gTTS produced no audio: {temp_file}")
         return AudioSegment.from_mp3(str(temp_file))
     finally:
         try:
@@ -173,6 +180,18 @@ def _generate_speech_segment(text: str, lang: str, temp_id: str) -> "AudioSegmen
                 os.remove(temp_file)
         except Exception:
             pass
+
+
+def _generate_speech_segment(text: str, lang: str, temp_id: str) -> "AudioSegment":
+    """
+    Speech -> AudioSegment helper for short cue phrases (same voice chain as speech_segment). Deliberately
+    separate from SpatialAudioEngine.render_element's full pipeline
+    (spatialization + file export + the extensive error handling already
+    tested there) rather than refactoring that tested code path -- this
+    only needs the raw speech segment before it gets combined with an
+    earcon in render_frame_intro below.
+    """
+    return speech_segment(text, lang, AUDIO_DIR / f"temp_{temp_id}.mp3")
 
 
 class SpatialAudioEngine:
@@ -296,48 +315,9 @@ class SpatialAudioEngine:
         output_file = AUDIO_DIR / f"spatial_{element_id}.wav"
 
         try:
-            # 1. Generate Mono Speech using gTTS
+            # 1-2. Mono speech: the offline voice when it is installed (TTS_BACKEND), else gTTS
             logger.info(f"Generating speech for element '{element_id}' (lang={lang}): {text[:50]}...")
-
-            try:
-                tts = gTTS(text=text, lang=lang, slow=False)
-                tts.save(str(temp_file))
-                logger.info(f"gTTS saved temp file: {temp_file}")
-            except Exception as e:
-                logger.error(f"gTTS failed to generate speech: {e}")
-                raise
-
-            # Wait for file to be fully written and released by gTTS
-            # This prevents race conditions on Windows where file locks may persist
-            time.sleep(0.1)
-
-            # Verify the file exists and has content
-            if not temp_file.exists():
-                raise FileNotFoundError(f"gTTS did not create temp file: {temp_file}")
-
-            file_size = temp_file.stat().st_size
-            if file_size == 0:
-                raise ValueError(f"gTTS created empty file: {temp_file}")
-
-            logger.info(f"Temp file verified: {file_size} bytes")
-
-            # 2. Load the audio into PyDub
-            try:
-                logger.info(f"Loading audio file with pydub...")
-                audio = AudioSegment.from_mp3(str(temp_file))
-                logger.info(f"Audio loaded successfully: {len(audio)}ms duration")
-            except FileNotFoundError as e:
-                logger.error(f"Pydub could not find file: {e}")
-                logger.error(f"File exists: {temp_file.exists()}, Size: {temp_file.stat().st_size if temp_file.exists() else 'N/A'}")
-                raise
-            except Exception as e:
-                logger.error(f"Pydub failed to load MP3. This usually means FFmpeg is not found or configured correctly.")
-                logger.error(f"Error details: {type(e).__name__}: {e}")
-                logger.error(f"File path: {temp_file}")
-                logger.error(f"File exists: {temp_file.exists()}")
-                if temp_file.exists():
-                    logger.error(f"File size: {temp_file.stat().st_size} bytes")
-                raise
+            audio = speech_segment(text, lang, temp_file)
 
             # 3. Apply the Spatial Translation Algorithm: Y-axis depth first
             # (uniform foreground/background volume), then binaural

@@ -69,3 +69,9 @@ backend/eval/results/scene_trial_crops/
 
 # cached sentence embeddings for the dialogue router (rebuilt on first use)
 backend/data/dialogue_router.npz
+
+# Thesis working files and per-machine classroom state
+thesis_work/
+tts_si_venv/
+backend/data/certs/
+backend/static/join.png
