@@ -1,0 +1,14 @@
+{
+ "students": 20,
+ "minutes": 4.0,
+ "requests": 364,
+ "ok": 364,
+ "client_errors_4xx": 0,
+ "server_errors_5xx": 0,
+ "connection_failures": 0,
+ "p50_seconds": 8.719,
+ "p90_seconds": 21.641,
+ "p99_seconds": 35.687,
+ "max_seconds": 49.203,
+ "answer_audio": "false"
+}

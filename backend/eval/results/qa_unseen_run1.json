@@ -1,0 +1,80 @@
+{
+ "summary": {
+  "documents": [
+   "grade07_en_1244_ict_G-7_E_RB.pdf p48-50",
+   "grade11_en_1230_book.pdf p101-103",
+   "grade10_en_650_Unit_5_Best_Practices.pdf p5-7",
+   "grade06_en_1242_science_G-6_E.pdf p65-67",
+   "grade07_en_748_Unit_9_-_our_beautiful_world_-_ok.pdf p11-13",
+   "grade06_en_1348_geo_G-6_E.pdf p22-24"
+  ],
+  "answerable": 3,
+  "unanswerable": 2,
+  "answerable_correct": 0.333,
+  "answerable_wrong": 0.0,
+  "answerable_abstained": 0.667,
+  "unanswerable_abstained_correctly": 1.0,
+  "unanswerable_made_up": 0.0,
+  "server_errors": 0,
+  "by_mode": {
+   "answer": 3
+  }
+ },
+ "rows": [
+  {
+   "doc": "grade11_en_1230_book.pdf p101-103",
+   "kind": "unanswerable",
+   "question": "What activity did Nethum initially refuse to join due to her fear?",
+   "gold": "I’m afraid of that",
+   "reply": "I couldn't find anything in the document related to that question.",
+   "mode": "answer",
+   "confidence": "tier1",
+   "status": 200,
+   "verdict": "abstained_correctly"
+  },
+  {
+   "doc": "grade10_en_650_Unit_5_Best_Practices.pdf p5-7",
+   "kind": "answerable",
+   "question": "What activity did Nethum initially refuse to join due to her fear?",
+   "gold": "I’m afraid of that",
+   "reply": "I couldn't find anything in the document related to that question.",
+   "mode": "answer",
+   "confidence": "tier1",
+   "status": 200,
+   "verdict": "abstained"
+  },
+  {
+   "doc": "grade10_en_650_Unit_5_Best_Practices.pdf p5-7",
+   "kind": "answerable",
+   "question": "What action should be taken to avoid making noise?",
+   "gold": "Open the door very slowly and quietly",
+   "reply": "I couldn't find anything in the document related to that question.",
+   "mode": "answer",
+   "confidence": "tier1",
+   "status": 200,
+   "verdict": "abstained"
+  },
+  {
+   "doc": "grade07_en_748_Unit_9_-_our_beautiful_world_-_ok.pdf p11-13",
+   "kind": "unanswerable",
+   "question": "What are the two main units used to measure temperature?",
+   "gold": "Celsius and Fahrenheit degrees",
+   "reply": "I couldn't find anything in the document related to that question.",
+   "mode": "answer",
+   "confidence": "tier1",
+   "status": 200,
+   "verdict": "abstained_correctly"
+  },
+  {
+   "doc": "grade06_en_1348_geo_G-6_E.pdf p22-24",
+   "kind": "answerable",
+   "question": "What are the two main units used to measure temperature?",
+   "gold": "Celsius and Fahrenheit degrees",
+   "reply": "Celsius and Fahrenheit degrees",
+   "mode": "answer",
+   "confidence": "tier2",
+   "status": 200,
+   "verdict": "correct"
+  }
+ ]
+}

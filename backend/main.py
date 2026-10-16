@@ -1792,10 +1792,11 @@ def _ask_question(
     # whole-document abstention is surfaced as the no-match message instead of
     # reading the nearest passage aloud as if it answered the question.
     abstained = False
+    abstain_reason = None          # which gate declined: shown to the teacher, and how false refusals are found
     matched_page = None
 
     if weak_retrieval:
-        abstained = True
+        abstained, abstain_reason = True, "weak_retrieval"
     elif is_entity_question or block is None:
         full_text = document_store.get_full_document_text(doc_id)
         fallback_answer, fallback_status = cognitive_engine.answer_from_full_document_detailed(
@@ -1808,7 +1809,7 @@ def _ask_question(
             # so a non-None result is always "tier2" by construction.
             answer_text, confidence = fallback_answer, "tier2"
         elif fallback_status == "abstained":
-            abstained = True
+            abstained, abstain_reason = True, "whole_document_model"
         elif passages:
             # Either a genuinely confident block was matched (block is not
             # None), or plain retrieval found nothing but the currently-
@@ -1824,7 +1825,7 @@ def _ask_question(
                 known_concepts=graph_context["known_concepts"],
             )
             if confidence == ABSTAIN:
-                abstained = True
+                abstained, abstain_reason = True, "model_or_verifier"
             elif block is not None:
                 matched_page = block["page"]
                 document_store.set_current_focus(doc_id, {
@@ -1837,7 +1838,7 @@ def _ask_question(
                 matched_page = current_focus.get("page") if current_focus else None
         else:
             # No block matched AND no focus to fall back on either.
-            abstained = True
+            abstained, abstain_reason = True, "nothing_retrieved"
     else:
         answer_text, confidence = cognitive_engine.generate_answer_from_passages_with_confidence(
             question_text, passages, doc_language=doc_language,
@@ -1845,7 +1846,7 @@ def _ask_question(
             known_concepts=graph_context["known_concepts"],
         )
         if confidence == ABSTAIN:
-            abstained = True
+            abstained, abstain_reason = True, "model_or_verifier"
         else:
             matched_page = block["page"]
             document_store.set_current_focus(doc_id, {
@@ -1871,6 +1872,7 @@ def _ask_question(
         "mode": "answer",
         "confidence": confidence,
         "abstained": abstained,
+        "abstain_reason": abstain_reason,
         "matched_page": matched_page,
         "audio_url": audio_url,
     }
