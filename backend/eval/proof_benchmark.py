@@ -245,7 +245,13 @@ def vidocx_answer(g, question: dict) -> str:
     if not question.get("op"):
         return ""
     node_id = g.page_ids(0)[question["anchor"]]
-    return cursor.apply(g, {"node": node_id}, question["op"], "en")["text"]
+    # The student first puts the finger on the thing the question names (and hears where it is), then moves.
+    # Run 1 (proof_benchmark_run1.json) gave the reader only the move's answer ("Right: a figure."), with nothing to
+    # say what it was to the right OF, and the reader usually answered "does not say": a harness bug, kept on record.
+    arrived = cursor.apply(g, {"node": node_id}, {"op": "where"}, "en")
+    moved = cursor.apply(g, {"node": node_id}, question["op"], "en")
+    asked = {"right": "to the right", "left": "to the left", "down": "below", "up": "above"}[question["op"]["dir"]]
+    return f"Your finger is on: {arrived['text']} You asked what is {asked}. {moved['text']}"
 
 
 # ---------- the reader ----------
