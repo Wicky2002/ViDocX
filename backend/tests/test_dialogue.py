@@ -213,3 +213,24 @@ def test_the_language_prompt_is_offered_in_all_three_languages(nav):  # noqa: F8
     main, client, body = nav
     texts = client.get("/api/v1/ui/language-prompt").json()["texts"]
     assert set(texts) == {"en", "si", "ta"}
+
+
+# ---------- found by the simulated blind students (Oct 17) ----------
+
+@pytest.mark.parametrize("text,intent", [
+    ("please move the virtual finger down a bit more", "ssg.move"),
+    ("move the finger to the right", "ssg.move"),
+    ("please move the virtual finger to the table", "ssg.goto"),
+])
+def test_words_about_the_interface_are_not_a_subject(text, intent):
+    assert router.route(text).intent == intent
+
+
+def test_a_command_that_cannot_be_carried_out_is_not_answered_as_a_missing_fact():
+    import main
+    result = {"doc_id": "d", "question": "please move the finger diagonally", "answer": "I couldn't find anything in the document related to that question.",
+              "abstained": True, "mode": "answer"}
+    out = main._command_not_question(result, "en")
+    assert out["mode"] == "help" and "left, right, up or down" in out["answer"] and not out["abstained"]
+    question = {**result, "question": "what is photosynthesis"}
+    assert main._command_not_question(question, "en") is question

@@ -57,6 +57,16 @@ def _ensure_embedder_loaded(doc_language: str = "en"):
     name = _embedder_spec(doc_language)[0]
     if name in _embedders:
         return _embedders[name]
+    with _EMBEDDER_LOCK:                 # questions are answered on worker threads: load each model once
+        if name not in _embedders:
+            _load_embedder(name)
+    return _embedders[name]
+
+
+_EMBEDDER_LOCK = threading.Lock()
+
+
+def _load_embedder(name: str):
     from sentence_transformers import SentenceTransformer
     logger.info(f"Loading semantic retrieval embedder '{name}' (first use only)...")
     _embedders[name] = SentenceTransformer(name)

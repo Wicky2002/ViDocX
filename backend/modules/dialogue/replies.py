@@ -56,5 +56,17 @@ TASK_DONE = {"en": "Well done, you found it.", "si": "හොඳයි, ඔබ �
 TASK_NOT_YET = {"en": "Not there yet. Keep exploring.", "si": "තවම නැහැ. දිගටම සොයන්න.", "ta": "இன்னும் இல்லை. தொடர்ந்து தேடுங்கள்."}
 
 
+# A command that could not be carried out (for example "move diagonally"): say what moves exist, never "I couldn't find
+# anything in the document", which tells a blind reader the book is missing something when it was the command.
+NAVIGATION_HINT = {
+    "en": "I can move your finger left, right, up or down, to the next or previous part, or to a figure, table or heading. "
+          "You can also say where am I, or describe the page.",
+    "si": "මට ඔබේ ඇඟිල්ල වමට, දකුණට, ඉහළට හෝ පහළට, ඊළඟ හෝ කලින් කොටසට, හෝ රූපයකට, වගුවකට හෝ මාතෘකාවකට ගෙන යා හැක. "
+          "මම කොහෙද, හෝ පිටුව විස්තර කරන්න කියාත් කියන්න පුළුවන්.",
+    "ta": "உங்கள் விரலை இடது, வலது, மேல் அல்லது கீழ், அடுத்த அல்லது முந்தைய பகுதிக்கு, அல்லது ஒரு படம், அட்டவணை அல்லது தலைப்புக்கு நகர்த்த முடியும். "
+          "நான் எங்கே, அல்லது பக்கத்தை விவரி என்றும் சொல்லலாம்.",
+}
+
+
 def pick(table: dict, lang: str) -> str:
     return table.get(lang, table["en"])

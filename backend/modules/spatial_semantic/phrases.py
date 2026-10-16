@@ -75,6 +75,8 @@ NO_SUCH = {
 END_OF_DOCUMENT = {"en": "That is the end of the document.", "si": "ලේඛනය අවසානයි.", "ta": "ஆவணம் முடிந்தது."}
 START_OF_DOCUMENT = {"en": "That is the start of the document.", "si": "ලේඛනය ආරම්භයයි.", "ta": "ஆவணத்தின் தொடக்கம் இது."}
 EMPTY_PAGE = {"en": "This page has nothing to show.", "si": "මෙම පිටුවේ පෙන්වීමට කිසිවක් නැත.", "ta": "இந்தப் பக்கத்தில் காட்ட எதுவும் இல்லை."}
+PAGE_SKIPPED = {"en": "Page {page} has nothing to read; passing over it.", "si": "පිටුව {page} හි කියවීමට කිසිවක් නැත; එය මඟ හරිනවා.",
+                "ta": "பக்கம் {page} இல் படிக்க எதுவும் இல்லை; அதைத் தாண்டுகிறேன்."}
 INSIDE_FIGURE = {"en": "Inside the figure:", "si": "රූපය තුළ:", "ta": "படத்தின் உள்ளே:"}
 LEFT_FIGURE = {"en": "Back out of the figure.", "si": "රූපයෙන් පිටතට.", "ta": "படத்திலிருந்து வெளியே."}
 NOTHING_INSIDE = {"en": "There is nothing inside this to explore.", "si": "මෙය තුළ ගවේෂණය කිරීමට කිසිවක් නැත.", "ta": "இதன் உள்ளே ஆராய எதுவும் இல்லை."}

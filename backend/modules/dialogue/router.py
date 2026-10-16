@@ -96,10 +96,22 @@ def train(force: bool = False, C: float = 30.0, balanced: bool = False) -> None:
     _state["clf"], _state["classes"] = clf, list(clf.classes_)
 
 
+_TRAIN_LOCK = __import__("threading").Lock()
+
+
+def ensure_trained() -> None:
+    """Trains once. Requests are answered on worker threads, and twenty first questions arriving together must not each
+    fit their own classifier (the load test found exactly that: every request crawled for minutes)."""
+    if _state["clf"] is not None:
+        return
+    with _TRAIN_LOCK:
+        if _state["clf"] is None:
+            train()
+
+
 def classify(text: str) -> list:
     """[(intent, probability)] best first."""
-    if _state["clf"] is None:
-        train()
+    ensure_trained()
     probs = _state["clf"].predict_proba(_embed([text]))[0]
     return sorted(zip(_state["classes"], (float(p) for p in probs)), key=lambda x: -x[1])
 
@@ -196,7 +208,9 @@ _FUNCTION = frozenset("""what whats is are was were be on in at of to the a an a
     list outline contents topics headings open jump turn flip following lost sure mean don't dont need want hear see hello hi thanks thank
     one two three four five six seven eight nine ten sorry catch caught missed say said exactly original simple easier break down understand get got
     um uh like okay ok so well now yeah hmm actually really maybe ready done enough fast care about more once im ive ill dont didnt thats whats lets
-    youre wanna gonna didn cant wont organised organized arranged different whole contain contains important only little called out inside""".split())
+    youre wanna gonna didn cant wont organised organized arranged different whole contain contains important only little called out inside
+    finger virtual cursor pointer hand slightly bit lot little upwards downwards rightwards leftwards towards toward onto into middle centre center
+    reader screen""".split())                             # words about the interface itself, never the subject of a question
 
 
 def _subject_words(text: str, slots: dict) -> list:

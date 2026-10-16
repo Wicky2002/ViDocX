@@ -119,6 +119,12 @@ async def lifespan(app: FastAPI):
     logger.info("Initializing Neo4j Graph Database connection...")
     graph_db.connect()
     _restore_library()
+    if ROUTER_ENABLED:
+        try:                         # train the dialogue router now, not on the first student's question
+            from modules.dialogue import router as dialogue_router
+            dialogue_router.ensure_trained()
+        except Exception as e:
+            logger.warning(f"Dialogue router could not be warmed up (it will train on first use): {e}")
     jobs.start(_job_worker)
     yield
     jobs.stop()
@@ -1473,7 +1479,24 @@ async def ask_question(
         )
         if session:
             _log_student_turn(session, doc_id, result, round((time.monotonic() - started) * 1000))
-    return result
+    return _command_not_question(result, ui_lang)
+
+
+_MOTION = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|now\s+|ok(?:ay)?\s+)*(?:move|go|take me|jump|shift|slide|turn|step|bring)\b", re.IGNORECASE)
+
+
+def _command_not_question(result, ui_lang: str | None):
+    """
+    "Move the finger diagonally" is a command ViDocX cannot carry out, not a question the book cannot answer: replying
+    "I couldn't find anything in the document" would tell a blind reader the book is missing something. Such replies
+    become a short list of the moves that exist.
+    """
+    if not isinstance(result, dict) or not result.get("abstained") or not _MOTION.match(result.get("question") or ""):
+        return result
+    lang = ui_lang if ui_lang in ("en", "si", "ta") else "en"
+    text = dialogue_replies.pick(dialogue_replies.NAVIGATION_HINT, lang)
+    return {**result, "answer": text, "mode": "help", "abstained": False, "confidence": "tier1",
+            "audio_url": _render_answer_audio(text, f"{result.get('doc_id')}_hint_{uuid.uuid4().hex[:8]}", lang, "tier1")}
 
 
 def _log_student_turn(session: str, doc_id: str, result: dict, latency_ms: int) -> None:

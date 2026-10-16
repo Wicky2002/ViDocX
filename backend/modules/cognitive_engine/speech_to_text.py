@@ -52,7 +52,17 @@ class LowConfidenceTranscriptionError(Exception):
         )
 
 
+_LOAD_LOCK = __import__("threading").Lock()
+
+
 def _ensure_loaded():
+    if _model is not None:
+        return
+    with _LOAD_LOCK:                 # questions are answered on worker threads: load the model once, not per thread
+        _ensure_loaded_unlocked()
+
+
+def _ensure_loaded_unlocked():
     global _model
     if _model is not None:
         return

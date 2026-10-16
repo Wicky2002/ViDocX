@@ -1,0 +1,859 @@
+{
+ "rows": [
+  {
+   "lang": "en",
+   "text": "um can you like start reading now",
+   "expected": "playback.start",
+   "got": "playback.start",
+   "confidence": 0.98,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "okay I'm ready go ahead",
+   "expected": "playback.start",
+   "got": "playback.start",
+   "confidence": 0.8,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "please carry on from where you stopped",
+   "expected": "playback.start",
+   "got": "content.question",
+   "confidence": 0.25,
+   "ok": false
+  },
+  {
+   "lang": "en",
+   "text": "let's hear it",
+   "expected": "playback.start",
+   "got": "playback.start",
+   "confidence": 0.3,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "hold on a moment please",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.91,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "could you be quiet for a second",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.96,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "that's enough for now",
+   "expected": "playback.pause",
+   "got": "content.question",
+   "confidence": 0.3,
+   "ok": false
+  },
+  {
+   "lang": "en",
+   "text": "not so fast, wait",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.59,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "let's move on to the next bit",
+   "expected": "playback.next",
+   "got": "playback.next",
+   "confidence": 0.71,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "I don't care about this one, go forward",
+   "expected": "playback.next",
+   "got": "playback.next",
+   "confidence": 0.94,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "skip over that please",
+   "expected": "playback.next",
+   "got": "playback.next",
+   "confidence": 0.86,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "sorry what did you say, once more",
+   "expected": "playback.previous",
+   "got": "playback.previous",
+   "confidence": 0.95,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "can you go back to the last part",
+   "expected": "playback.previous",
+   "got": "outline.goto",
+   "confidence": 0.81,
+   "ok": false
+  },
+  {
+   "lang": "en",
+   "text": "I didn't catch that, say it again",
+   "expected": "playback.previous",
+   "got": "playback.previous",
+   "confidence": 0.97,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what are the different chapters",
+   "expected": "outline.list",
+   "got": "outline.list",
+   "confidence": 0.9,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "tell me how this book is organised",
+   "expected": "outline.list",
+   "got": "outline.list",
+   "confidence": 0.52,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "show me the contents page",
+   "expected": "outline.list",
+   "got": "ssg.overview",
+   "confidence": 0.58,
+   "ok": false
+  },
+  {
+   "lang": "en",
+   "text": "take me to the beginning of chapter four",
+   "expected": "outline.goto",
+   "got": "outline.goto",
+   "confidence": 0.77,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "open the part called conclusion",
+   "expected": "outline.goto",
+   "got": "outline.goto",
+   "confidence": 0.68,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "let's jump to section five",
+   "expected": "outline.goto",
+   "got": "outline.goto",
+   "confidence": 0.76,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what page is this",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.67,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "I'm lost, where am I",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.95,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "can you tell me which part we are on",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.86,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what is on my left",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.96,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "and to the right of that",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.52,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what comes just above it",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.91,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "go to whatever is underneath",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.88,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what else is near this one",
+   "expected": "ssg.around",
+   "got": "ssg.around",
+   "confidence": 0.89,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "tell me about the things around it",
+   "expected": "ssg.around",
+   "got": "ssg.around",
+   "confidence": 0.59,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "give me a rundown of this page",
+   "expected": "ssg.overview",
+   "got": "ssg.overview",
+   "confidence": 0.84,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what does this whole page contain",
+   "expected": "ssg.overview",
+   "got": "ssg.overview",
+   "confidence": 0.69,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "how is the page arranged",
+   "expected": "ssg.overview",
+   "got": "ssg.overview",
+   "confidence": 0.94,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "just tell me the big things on the page",
+   "expected": "ssg.skim",
+   "got": "ssg.skim",
+   "confidence": 0.95,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "only the important stuff please",
+   "expected": "ssg.skim",
+   "got": "ssg.skim",
+   "confidence": 0.94,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "can I hear what is inside the picture",
+   "expected": "ssg.enter",
+   "got": "ssg.enter",
+   "confidence": 0.98,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "list the things in this drawing",
+   "expected": "ssg.enter",
+   "got": "ssg.enter",
+   "confidence": 0.97,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "okay I'm done with the picture, back to the page",
+   "expected": "ssg.exit",
+   "got": "ssg.exit",
+   "confidence": 0.6,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "get me out of this diagram",
+   "expected": "ssg.exit",
+   "got": "ssg.exit",
+   "confidence": 0.41,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "where is the nearest table",
+   "expected": "ssg.goto",
+   "got": "ssg.goto",
+   "confidence": 0.61,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "can you find the picture of the leaf",
+   "expected": "ssg.goto",
+   "got": "ssg.goto",
+   "confidence": 0.8,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "jump to the third paragraph",
+   "expected": "ssg.goto",
+   "got": "content.question",
+   "confidence": 0.28,
+   "ok": false
+  },
+  {
+   "lang": "en",
+   "text": "what's the little text under the picture say",
+   "expected": "ssg.caption",
+   "got": "ssg.caption",
+   "confidence": 0.71,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what is this figure called",
+   "expected": "ssg.caption",
+   "got": "content.question",
+   "confidence": 0.27,
+   "ok": false
+  },
+  {
+   "lang": "en",
+   "text": "which picture is this sentence talking about",
+   "expected": "ssg.mentions",
+   "got": "ssg.mentions",
+   "confidence": 0.88,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "take me to what this refers to",
+   "expected": "ssg.mentions",
+   "got": "content.simplify",
+   "confidence": 0.63,
+   "ok": false
+  },
+  {
+   "lang": "en",
+   "text": "what is the heading for this bit",
+   "expected": "ssg.section",
+   "got": "ssg.section",
+   "confidence": 0.75,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "go up to the title of this section",
+   "expected": "ssg.section",
+   "got": "ssg.section",
+   "confidence": 0.74,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "flip to page seven",
+   "expected": "ssg.page",
+   "got": "ssg.page",
+   "confidence": 0.68,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "go on to the following page",
+   "expected": "ssg.page",
+   "got": "ssg.page",
+   "confidence": 0.72,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "take me back one page",
+   "expected": "ssg.page",
+   "got": "ssg.page",
+   "confidence": 0.72,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what are the things I can ask you",
+   "expected": "help",
+   "got": "help",
+   "confidence": 0.86,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "I'm not sure what to do",
+   "expected": "help",
+   "got": "help",
+   "confidence": 0.79,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "hey, how's it going",
+   "expected": "smalltalk",
+   "got": "smalltalk",
+   "confidence": 0.55,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "thanks, that helped",
+   "expected": "smalltalk",
+   "got": "smalltalk",
+   "confidence": 0.51,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "are you a robot",
+   "expected": "smalltalk",
+   "got": "smalltalk",
+   "confidence": 0.86,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "I don't get it, make it simple",
+   "expected": "content.simplify",
+   "got": "content.simplify",
+   "confidence": 0.99,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "can you break that down for me",
+   "expected": "content.simplify",
+   "got": "content.simplify",
+   "confidence": 0.24,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what is this figure showing me",
+   "expected": "content.simplify",
+   "got": "ssg.mentions",
+   "confidence": 0.45,
+   "ok": false
+  },
+  {
+   "lang": "en",
+   "text": "read me the original sentence, not a summary",
+   "expected": "content.verbatim",
+   "got": "content.verbatim",
+   "confidence": 0.28,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "exactly as it is printed",
+   "expected": "content.verbatim",
+   "got": "content.verbatim",
+   "confidence": 0.75,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "how do plants make their food",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.97,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what is the largest planet",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.98,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "why did the empire fall",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.99,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what does the second table say about rainfall",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.57,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "tell me about the water cycle",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.99,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "who is the author of this chapter",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.32,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what is the next step in the experiment",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.69,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "what is on the left side of the human heart",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.87,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "where does the river start",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.6,
+   "ok": true
+  },
+  {
+   "lang": "en",
+   "text": "how many legs does an insect have",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.98,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "ඉතින් දැන් කියවන්න පටන් ගන්න",
+   "expected": "playback.start",
+   "got": "playback.start",
+   "confidence": 0.89,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "ටිකක් ඉන්න",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.94,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "ඊළඟ එකට යමු",
+   "expected": "playback.next",
+   "got": "playback.next",
+   "confidence": 0.5,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "ආයෙත් එක පාරක් කියන්න",
+   "expected": "playback.previous",
+   "got": "playback.previous",
+   "confidence": 0.95,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "පොතේ තියෙන කොටස් මොනවාද",
+   "expected": "outline.list",
+   "got": "outline.list",
+   "confidence": 0.97,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "මම දැන් ඉන්නේ කොතැනද",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.98,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "වම් පැත්තේ තියෙන්නේ මොකක්ද",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.97,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "මේකට අල්ලපු දේවල් මොනවාද",
+   "expected": "ssg.around",
+   "got": "ssg.around",
+   "confidence": 0.56,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "මේ පිටුවේ ඇති ප්‍රධාන දේවල් කියන්න",
+   "expected": "ssg.skim",
+   "got": "ssg.skim",
+   "confidence": 0.81,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "පින්තූරය ඇතුළේ මොනවාද තියෙන්නේ",
+   "expected": "ssg.enter",
+   "got": "ssg.enter",
+   "confidence": 0.99,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "වගුව කොහෙද තියෙන්නේ",
+   "expected": "ssg.goto",
+   "got": "ssg.goto",
+   "confidence": 0.55,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "ස්තූතියි ගොඩක්",
+   "expected": "smalltalk",
+   "got": "smalltalk",
+   "confidence": 0.96,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "මෙය තේරුම් ගන්න බැහැ පැහැදිලි කරන්න",
+   "expected": "content.simplify",
+   "got": "content.simplify",
+   "confidence": 0.97,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "ශාක ආහාර සාදා ගන්නේ කොහොමද",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.95,
+   "ok": true
+  },
+  {
+   "lang": "si",
+   "text": "ගඟ ආරම්භ වන්නේ කොහෙන්ද",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.68,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "இப்போது படிக்கத் தொடங்கு",
+   "expected": "playback.start",
+   "got": "playback.start",
+   "confidence": 0.81,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "கொஞ்சம் நில்",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.82,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "அடுத்ததற்குப் போகலாம்",
+   "expected": "playback.next",
+   "got": "playback.next",
+   "confidence": 0.71,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "இன்னொரு முறை சொல்",
+   "expected": "playback.previous",
+   "got": "playback.previous",
+   "confidence": 0.91,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "புத்தகத்தில் என்னென்ன பகுதிகள் உள்ளன",
+   "expected": "outline.list",
+   "got": "outline.list",
+   "confidence": 0.96,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "நான் இப்போது எங்கே இருக்கிறேன்",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.91,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "இடப்பக்கத்தில் என்ன இருக்கிறது",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.87,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "இதன் அருகே உள்ளவை என்ன",
+   "expected": "ssg.around",
+   "got": "ssg.around",
+   "confidence": 0.96,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "படத்தின் உள்ளே என்னென்ன உள்ளன",
+   "expected": "ssg.enter",
+   "got": "ssg.enter",
+   "confidence": 0.99,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "அட்டவணை எங்கே இருக்கிறது",
+   "expected": "ssg.goto",
+   "got": "ssg.goto",
+   "confidence": 0.54,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "மிக்க நன்றி",
+   "expected": "smalltalk",
+   "got": "smalltalk",
+   "confidence": 0.9,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "எனக்குப் புரியவில்லை, எளிமையாகச் சொல்",
+   "expected": "content.simplify",
+   "got": "content.simplify",
+   "confidence": 0.97,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "தாவரங்கள் உணவை எப்படித் தயாரிக்கின்றன",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.99,
+   "ok": true
+  },
+  {
+   "lang": "ta",
+   "text": "ஆறு எங்கிருந்து தொடங்குகிறது",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.79,
+   "ok": true
+  }
+ ],
+ "noisy": [
+  [
+   "star reading",
+   "playback.start",
+   "playback.start"
+  ],
+  [
+   "paws",
+   "playback.pause",
+   "content.question"
+  ],
+  [
+   "nex one",
+   "playback.next",
+   "playback.next"
+  ],
+  [
+   "go bak",
+   "playback.previous",
+   "playback.previous"
+  ],
+  [
+   "whats to the lef",
+   "ssg.move",
+   "ssg.move"
+  ],
+  [
+   "wher am i",
+   "ssg.where",
+   "content.question"
+  ],
+  [
+   "show me da table",
+   "ssg.goto",
+   "ssg.goto"
+  ],
+  [
+   "whats in the pictur",
+   "ssg.enter",
+   "ssg.enter"
+  ],
+  [
+   "page 4 pls",
+   "ssg.page",
+   "ssg.page"
+  ],
+  [
+   "hlp",
+   "help",
+   "content.question"
+  ],
+  [
+   "what is photosynthesys",
+   "content.question",
+   "content.question"
+  ],
+  [
+   "why sky blue",
+   "content.question",
+   "content.question"
+  ]
+ ],
+ "hijacked": []
+}

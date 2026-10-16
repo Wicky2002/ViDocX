@@ -141,10 +141,21 @@ def apply(graph, state: dict, op: dict, lang: str = "en") -> dict:
         pages = graph.page_numbers()
         current = graph.node(here)["page"]
         wanted = (op["number"] - 1) if op.get("number") is not None else current + op.get("delta", 0)
+        skipped = []
+        if op.get("number") is None and op.get("delta"):
+            # "next page" past a page with nothing readable on it (a full-page picture, a blank page) goes on to the
+            # next page that has something, and says which page was passed over
+            step = 1 if op["delta"] > 0 else -1
+            while wanted in graph.pages and not graph.pages[wanted]:
+                skipped.append(wanted)
+                wanted += step
         if wanted not in graph.pages or not graph.pages[wanted]:
+            if wanted in graph.pages:                      # a page that exists but has nothing readable
+                return _result(graph, state, kind, ph.pick(ph.EMPTY_PAGE, lang), here)
             return _result(graph, state, kind, ph.pick(ph.END_OF_DOCUMENT if wanted > current else ph.START_OF_DOCUMENT if wanted < pages[0] else ph.NO_SUCH, lang), here)
         first = graph.pages[wanted][0]
-        return _result(graph, state, kind, f"{retina.page_gist(graph, wanted, lang)}", first)
+        note = " ".join(ph.pick(ph.PAGE_SKIPPED, lang).format(page=p + 1) for p in skipped)
+        return _result(graph, state, kind, f"{note + ' ' if note else ''}{retina.page_gist(graph, wanted, lang)}", first)
 
     return _result(graph, state, kind or "unknown", ph.pick(ph.NO_SUCH, lang), here)
 

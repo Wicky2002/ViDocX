@@ -305,3 +305,15 @@ def test_the_same_picture_drawn_twice_is_one_figure_and_later_audio_stays_in_ste
     assert [n for n in g.order if g.node(n)["kind"] == "figure"] == ["p0_e0"]
     assert g.node("p0_e2")["audio_index"] == 2
     assert "1 figure" in retina.page_gist(g, 0)
+
+
+def test_next_page_passes_over_an_empty_page_and_says_so():
+    pages = [{"page_number": 0, "elements": [{"type": "header", "text": "One", "bbox": [100, 100, 900, 150], "audio_url": "/a.wav"}]},
+             {"page_number": 1, "elements": []},
+             {"page_number": 2, "elements": [{"type": "header", "text": "Three", "bbox": [100, 100, 900, 150], "audio_url": "/a.wav"}]}]
+    g = build_graph(pages)
+    r = cursor.apply(g, {"node": "p0_e0"}, {"op": "page", "delta": 1})
+    assert r["node_id"] == "p2_e0" and "Page 2 has nothing to read" in r["text"] and "Page 3" in r["text"]
+    back = cursor.apply(g, {"node": "p2_e0"}, {"op": "page", "delta": -1})
+    assert back["node_id"] == "p0_e0"
+    assert cursor.apply(g, {"node": "p0_e0"}, {"op": "page", "number": 2})["text"] == "This page has nothing to show."
