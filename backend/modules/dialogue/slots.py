@@ -145,4 +145,15 @@ def extract(text: str) -> dict:
     m = _TEXT_MARKERS.search(t)
     if m:
         slots["phrase"] = m.group(1).strip()
+    # A name in quotes ("go to “6. Overcoming Challenges”") is the most exact way to say which thing: it wins.
+    q = _QUOTED.search(text)
+    slots["quoted"] = None
+    if q:
+        quoted = next(g for g in q.groups() if g)
+        if len(quoted.strip()) >= 3:
+            slots["quoted"] = quoted.strip().rstrip(".…").strip()
+            slots["phrase"] = slots["quoted"]
     return slots
+
+
+_QUOTED = re.compile(r"“([^”]+)”|\"([^\"]+)\"|‘([^’]+)’|(?<![A-Za-z])'([^']{3,})'")

@@ -164,7 +164,21 @@ def apply(graph, state: dict, op: dict, lang: str = "en") -> dict:
 
 def _goto(graph, state: dict, here: str, op: dict, lang: str) -> dict:
     page_here = graph.node(here)["page"]
+    if op.get("step") and op.get("kind"):
+        # "the next heading" / "the previous table": the nearest one of that kind after (or before) the finger
+        order = graph.order
+        start = order.index(here) if here in order else -1
+        ahead = order[start + 1:] if op["step"] == "next" else list(reversed(order[:max(start, 0)]))
+        target = next((n for n in ahead if graph.node(n)["kind"] == op["kind"]), None)
+        if target is None:
+            return _result(graph, state, "goto", ph.pick(ph.END_OF_DOCUMENT if op["step"] == "next" else ph.START_OF_DOCUMENT, lang), here)
+        return _result(graph, state, "goto", _where_text(graph, target, lang), target)
     matches = graph.find(kind=op.get("kind"), number=op.get("number"), text=op.get("text"), page=op.get("page"))
+    if op.get("text"):
+        if not matches and op.get("kind"):
+            matches = graph.find(number=op.get("number"), text=op.get("text"), page=op.get("page"))   # the parser may have typed it differently
+        name = op["text"].lower()
+        matches.sort(key=lambda m: not graph.node(m)["text"].strip().lower().startswith(name))       # a thing that IS called this, first
     if op.get("ordinal") is not None:
         on_page = [m for m in matches if graph.node(m)["page"] == page_here] if op.get("page") is None else matches
         pool = on_page if on_page else matches

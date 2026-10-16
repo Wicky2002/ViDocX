@@ -178,6 +178,10 @@ def to_decision(intent: str, confidence: float, slots: dict, ranked: list) -> De
         if slots["kind"] or slots["phrase"] or slots["number"] is not None:
             d.op = {"op": "goto", "kind": slots["kind"], "ordinal": slots["ordinal"], "number": str(slots["number"]) if slots["number"] is not None else None,
                     "text": slots["phrase"]}
+            if slots.get("quoted"):
+                d.op.update(number=None, ordinal=None)          # the digits are part of the name ("6. Overcoming Challenges")
+            elif slots["step"] and slots["kind"] and slots["number"] is None and not slots["ordinal"] and not slots["phrase"]:
+                d.op["step"] = slots["step"]                     # "the next heading": the next one after the finger
         else:
             d.clarify = _ask("target", lang)
     elif intent == "ssg.caption":
@@ -224,6 +228,25 @@ SURE = float(os.getenv("ROUTER_SURE", "0.80"))               # at or above this 
 QUESTION_STARTERS = ("who ", "whom ", "whose ", "when ", "why ", "how many", "how much")
 
 
+_MOVE_VERB = __import__("re").compile(r"^(?:please |can you |could you |now |ok |okay |so )*(?:go|move|take me|jump|find|show me|bring me|skip)\b")
+_COMPOUND_SPLIT = __import__("re").compile(r"\s*(?:,?\s*\b(?:and then|then|after that|afterwards)\b,?|[.?!;]+(?=\s|$))\s*", __import__("re").IGNORECASE)
+
+
+def split_compound(text: str) -> list:
+    """
+    The parts of an utterance that chains commands: "go to the heading Activity 13, then move below it", "go to the
+    table. where am I?". Returns [text] when there is nothing to split. Splitting is only a proposal: the caller runs
+    the parts as commands only if every part is one.
+    """
+    protected = _QUOTE_SPANS.sub(lambda m: m.group(0).replace(".", "․"), text)     # a full stop inside “...” is not a break
+    parts = [p.replace("․", ".").strip(" ,") for p in _COMPOUND_SPLIT.split(protected)]
+    parts = [p for p in parts if p and len(p.split()) >= 1 and any(ch.isalnum() for ch in p)]
+    return parts if len(parts) >= 2 else [text]
+
+
+_QUOTE_SPANS = __import__("re").compile(r"“[^”]*”|\"[^\"]*\"")
+
+
 def route(text: str, context: dict | None = None) -> Decision:
     """
     Decide what an utterance is. `context` may carry {"last_kind": ...} so an incomplete follow-up such as "the second
@@ -255,6 +278,11 @@ def route(text: str, context: dict | None = None) -> Decision:
             intent = "content.question"                      # it names a subject of its own: a question about the world, not a command
     if intent.startswith(COMMAND_PREFIXES) and confidence < CONFIDENT:
         intent = "content.question"                          # not sure it is a command: treat it as a question to the book
+    lowered = slot_mod.normalise(text)
+    if s.get("quoted") and _MOVE_VERB.match(lowered):
+        intent, confidence = "ssg.goto", max(confidence, CONFIDENT)        # "move to “6. Overcoming Challenges”": that exact thing
+    if intent in ("playback.next", "playback.previous") and s["kind"] and s["page"] is None:
+        intent, confidence = "ssg.goto", max(confidence, CONFIDENT)        # "next heading", "previous table": by kind, not playback
     if intent == "ssg.goto" and s["section_word"] and not s["kind"]:
         intent = "outline.goto"                              # "the methods section" is the outline, not a page element
     if intent == "outline.goto" and s["kind"] and not s["section_word"]:

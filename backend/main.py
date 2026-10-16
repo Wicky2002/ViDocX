@@ -1331,6 +1331,38 @@ def _teacher_layer(doc_id: str, node_id: str | None, lang: str) -> str:
         return ""
 
 
+def _run_chained_commands(doc_id: str, text: str, graph, state: dict, ui: str, session: str | None, dialogue_router):
+    """
+    "Go to the heading Activity 13, then move to what is below it": a chain of finger moves, done in order, each part
+    answered. Only when EVERY part is a move with nothing missing; otherwise None and the whole utterance is routed
+    as one (the simulated students found the alternative: the chain fell through to question answering, which made up
+    a sentence about where the finger was).
+    """
+    parts = dialogue_router.split_compound(text)
+    if len(parts) < 2 or graph is None or not graph.order:
+        return None
+    decisions = []
+    for i, part in enumerate(parts):
+        d = dialogue_router.route(part, {"exploring": i > 0 or state.get("node") is not None, "last_kind": state.get("last_kind")})
+        if not (d.intent.startswith("ssg.") and d.op and not d.clarify):
+            return None
+        decisions.append(d)
+    texts, current, result = [], dict(state), None
+    for d in decisions:
+        result = ssg_cursor.apply(graph, current, d.op, ui)
+        current = {**current, **result["state"]}
+        if d.op.get("kind"):
+            current["last_kind"] = d.op["kind"]
+        texts.append(result["text"])
+    document_store.set_cursor(doc_id, current, session)
+    extra_words = _teacher_layer(doc_id, result["node_id"], ui) if result["node_id"] != state.get("node") else ""
+    answer = " ".join(texts + ([extra_words] if extra_words else []))
+    return {"doc_id": doc_id, "question": text, "matched_page": None, "confidence": "tier1", "intent": "chain", "router_confidence": None,
+            "answer": answer, "mode": "spatial", "op": "chain", "node_id": result["node_id"], "moved": result["node_id"] != state.get("node"),
+            "jump_to_index": result["audio_index"] if result["node_id"] != state.get("node") else None, "bbox": result["bbox"],
+            "audio_url": _render_answer_audio(answer, f"{doc_id}_chain_{uuid.uuid4().hex[:8]}", ui, "tier1", _channels_for(doc_id), bbox=result["bbox"])}
+
+
 def _route_utterance(doc_id: str, question_text: str, context_text: str | None, ui: str, doc_language: str, session: str | None = None):
     """
     The dialogue router's turn: language choice, moving around the page, help and small talk are handled here.
@@ -1343,6 +1375,9 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
         from modules.dialogue import router as dialogue_router
         graph = document_store.get_graph(doc_id)
         state = document_store.get_cursor(doc_id, session)
+        chained = _run_chained_commands(doc_id, question_text, graph, state, ui, session, dialogue_router)
+        if chained is not None:
+            return chained
         decision = dialogue_router.route(question_text, {"exploring": state.get("node") is not None, "last_kind": state.get("last_kind")})
     except Exception as e:
         logger.warning(f"Dialogue router unavailable, using the pattern handlers: {type(e).__name__}: {e}")

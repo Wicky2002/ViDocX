@@ -103,6 +103,9 @@ def find_by_number(outline: list, number: int) -> dict | None:
     for entry in outline:
         if _heading_number(entry["text"]) == number and "." not in entry["text"].split()[0].rstrip(".)"):
             return entry
+    labelled = [e for e in outline if re.match(rf"^\s*(?:unit|chapter|lesson|activity|section|part|exercise|topic)\s+{number}\b", e["text"], re.IGNORECASE)]
+    if labelled:
+        return labelled[0]                                   # "Activity 13" is what "go to activity 13" means, not the 13th heading
     return outline[number - 1] if 1 <= number <= len(outline) else None
 
 
@@ -120,8 +123,13 @@ def resolve_title(outline: list, phrase: str) -> dict | None:
     words = [w for w in _norm(phrase) if w not in {"of", "and", "to", "in", "for"}]
     if not words:
         return None
+    spoken_numbers = {w for w in words if w.isdigit()}
+    words = [w for w in words if not w.isdigit()] or words
     best, best_score = None, 0.0
     for entry in outline:
+        heading_numbers = {w for w in _norm(entry["text"]) if w.isdigit()}
+        if spoken_numbers and heading_numbers and not spoken_numbers <= heading_numbers:
+            continue                                       # "activity 13" is never "Activity 11": the numbers must agree
         heading = [w for w in _norm(entry["text"]) if not w.isdigit()]
         if not heading:
             continue
