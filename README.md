@@ -325,7 +325,7 @@ cd backend
 ./venv/Scripts/python.exe -m pytest tests/ -v
 ```
 
-637 tests, covering ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
+928 tests (all passing, 17 Oct 2026), covering the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
 two-column reading order, running-header removal, borderless tables, figure
 detection and caption linking), layout/math/language detection (document- and
 paragraph-level), both Cognitive Engine tiers (English + Sinhala, all three Tier 2
