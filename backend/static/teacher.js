@@ -57,7 +57,7 @@
       $("signin").classList.add("hidden");
       $("console").classList.remove("hidden");
       tell(`${data.spoken} Students and books are below.`);
-      await Promise.all([loadStudents(), loadBooks()]);
+      await Promise.all([loadStudents(), loadBooks(), loadConnect()]);
       $("studentsHeading").focus?.();
     } catch (err) { tell(err.message); }
   });
@@ -77,6 +77,20 @@
       $("loginForm").requestSubmit();
     } catch (err) { tell(err.message); }
   });
+
+  // ---------- connecting devices ----------
+
+  async function loadConnect() {
+    try {
+      const info = await api("GET", "/api/v1/classroom/info");
+      $("joinUrl").textContent = info.join_url;
+      if (info.qr) { $("joinQr").src = info.qr + "?t=" + Date.now(); $("joinQr").classList.remove("hidden"); }
+      if (!info.ca) $("caLink").replaceWith(document.createTextNode("the classroom certificate (not set up yet: run python tools/classroom.py setup)"));
+      const names = { en: "English", si: "Sinhala", ta: "Tamil" };
+      const ready = Object.entries(info.voices).map(([k, v]) => `${names[k]} ${v ? "ready" : "not installed (online voice used)"}`);
+      $("voices").textContent = `Offline voices: ${ready.join(", ")}.`;
+    } catch (e) { $("joinUrl").textContent = location.origin + "/demo/"; }
+  }
 
   // ---------- students ----------
 

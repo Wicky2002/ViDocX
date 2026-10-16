@@ -97,6 +97,19 @@
   </section>
 
   <div id="console" class="hidden">
+    <section class="card" aria-labelledby="connectHeading">
+      <h2 id="connectHeading">Connect students</h2>
+      <div class="row">
+        <div class="grow">
+          <p>Students open <strong id="joinUrl">…</strong> on their device (or scan the code) and type their six-digit code.</p>
+          <p class="muted">First time on a device: open <a id="caLink" href="/classroom/ca.crt">the classroom certificate</a> and install it, so the
+            microphone works over the classroom network. Start the server with <code>python tools/classroom.py start</code>.</p>
+          <p id="voices" class="muted"></p>
+        </div>
+        <img id="joinQr" alt="QR code for the student page" width="180" height="180" class="hidden">
+      </div>
+    </section>
+
     <section class="card" aria-labelledby="studentsHeading">
       <h2 id="studentsHeading">Students</h2>
       <p class="muted">Each student gets a six-digit code: no names or accounts are stored. Keep the list of who has which code yourself (print it).</p>

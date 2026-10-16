@@ -75,3 +75,4 @@ thesis_work/
 tts_si_venv/
 backend/data/certs/
 backend/static/join.png
+voice_samples/

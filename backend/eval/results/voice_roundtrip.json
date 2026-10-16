@@ -1,0 +1,149 @@
+{
+ "summary": {
+  "en": {
+   "sentences": 6,
+   "mean_cer": 0.059,
+   "real_time_factor": 0.558
+  },
+  "si": {
+   "sentences": 5,
+   "mean_cer": 2.647,
+   "real_time_factor": 0.542
+  },
+  "ta": {
+   "sentences": 5,
+   "mean_cer": 0.149,
+   "real_time_factor": 0.557
+  }
+ },
+ "rows": [
+  {
+   "lang": "en",
+   "said": "Page three. Top right: a picture of a flower.",
+   "heard": "Age 3, top right a picture of a flower.",
+   "cer": 0.176,
+   "synth_seconds": 2.11,
+   "audio_seconds": 3.29
+  },
+  {
+   "lang": "en",
+   "said": "Below: a paragraph about how plants make their food.",
+   "heard": "They'll owe a paragraph about how plants make their food.",
+   "cer": 0.119,
+   "synth_seconds": 2.37,
+   "audio_seconds": 4.12
+  },
+  {
+   "lang": "en",
+   "said": "Inside the picture: on the left, a boy; on the right, a dog.",
+   "heard": "Inside the picture on the left a boy on the right a dog.",
+   "cer": 0.0,
+   "synth_seconds": 1.95,
+   "audio_seconds": 3.67
+  },
+  {
+   "lang": "en",
+   "said": "Nothing further to the left.",
+   "heard": "Nothing further to the left.",
+   "cer": 0.0,
+   "synth_seconds": 1.19,
+   "audio_seconds": 2.26
+  },
+  {
+   "lang": "en",
+   "said": "You have two tasks. Press T to hear the first.",
+   "heard": "You have two tasks pressed to hear the first.",
+   "cer": 0.057,
+   "synth_seconds": 1.78,
+   "audio_seconds": 3.24
+  },
+  {
+   "lang": "en",
+   "said": "Teacher's note: we will use this table in class.",
+   "heard": "Teacher's note, we will use this table in class.",
+   "cer": 0.0,
+   "synth_seconds": 1.91,
+   "audio_seconds": 3.64
+  },
+  {
+   "lang": "si",
+   "said": "පිටුව තුන. ඉහළ දකුණේ: මලක පින්තූරයක්.",
+   "heard": "ඳෙශිඳිමට ඛැතිමට කරසන්තු",
+   "cer": 0.828,
+   "synth_seconds": 1.41,
+   "audio_seconds": 2.87
+  },
+  {
+   "lang": "si",
+   "said": "පහළින්: ශාක ආහාර සාදන ආකාරය ගැන ඡේදයක්.",
+   "heard": "ිසි",
+   "cer": 0.935,
+   "synth_seconds": 0.71,
+   "audio_seconds": 1.48
+  },
+  {
+   "lang": "si",
+   "said": "වමට තවත් කිසිවක් නැත.",
+   "heard": "අපඩය මේර්සිය කර් නුවිේකිය පවුටින් is අපකලඩ පවීමිටික්ඊකක්ක්ක්කක්හය සිියියියින් කෙලා එයිසුයලය දැඩ නුවයක්ක්කාරු. හැක ලැකියියිරයින�",
+   "cer": 5.882,
+   "synth_seconds": 0.9,
+   "audio_seconds": 1.67
+  },
+  {
+   "lang": "si",
+   "said": "ඔබට කාර්යයන් දෙකක් තිබේ.",
+   "heard": "පිනි ල�軍 පි පිනිborneයම කර දට හීක HOY ඕැශ වශිති එදවශ මතික් පසුති ඒඩුසු දුනිannonතරා",
+   "cer": 3.05,
+   "synth_seconds": 0.85,
+   "audio_seconds": 1.65
+  },
+  {
+   "lang": "si",
+   "said": "ගුරු සටහන: අපි මෙම වගුව පන්තියේදී භාවිතා කරමු.",
+   "heard": "ලලිරස ඊොන් ඔබ෎විනයක් මත ප්පියික්වන්න් නොන්පික්තයක්තයික්තා මෙනාතිනේ්වු ප්නුන්තිතිට මෙන්නාතුෂ කෙන්ටයික්වාදෙන්නු ලෙනුනින්තවේ�",
+   "cer": 2.541,
+   "synth_seconds": 1.44,
+   "audio_seconds": 2.09
+  },
+  {
+   "lang": "ta",
+   "said": "பக்கம் மூன்று. மேலே வலது: ஒரு பூவின் படம்.",
+   "heard": "பக்கம் மூன்று மேலே வளது ஒரு பூவின் படவு",
+   "cer": 0.091,
+   "synth_seconds": 2.45,
+   "audio_seconds": 4.36
+  },
+  {
+   "lang": "ta",
+   "said": "கீழே: தாவரங்கள் உணவு தயாரிக்கும் முறை பற்றிய ஒரு பத்தி.",
+   "heard": "கீழே தாவரங்கள் உன்னவு தயாரிக்கும் முறைப்பட்டிய ஒரு பத்தி",
+   "cer": 0.152,
+   "synth_seconds": 3.19,
+   "audio_seconds": 5.7
+  },
+  {
+   "lang": "ta",
+   "said": "இடதுபுறம் வேறு எதுவும் இல்லை.",
+   "heard": "இதாவது புரம் பேர் எதுவும் இல்லை.",
+   "cer": 0.28,
+   "synth_seconds": 1.37,
+   "audio_seconds": 2.66
+  },
+  {
+   "lang": "ta",
+   "said": "உங்களுக்கு இரண்டு பணிகள் உள்ளன.",
+   "heard": "உங்களுக்கு ஏன்று பணிகள் உள்ள…",
+   "cer": 0.185,
+   "synth_seconds": 1.45,
+   "audio_seconds": 2.69
+  },
+  {
+   "lang": "ta",
+   "said": "ஆசிரியர் குறிப்பு: இந்த அட்டவணையை வகுப்பில் பயன்படுத்துவோம்.",
+   "heard": "ஆசிரியர் குறிப்பு இந்த அட்டவனையை வகுப்பிப் பயன்படுத்துவோம்",
+   "cer": 0.038,
+   "synth_seconds": 3.0,
+   "audio_seconds": 4.95
+  }
+ ]
+}

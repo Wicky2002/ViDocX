@@ -1,0 +1,1967 @@
+{
+ "summary": {
+  "pictures": 26,
+  "subjects": 54,
+  "located": 35,
+  "located_rate": 0.648,
+  "median_tightness_vs_coarse": 0.624,
+  "median_seconds_per_picture_cpu": 7.5,
+  "by_count": {
+   "few": "13/17",
+   "many": "1/5",
+   "one": "21/32"
+  },
+  "crop_check": null,
+  "threshold": 0.2,
+  "minutes": 3.5
+ },
+ "subjects": [
+  {
+   "picture": "tb_00",
+   "label": "woman",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.368,
+    0.023,
+    0.648,
+    0.914
+   ],
+   "detected": true,
+   "score": 0.329,
+   "tightness": 0.624
+  },
+  {
+   "picture": "tb_00",
+   "label": "child",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "box": [
+    0.128,
+    0.138,
+    0.348,
+    0.75
+   ],
+   "detected": true,
+   "score": 0.515,
+   "tightness": 0.337
+  },
+  {
+   "picture": "tb_00",
+   "label": "child",
+   "count": "one",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.621,
+    0.244,
+    0.873,
+    0.643
+   ],
+   "detected": true,
+   "score": 0.466,
+   "tightness": 0.251
+  },
+  {
+   "picture": "tb_01",
+   "label": "tree",
+   "count": "many",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_01",
+   "label": "water",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.036,
+    0.229,
+    0.766,
+    0.979
+   ],
+   "detected": true,
+   "score": 0.324,
+   "tightness": 0.912
+  },
+  {
+   "picture": "tb_02",
+   "label": "ziggurat",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.009,
+    0.325,
+    0.989,
+    0.771
+   ],
+   "detected": true,
+   "score": 0.84,
+   "tightness": 1.093
+  },
+  {
+   "picture": "tb_03",
+   "label": "person",
+   "count": "many",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.006,
+    0.002,
+    0.992,
+    0.362
+   ],
+   "detected": true,
+   "score": 0.204,
+   "tightness": 0.592
+  },
+  {
+   "picture": "tb_03",
+   "label": "animal",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_04",
+   "label": "boy",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.35,
+    0.048,
+    0.72,
+    0.779
+   ],
+   "detected": true,
+   "score": 0.551,
+   "tightness": 0.676
+  },
+  {
+   "picture": "tb_05",
+   "label": "driver",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_05",
+   "label": "passenger",
+   "count": "few",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_05",
+   "label": "passenger",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_06",
+   "label": "girl",
+   "count": "few",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.339,
+    0.36,
+    0.699,
+    1.0
+   ],
+   "detected": true,
+   "score": 0.461,
+   "tightness": 0.576
+  },
+  {
+   "picture": "tb_06",
+   "label": "boy",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_07",
+   "label": "family",
+   "count": "few",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_07",
+   "label": "table",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.02,
+    0.724,
+    0.981,
+    0.999
+   ],
+   "detected": true,
+   "score": 0.313,
+   "tightness": 0.44
+  },
+  {
+   "picture": "tb_07",
+   "label": "food",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.308,
+    0.629,
+    0.867,
+    0.942
+   ],
+   "detected": true,
+   "score": 0.287,
+   "tightness": 0.292
+  },
+  {
+   "picture": "tb_09",
+   "label": "man",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_09",
+   "label": "woman",
+   "count": "one",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.483,
+    0.047,
+    0.961,
+    0.999
+   ],
+   "detected": true,
+   "score": 0.408,
+   "tightness": 1.138
+  },
+  {
+   "picture": "tb_10",
+   "label": "river",
+   "count": "one",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_10",
+   "label": "island",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_11",
+   "label": "person",
+   "count": "many",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_11",
+   "label": "tree",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_12",
+   "label": "building",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_12",
+   "label": "tree",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_14",
+   "label": "man",
+   "count": "few",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.364,
+    0.151,
+    0.67,
+    0.978
+   ],
+   "detected": true,
+   "score": 0.235,
+   "tightness": 0.633
+  },
+  {
+   "picture": "tb_14",
+   "label": "ball",
+   "count": "few",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.565,
+    0.026,
+    0.664,
+    0.144
+   ],
+   "detected": true,
+   "score": 0.428,
+   "tightness": 0.029
+  },
+  {
+   "picture": "tb_15",
+   "label": "analog meter",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.029,
+    0.038,
+    0.958,
+    0.974
+   ],
+   "detected": true,
+   "score": 0.559,
+   "tightness": 2.174
+  },
+  {
+   "picture": "tb_15",
+   "label": "dog",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.398,
+    0.337,
+    0.621,
+    0.492
+   ],
+   "detected": true,
+   "score": 0.233,
+   "tightness": 0.058
+  },
+  {
+   "picture": "tb_16",
+   "label": "electrometer",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.03,
+    0.052,
+    0.964,
+    0.98
+   ],
+   "detected": true,
+   "score": 0.542,
+   "tightness": 2.167
+  },
+  {
+   "picture": "tb_17",
+   "label": "man",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.023,
+    0.681,
+    0.651,
+    1.0
+   ],
+   "detected": true,
+   "score": 0.273,
+   "tightness": 0.501
+  },
+  {
+   "picture": "tb_17",
+   "label": "woman",
+   "count": "few",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.401,
+    0.642,
+    0.993,
+    1.0
+   ],
+   "detected": true,
+   "score": 0.399,
+   "tightness": 0.53
+  },
+  {
+   "picture": "tb_17",
+   "label": "woman",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "box": [
+    0.0,
+    0.58,
+    0.515,
+    0.846
+   ],
+   "detected": true,
+   "score": 0.354,
+   "tightness": 0.342
+  },
+  {
+   "picture": "tb_18",
+   "label": "person",
+   "count": "many",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_18",
+   "label": "mosque",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.002,
+    0.052,
+    0.991,
+    0.986
+   ],
+   "detected": true,
+   "score": 0.408,
+   "tightness": 1.54
+  },
+  {
+   "picture": "tb_19",
+   "label": "man",
+   "count": "few",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.144,
+    0.07,
+    0.499,
+    0.884
+   ],
+   "detected": true,
+   "score": 0.25,
+   "tightness": 0.722
+  },
+  {
+   "picture": "tb_19",
+   "label": "bird",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.442,
+    0.374,
+    0.581,
+    0.527
+   ],
+   "detected": true,
+   "score": 0.37,
+   "tightness": 0.035
+  },
+  {
+   "picture": "tb_20",
+   "label": "power supply",
+   "count": "one",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_20",
+   "label": "computer",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "box": [
+    0.001,
+    0.005,
+    0.41,
+    0.997
+   ],
+   "detected": true,
+   "score": 0.204,
+   "tightness": 1.014
+  },
+  {
+   "picture": "tb_21",
+   "label": "traffic light",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "box": [
+    0.019,
+    0.262,
+    0.268,
+    0.75
+   ],
+   "detected": true,
+   "score": 0.534,
+   "tightness": 0.304
+  },
+  {
+   "picture": "tb_21",
+   "label": "police officer",
+   "count": "one",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_22",
+   "label": "graphene",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "box": [
+    0.015,
+    0.083,
+    0.411,
+    0.928
+   ],
+   "detected": true,
+   "score": 0.447,
+   "tightness": 0.837
+  },
+  {
+   "picture": "tb_22",
+   "label": "graphene",
+   "count": "one",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.525,
+    0.114,
+    0.995,
+    0.775
+   ],
+   "detected": true,
+   "score": 0.528,
+   "tightness": 0.777
+  },
+  {
+   "picture": "tb_23",
+   "label": "boy",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.288,
+    0.261,
+    0.735,
+    0.963
+   ],
+   "detected": true,
+   "score": 0.501,
+   "tightness": 0.784
+  },
+  {
+   "picture": "tb_23",
+   "label": "boy",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.0,
+    0.4,
+    1.0
+   ],
+   "box": [
+    0.043,
+    0.337,
+    0.499,
+    0.936
+   ],
+   "detected": true,
+   "score": 0.484,
+   "tightness": 0.683
+  },
+  {
+   "picture": "tb_23",
+   "label": "window",
+   "count": "one",
+   "position_box": [
+    0.6,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.726,
+    0.106,
+    0.992,
+    0.584
+   ],
+   "detected": true,
+   "score": 0.375,
+   "tightness": 0.318
+  },
+  {
+   "picture": "tb_24",
+   "label": "pencil",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_24",
+   "label": "eye",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.093,
+    0.18,
+    0.279,
+    0.338
+   ],
+   "detected": true,
+   "score": 0.427,
+   "tightness": 0.049
+  },
+  {
+   "picture": "tb_25",
+   "label": "easter egg",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.0,
+    0.167,
+    0.999,
+    0.921
+   ],
+   "detected": true,
+   "score": 0.637,
+   "tightness": 1.255
+  },
+  {
+   "picture": "tb_25",
+   "label": "bunny",
+   "count": "one",
+   "position_box": [
+    0.0,
+    0.4,
+    1.0,
+    1.0
+   ],
+   "box": [
+    0.407,
+    0.856,
+    0.652,
+    0.998
+   ],
+   "detected": true,
+   "score": 0.366,
+   "tightness": 0.058
+  },
+  {
+   "picture": "tb_26",
+   "label": "man",
+   "count": "one",
+   "position_box": [
+    0.3,
+    0.0,
+    0.7,
+    1.0
+   ],
+   "box": [
+    0.001,
+    0.072,
+    1.0,
+    1.0
+   ],
+   "detected": true,
+   "score": 0.316,
+   "tightness": 2.318
+  },
+  {
+   "picture": "tb_27",
+   "label": "fish",
+   "count": "many",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "detected": false,
+   "score": null,
+   "tightness": null
+  },
+  {
+   "picture": "tb_27",
+   "label": "sand",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.004,
+    0.006,
+    0.892,
+    0.993
+   ],
+   "detected": true,
+   "score": 0.421,
+   "tightness": 1.461
+  },
+  {
+   "picture": "tb_27",
+   "label": "seaweed",
+   "count": "few",
+   "position_box": [
+    0.0,
+    0.0,
+    1.0,
+    0.6
+   ],
+   "box": [
+    0.202,
+    0.276,
+    0.61,
+    0.463
+   ],
+   "detected": true,
+   "score": 0.217,
+   "tightness": 0.127
+  }
+ ],
+ "pictures": [
+  {
+   "id": "tb_00",
+   "source": "grade08_en_1342_Civic_Education_Gr_8_E__V1.pdf p107",
+   "seconds": 20.5,
+   "objects": [
+    {
+     "label": "woman",
+     "key": "woman",
+     "count": "one",
+     "box": [
+      0.368,
+      0.023,
+      0.648,
+      0.914
+     ],
+     "box_source": "detected",
+     "detector_score": 0.329
+    },
+    {
+     "label": "child",
+     "key": "child",
+     "count": "few",
+     "box": [
+      0.128,
+      0.138,
+      0.348,
+      0.75
+     ],
+     "box_source": "detected",
+     "detector_score": 0.515
+    },
+    {
+     "label": "child",
+     "key": "child",
+     "count": "one",
+     "box": [
+      0.621,
+      0.244,
+      0.873,
+      0.643
+     ],
+     "box_source": "detected",
+     "detector_score": 0.466
+    }
+   ]
+  },
+  {
+   "id": "tb_01",
+   "source": "grade08_en_1765_history_G-8_E.pdf p20",
+   "seconds": 7.8,
+   "objects": [
+    {
+     "label": "tree",
+     "key": "tree",
+     "count": "many",
+     "box": [
+      0.0,
+      0.0,
+      1.0,
+      0.6
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "water",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.036,
+      0.229,
+      0.766,
+      0.979
+     ],
+     "box_source": "detected",
+     "detector_score": 0.324
+    }
+   ]
+  },
+  {
+   "id": "tb_02",
+   "source": "grade06_en_1763_History_G6_E.pdf p32",
+   "seconds": 7.6,
+   "objects": [
+    {
+     "label": "ziggurat",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.009,
+      0.325,
+      0.989,
+      0.771
+     ],
+     "box_source": "detected",
+     "detector_score": 0.84
+    }
+   ]
+  },
+  {
+   "id": "tb_03",
+   "source": "grade08_en_1765_history_G-8_E.pdf p59",
+   "seconds": 7.5,
+   "objects": [
+    {
+     "label": "person",
+     "key": "person",
+     "count": "many",
+     "box": [
+      0.006,
+      0.002,
+      0.992,
+      0.362
+     ],
+     "box_source": "detected",
+     "detector_score": 0.204
+    },
+    {
+     "label": "animal",
+     "key": null,
+     "count": "few",
+     "box": [
+      0.0,
+      0.4,
+      1.0,
+      1.0
+     ],
+     "box_source": "coarse"
+    }
+   ]
+  },
+  {
+   "id": "tb_04",
+   "source": "grade03_en_1178_english_WB._3.pdf p55",
+   "seconds": 7.5,
+   "objects": [
+    {
+     "label": "boy",
+     "key": "boy",
+     "count": "one",
+     "box": [
+      0.35,
+      0.048,
+      0.72,
+      0.779
+     ],
+     "box_source": "detected",
+     "detector_score": 0.551
+    }
+   ]
+  },
+  {
+   "id": "tb_05",
+   "source": "grade02_si_1742_catho_g2_S.pdf p33",
+   "seconds": 7.6,
+   "objects": [
+    {
+     "label": "driver",
+     "key": "driver",
+     "count": "one",
+     "box": [
+      0.3,
+      0.0,
+      0.7,
+      1.0
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "passenger",
+     "key": null,
+     "count": "few",
+     "box": [
+      0.6,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "passenger",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.0,
+      0.0,
+      0.4,
+      1.0
+     ],
+     "box_source": "coarse"
+    }
+   ]
+  },
+  {
+   "id": "tb_06",
+   "source": "grade02_si_1786_Sinhala_Work_Book.pdf p20",
+   "seconds": 7.3,
+   "objects": [
+    {
+     "label": "girl",
+     "key": "girl",
+     "count": "few",
+     "box": [
+      0.339,
+      0.36,
+      0.699,
+      1.0
+     ],
+     "box_source": "detected",
+     "detector_score": 0.461
+    },
+    {
+     "label": "boy",
+     "key": "boy",
+     "count": "one",
+     "box": [
+      0.3,
+      0.0,
+      0.7,
+      1.0
+     ],
+     "box_source": "coarse"
+    }
+   ]
+  },
+  {
+   "id": "tb_07",
+   "source": "grade06_en_1773_cato_G-6-min.pdf p108",
+   "seconds": 7.5,
+   "objects": [
+    {
+     "label": "family",
+     "key": null,
+     "count": "few",
+     "box": [
+      0.3,
+      0.0,
+      0.7,
+      1.0
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "table",
+     "key": "table",
+     "count": "one",
+     "box": [
+      0.02,
+      0.724,
+      0.981,
+      0.999
+     ],
+     "box_source": "detected",
+     "detector_score": 0.313
+    },
+    {
+     "label": "food",
+     "key": null,
+     "count": "few",
+     "box": [
+      0.308,
+      0.629,
+      0.867,
+      0.942
+     ],
+     "box_source": "detected",
+     "detector_score": 0.287
+    }
+   ]
+  },
+  {
+   "id": "tb_09",
+   "source": "grade06_en_1763_History_G6_E.pdf p33",
+   "seconds": 7.7,
+   "objects": [
+    {
+     "label": "man",
+     "key": "man",
+     "count": "one",
+     "box": [
+      0.0,
+      0.0,
+      0.4,
+      1.0
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "woman",
+     "key": "woman",
+     "count": "one",
+     "box": [
+      0.483,
+      0.047,
+      0.961,
+      0.999
+     ],
+     "box_source": "detected",
+     "detector_score": 0.408
+    }
+   ]
+  },
+  {
+   "id": "tb_10",
+   "source": "grade09_si_1644_science_g-9_p-II_S.pdf p163",
+   "seconds": 7.9,
+   "objects": [
+    {
+     "label": "river",
+     "key": "river",
+     "count": "one",
+     "box": [
+      0.6,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "island",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.3,
+      0.0,
+      0.7,
+      1.0
+     ],
+     "box_source": "coarse"
+    }
+   ]
+  },
+  {
+   "id": "tb_11",
+   "source": "grade06_si_1639_katholika_g-6_S.pdf p113",
+   "seconds": 7.7,
+   "objects": [
+    {
+     "label": "person",
+     "key": "person",
+     "count": "many",
+     "box": [
+      0.3,
+      0.0,
+      0.7,
+      1.0
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "tree",
+     "key": "tree",
+     "count": "few",
+     "box": [
+      0.0,
+      0.0,
+      1.0,
+      0.6
+     ],
+     "box_source": "coarse"
+    }
+   ]
+  },
+  {
+   "id": "tb_12",
+   "source": "grade11_si_1696_desin_con_11_S.pdf p68",
+   "seconds": 7.8,
+   "objects": [
+    {
+     "label": "building",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.0,
+      0.0,
+      1.0,
+      0.6
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "tree",
+     "key": "tree",
+     "count": "one",
+     "box": [
+      0.0,
+      0.4,
+      1.0,
+      1.0
+     ],
+     "box_source": "coarse"
+    }
+   ]
+  },
+  {
+   "id": "tb_14",
+   "source": "grade08_si_1618_Health_Physical_Education_G_8_Sin.pdf p97",
+   "seconds": 7.4,
+   "objects": [
+    {
+     "label": "man",
+     "key": "man",
+     "count": "few",
+     "box": [
+      0.364,
+      0.151,
+      0.67,
+      0.978
+     ],
+     "box_source": "detected",
+     "detector_score": 0.235
+    },
+    {
+     "label": "ball",
+     "key": "ball",
+     "count": "few",
+     "box": [
+      0.565,
+      0.026,
+      0.664,
+      0.144
+     ],
+     "box_source": "detected",
+     "detector_score": 0.428
+    }
+   ]
+  },
+  {
+   "id": "tb_15",
+   "source": "grade08_en_1410_science_G8_P-I_E.pdf p108",
+   "seconds": 7.2,
+   "objects": [
+    {
+     "label": "analog meter",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.029,
+      0.038,
+      0.958,
+      0.974
+     ],
+     "box_source": "detected",
+     "detector_score": 0.559
+    },
+    {
+     "label": "dog",
+     "key": "dog",
+     "count": "one",
+     "box": [
+      0.398,
+      0.337,
+      0.621,
+      0.492
+     ],
+     "box_source": "detected",
+     "detector_score": 0.233
+    }
+   ]
+  },
+  {
+   "id": "tb_16",
+   "source": "grade08_en_1410_science_G8_P-I_E.pdf p106",
+   "seconds": 7.6,
+   "objects": [
+    {
+     "label": "electrometer",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.03,
+      0.052,
+      0.964,
+      0.98
+     ],
+     "box_source": "detected",
+     "detector_score": 0.542
+    }
+   ]
+  },
+  {
+   "id": "tb_17",
+   "source": "grade08_si_1557_sinhala_G-8.pdf p121",
+   "seconds": 7.5,
+   "objects": [
+    {
+     "label": "man",
+     "key": "man",
+     "count": "one",
+     "box": [
+      0.023,
+      0.681,
+      0.651,
+      1.0
+     ],
+     "box_source": "detected",
+     "detector_score": 0.273
+    },
+    {
+     "label": "woman",
+     "key": "woman",
+     "count": "few",
+     "box": [
+      0.401,
+      0.642,
+      0.993,
+      1.0
+     ],
+     "box_source": "detected",
+     "detector_score": 0.399
+    },
+    {
+     "label": "woman",
+     "key": "woman",
+     "count": "one",
+     "box": [
+      0.0,
+      0.58,
+      0.515,
+      0.846
+     ],
+     "box_source": "detected",
+     "detector_score": 0.354
+    }
+   ]
+  },
+  {
+   "id": "tb_18",
+   "source": "grade01_si_1671_islam_gi_S.pdf p38",
+   "seconds": 7.6,
+   "objects": [
+    {
+     "label": "person",
+     "key": "person",
+     "count": "many",
+     "box": [
+      0.0,
+      0.0,
+      1.0,
+      0.6
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "mosque",
+     "key": "mosque",
+     "count": "one",
+     "box": [
+      0.002,
+      0.052,
+      0.991,
+      0.986
+     ],
+     "box_source": "detected",
+     "detector_score": 0.408
+    }
+   ]
+  },
+  {
+   "id": "tb_19",
+   "source": "grade02_si_1784_sinhala_PB_G-2.pdf p17",
+   "seconds": 7.3,
+   "objects": [
+    {
+     "label": "man",
+     "key": "man",
+     "count": "few",
+     "box": [
+      0.144,
+      0.07,
+      0.499,
+      0.884
+     ],
+     "box_source": "detected",
+     "detector_score": 0.25
+    },
+    {
+     "label": "bird",
+     "key": "bird",
+     "count": "few",
+     "box": [
+      0.442,
+      0.374,
+      0.581,
+      0.527
+     ],
+     "box_source": "detected",
+     "detector_score": 0.37
+    }
+   ]
+  },
+  {
+   "id": "tb_20",
+   "source": "grade08_en_1227_book.pdf p31",
+   "seconds": 7.4,
+   "objects": [
+    {
+     "label": "power supply",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.6,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "computer",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.001,
+      0.005,
+      0.41,
+      0.997
+     ],
+     "box_source": "detected",
+     "detector_score": 0.204
+    }
+   ]
+  },
+  {
+   "id": "tb_21",
+   "source": "grade06_en_1411_health_G-6_E.pdf p157",
+   "seconds": 7.3,
+   "objects": [
+    {
+     "label": "traffic light",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.019,
+      0.262,
+      0.268,
+      0.75
+     ],
+     "box_source": "detected",
+     "detector_score": 0.534
+    },
+    {
+     "label": "police officer",
+     "key": "policeman",
+     "count": "one",
+     "box": [
+      0.6,
+      0.0,
+      1.0,
+      1.0
+     ],
+     "box_source": "coarse"
+    }
+   ]
+  },
+  {
+   "id": "tb_22",
+   "source": "grade09_si_1644_science_g-9_p-II_S.pdf p119",
+   "seconds": 7.3,
+   "objects": [
+    {
+     "label": "graphene",
+     "key": null,
+     "count": "few",
+     "box": [
+      0.015,
+      0.083,
+      0.411,
+      0.928
+     ],
+     "box_source": "detected",
+     "detector_score": 0.447
+    },
+    {
+     "label": "graphene",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.525,
+      0.114,
+      0.995,
+      0.775
+     ],
+     "box_source": "detected",
+     "detector_score": 0.528
+    }
+   ]
+  },
+  {
+   "id": "tb_23",
+   "source": "grade03_si_1777_sinhala_PB_G-3.pdf p54",
+   "seconds": 7.5,
+   "objects": [
+    {
+     "label": "boy",
+     "key": "boy",
+     "count": "one",
+     "box": [
+      0.288,
+      0.261,
+      0.735,
+      0.963
+     ],
+     "box_source": "detected",
+     "detector_score": 0.501
+    },
+    {
+     "label": "boy",
+     "key": "boy",
+     "count": "few",
+     "box": [
+      0.043,
+      0.337,
+      0.499,
+      0.936
+     ],
+     "box_source": "detected",
+     "detector_score": 0.484
+    },
+    {
+     "label": "window",
+     "key": "window",
+     "count": "one",
+     "box": [
+      0.726,
+      0.106,
+      0.992,
+      0.584
+     ],
+     "box_source": "detected",
+     "detector_score": 0.375
+    }
+   ]
+  },
+  {
+   "id": "tb_24",
+   "source": "grade09_si_1644_science_g-9_p-II_S.pdf p79",
+   "seconds": 7.7,
+   "objects": [
+    {
+     "label": "pencil",
+     "key": "pencil",
+     "count": "one",
+     "box": [
+      0.0,
+      0.4,
+      1.0,
+      1.0
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "eye",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.093,
+      0.18,
+      0.279,
+      0.338
+     ],
+     "box_source": "detected",
+     "detector_score": 0.427
+    }
+   ]
+  },
+  {
+   "id": "tb_25",
+   "source": "grade04_en_1252_english_WB_G-4.pdf p6",
+   "seconds": 7.2,
+   "objects": [
+    {
+     "label": "easter egg",
+     "key": null,
+     "count": "few",
+     "box": [
+      0.0,
+      0.167,
+      0.999,
+      0.921
+     ],
+     "box_source": "detected",
+     "detector_score": 0.637
+    },
+    {
+     "label": "bunny",
+     "key": null,
+     "count": "one",
+     "box": [
+      0.407,
+      0.856,
+      0.652,
+      0.998
+     ],
+     "box_source": "detected",
+     "detector_score": 0.366
+    }
+   ]
+  },
+  {
+   "id": "tb_26",
+   "source": "grade11_en_1768_history_G-11_E.pdf p97",
+   "seconds": 7.0,
+   "objects": [
+    {
+     "label": "man",
+     "key": "man",
+     "count": "one",
+     "box": [
+      0.001,
+      0.072,
+      1.0,
+      1.0
+     ],
+     "box_source": "detected",
+     "detector_score": 0.316
+    }
+   ]
+  },
+  {
+   "id": "tb_27",
+   "source": "grade08_en_1449_geo_G-8_E.pdf p49",
+   "seconds": 7.0,
+   "objects": [
+    {
+     "label": "fish",
+     "key": "fish",
+     "count": "many",
+     "box": [
+      0.0,
+      0.0,
+      1.0,
+      0.6
+     ],
+     "box_source": "coarse"
+    },
+    {
+     "label": "sand",
+     "key": null,
+     "count": "few",
+     "box": [
+      0.004,
+      0.006,
+      0.892,
+      0.993
+     ],
+     "box_source": "detected",
+     "detector_score": 0.421
+    },
+    {
+     "label": "seaweed",
+     "key": null,
+     "count": "few",
+     "box": [
+      0.202,
+      0.276,
+      0.61,
+      0.463
+     ],
+     "box_source": "detected",
+     "detector_score": 0.217
+    }
+   ]
+  }
+ ]
+}
