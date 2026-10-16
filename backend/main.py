@@ -1444,7 +1444,11 @@ async def ask_question(
     started = time.monotonic()
     input_kind = "audio" if audio is not None else "text"
     try:
-        result = await _ask_question(doc_id, question, audio, context_text, ui_lang, session)
+        # The answer is blocking work (speech recognition, retrieval, models): run it on a worker thread, so one
+        # student's slow question does not hold up the whole class's quick spatial commands (the load test found
+        # a median of 8.7 s for 20 students when it ran on the event loop).
+        from starlette.concurrency import run_in_threadpool
+        result = await run_in_threadpool(_ask_question, doc_id, question, audio, context_text, ui_lang, session)
     except HTTPException as e:
         interaction_log.log_event(
             doc_id, "ask_error", input=input_kind, status=e.status_code,
@@ -1507,7 +1511,7 @@ async def log_client_event(doc_id: str, body: ClientEvent):
     return Response(status_code=204)
 
 
-async def _ask_question(
+def _ask_question(
     doc_id: str,
     question: str | None,
     audio: UploadFile | None,

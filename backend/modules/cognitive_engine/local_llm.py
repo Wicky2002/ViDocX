@@ -127,7 +127,17 @@ def unload() -> None:
         pass
 
 
+_LOAD_LOCK = __import__("threading").Lock()
+
+
 def _ensure_loaded():
+    if _model is not None:
+        return
+    with _LOAD_LOCK:                 # two first questions at once must not load the model twice
+        _ensure_loaded_unlocked()
+
+
+def _ensure_loaded_unlocked():
     global _tokenizer, _model, _backend
     if _model is not None:
         return
@@ -195,7 +205,18 @@ def _ensure_loaded():
     logger.info("Tier 2 local model ready.")
 
 
+import threading as _threading
+
+# Requests are answered on worker threads (main.ask_question); one model on one GPU generates one answer at a time.
+_GENERATE_LOCK = _threading.Lock()
+
+
 def _generate_qwen(prompt: str, max_new_tokens: int) -> str:
+    with _GENERATE_LOCK:
+        return _generate_qwen_unlocked(prompt, max_new_tokens)
+
+
+def _generate_qwen_unlocked(prompt: str, max_new_tokens: int) -> str:
     """
     Shared generation call for the Qwen2.5-7B-Instruct backend -- formats
     `prompt` through the model's own chat template (a causal chat model,

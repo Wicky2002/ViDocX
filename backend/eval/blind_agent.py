@@ -214,7 +214,8 @@ class StudentModel:
         chat = self.tok.apply_chat_template([{"role": "system", "content": system}, {"role": "user", "content": user}], tokenize=False,
                                             add_generation_prompt=True)
         inputs = self.tok(chat, return_tensors="pt").to(self.model.device)
-        with self.torch.no_grad(), self.no_adapter():
+        from modules.cognitive_engine import local_llm
+        with local_llm._GENERATE_LOCK, self.torch.no_grad(), self.no_adapter():
             out = self.model.generate(**inputs, max_new_tokens=30, do_sample=True, temperature=0.7, top_p=0.9)
         text = self.tok.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip().split("\n")[0]
         return text.strip().strip('"').strip()
