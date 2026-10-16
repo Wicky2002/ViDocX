@@ -222,3 +222,17 @@ def test_the_export_is_semantic_html_with_corrections_and_notes(client):
     assert "<h3>Parts of a flower</h3>" in page
     assert "A red &lt;flower&gt;." in page and "checked by the teacher" in page
     assert "Teacher's note:</strong> Read this first." in page
+
+
+def test_a_new_students_first_stop_still_hears_the_teachers_check(client):
+    """A fresh finger starts on the first element; arriving there by name is still an arrival."""
+    _, headers = _teacher(client)
+    _, s = _student(client, headers)
+    client.post(f"/api/v1/teacher/document/{DOC}/checked", data={"node_id": "p0_e0"}, headers=headers)
+    assert "Checked by your teacher" in _ask(client, "go to the first heading", s)["answer"]
+
+
+def test_a_spoken_quote_never_ends_in_two_full_stops():
+    from modules.spatial_semantic import phrases
+    assert phrases.quote("A red flower.") == "A red flower"
+    assert phrases.quote("one two three", limit=2) == "one two ..."

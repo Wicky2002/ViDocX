@@ -1363,7 +1363,9 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
         if decision.op.get("kind"):
             new_state["last_kind"] = decision.op["kind"]
         document_store.set_cursor(doc_id, new_state, session)
-        if result["moved"] or result["op"] in ("where", "describe"):
+        # what the teacher added here is said on arrival (compared with where this reader's finger WAS: a new reader's
+        # finger starts nowhere, so the first place they reach counts as an arrival), and whenever they ask about it
+        if (result["node_id"] and result["node_id"] != state.get("node")) or result["op"] in ("where", "describe", "goto"):
             extra_words = _teacher_layer(doc_id, result["node_id"], ui)
             if extra_words:
                 result["text"] = f"{result['text']} {extra_words}"

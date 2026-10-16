@@ -217,6 +217,7 @@
   async function guarded(fn) { try { await fn(); } catch (err) { tell(err.message); } }
 
   $("saveText").addEventListener("click", () => guarded(async () => {
+    tell("Saving…");                 // the re-indexing behind a correction takes a few seconds: say something at once
     const el = current();
     if ($("elType").value !== el.type) await api("POST", `/api/v1/teacher/document/${encodeURIComponent(docId)}/corrections`, { node_id: selected, field: "type", value: $("elType").value });
     const d = await api("POST", `/api/v1/teacher/document/${encodeURIComponent(docId)}/corrections`, { node_id: selected, field: "text", value: $("elText").value });

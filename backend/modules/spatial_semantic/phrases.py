@@ -129,4 +129,6 @@ def quote(text: str, limit: int = MAX_SPOKEN_WORDS) -> str:
     """The first `limit` words of a node's text, with an ellipsis if cut."""
     words = text.split()
     cut = " ".join(words[:limit])
-    return cut + (" ..." if len(words) > limit else "")
+    if len(words) > limit:
+        return cut + " ..."
+    return cut.rstrip(" .")          # the sentence it is spoken in supplies the full stop: never "sun.."

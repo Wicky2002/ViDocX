@@ -521,7 +521,7 @@ def analytics_spoken(report: dict, limit: int = 3) -> str:
     if lost[0]["lost_signals"] >= 3:
         text += f"Student {lost[0]['code']} asked where they were or for help {lost[0]['lost_signals']} times and may need support. "
     if report["never_reached"]:
-        names = "; ".join(f"the {n['kind']} on page {n['page']}" for n in report["never_reached"][:limit])
+        names = "; ".join(f"the {n['kind']} “{_quote(n['label'], 5)}” on page {n['page']}" for n in report["never_reached"][:limit])
         text += f"Nobody reached: {names}."
     return text.strip()
 
