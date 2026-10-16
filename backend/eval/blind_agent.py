@@ -218,7 +218,25 @@ class StudentModel:
         with local_llm._GENERATE_LOCK, self.torch.no_grad(), self.no_adapter():
             out = self.model.generate(**inputs, max_new_tokens=30, do_sample=True, temperature=0.7, top_p=0.9)
         text = self.tok.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip().split("\n")[0]
+        text = re.sub(r"^\s*(?:you|me|student)\s*:\s*", "", text, flags=re.IGNORECASE)        # the model sometimes echoes the transcript labels
+        text = re.split(r"\s*\b(?:reader|you)\s*:", text, flags=re.IGNORECASE)[0]
         return text.strip().strip('"').strip()
+
+    def arrived(self, task: str, last_reply: str, moves_so_far: int) -> bool:
+        """
+        The student's own check after each reply: does what the reader just said mean the finger is on the thing the
+        task asks for? A blind student would ask themselves this; the first trial showed the student model reaching the
+        target and never noticing, so the question is put to it directly, with greedy decoding.
+        """
+        prompt = (f"A blind student has this task: {task}\nThe student has made {moves_so_far} move(s). The talking reader just said: "
+                  f"\"{last_reply[:400]}\"\nIs the student's finger now on the exact thing the task asks them to end on? For a task with "
+                  "two steps (find something, THEN move), only answer yes after the second step. Answer only yes or no.")
+        chat = self.tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False, add_generation_prompt=True)
+        inputs = self.tok(chat, return_tensors="pt").to(self.model.device)
+        from modules.cognitive_engine import local_llm
+        with local_llm._GENERATE_LOCK, self.torch.no_grad(), self.no_adapter():
+            out = self.model.generate(**inputs, max_new_tokens=3, do_sample=False)
+        return self.tok.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip().lower().startswith("yes")
 
 
 def mishear(text: str, rng: random.Random, rate: float = 0.12) -> str:
@@ -272,6 +290,18 @@ def run_episode(api: Api, model: StudentModel, doc_id: str, session: str, task: 
         heard.append(("Reader", reply["answer"] or "(silence)"))
         log.append({"said": spoken, "intended": utterance if spoken != utterance else None, "heard": reply["answer"], "mode": reply["mode"],
                     "status": reply["status"], "seconds": round(reply["seconds"], 2)})
+        if reply["answer"] and model.arrived(task["prompt"], reply["answer"], turns):
+            claims += 1                       # the student believes they are there: press "I am there"
+            r, _ = api.post(f"/api/v1/document/{doc_id}/tasks/{task['task_id']}/check", {"session": session, "turns": turns})
+            verdict = r.json()
+            heard.append(("You", "I am there."))
+            heard.append(("Reader", verdict.get("answer", "")))
+            log.append({"said": "(I am there)", "heard": verdict.get("answer"), "done": verdict.get("done")})
+            if verdict.get("done"):
+                success = True
+                break
+            if claims >= MAX_DONE_CLAIMS:
+                break
     return {"task": task["prompt"], "kind": task["kind"], "target": task["target_node"], "persona": persona, "success": success, "gave_up": gave_up,
             "turns": turns, "done_claims": claims, "false_claims": claims - int(success), "words_heard": words_heard, "server_errors": errors,
             "clarifications": clarifications, "slow_replies": slow, "seconds": round(time.monotonic() - started, 1), "log": log}
