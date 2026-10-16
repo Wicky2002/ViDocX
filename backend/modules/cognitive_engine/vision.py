@@ -445,8 +445,14 @@ def _scene_result(figure: dict, lang: str, ocr_lang: str, t0: float):
     return result(
         True, "structured scene", description=scene_mod.narrate(scene, lang, "gist", labels=words),
         detail=scene_mod.narrate(scene, lang, "walkthrough", labels=words), scene=scene, lexicon_gaps=scene_mod.lexicon_gaps(scene),
-        objects=scene_mod.objects_from_scene(scene),
+        objects=_locate_objects(figure["crop_path"], scene_mod.objects_from_scene(scene)),
     )
+
+
+def _locate_objects(image_path: str, objects: list) -> list:
+    """Real boxes from the object detector where it agrees with the reader (detector.py); coarse boxes otherwise."""
+    from modules.cognitive_engine import detector
+    return detector.locate(image_path, objects)
 
 
 # ---------- the guardrail ----------
