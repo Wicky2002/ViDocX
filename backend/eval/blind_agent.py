@@ -254,11 +254,19 @@ def mishear(text: str, rng: random.Random, rate: float = 0.12) -> str:
     return " ".join(out) or text
 
 
+def _finger_on_target(doc_id: str, session: str, task: dict) -> bool:
+    """Server-side truth for the analysis only (never shown to the student): is this student's finger on the target now?"""
+    from modules import classroom
+    from modules.cognitive_engine import document_store
+    return classroom.check_task(task, document_store.get_cursor(doc_id, session).get("node"))
+
+
 def run_episode(api: Api, model: StudentModel, doc_id: str, session: str, task: dict, persona: str, rng: random.Random) -> dict:
     help_text = say(api, doc_id, "help", session)["answer"]
     heard = [("Reader", help_text)]
     words_heard, claims, turns, errors, clarifications, slow = len(help_text.split()), 0, 0, 0, 0, 0
     started, success, gave_up, log = time.monotonic(), False, False, []
+    reached_at = None
     while turns < MAX_TURNS:
         utterance = model.next_utterance(persona, task["prompt"], heard)
         if not utterance:
@@ -282,6 +290,8 @@ def run_episode(api: Api, model: StudentModel, doc_id: str, session: str, task: 
         spoken = mishear(utterance, rng) if persona == "noisy" else utterance
         reply = say(api, doc_id, spoken, session)
         turns += 1
+        if reached_at is None and _finger_on_target(doc_id, session, task):
+            reached_at = turns                # ViDocX put the finger there (whether or not the student noticed)
         errors += reply["status"] >= 500
         clarifications += reply["mode"] == "clarify"
         slow += reply["seconds"] > SLOW_SECONDS
@@ -303,6 +313,7 @@ def run_episode(api: Api, model: StudentModel, doc_id: str, session: str, task: 
             if claims >= MAX_DONE_CLAIMS:
                 break
     return {"task": task["prompt"], "kind": task["kind"], "target": task["target_node"], "persona": persona, "success": success, "gave_up": gave_up,
+            "reached": reached_at is not None, "turns_to_reach": reached_at,
             "turns": turns, "done_claims": claims, "false_claims": claims - int(success), "words_heard": words_heard, "server_errors": errors,
             "clarifications": clarifications, "slow_replies": slow, "seconds": round(time.monotonic() - started, 1), "log": log}
 
@@ -357,7 +368,10 @@ def summarise_llm(episodes: list) -> dict:
                 "mean_turns_when_successful": round(statistics.mean(e["turns"] for e in ok), 1) if ok else None,
                 "median_words_heard_when_successful": statistics.median(e["words_heard"] for e in ok) if ok else None,
                 "false_done_claims": sum(e["false_claims"] for e in eps), "clarifications": sum(e["clarifications"] for e in eps),
-                "server_errors": sum(e["server_errors"] for e in eps), "slow_replies": sum(e["slow_replies"] for e in eps)}
+                "server_errors": sum(e["server_errors"] for e in eps), "slow_replies": sum(e["slow_replies"] for e in eps),
+                "reached_rate": round(sum(e.get("reached", False) for e in eps) / len(eps), 3),
+                "median_turns_to_reach": statistics.median([e["turns_to_reach"] for e in eps if e.get("turns_to_reach")]) if any(e.get("turns_to_reach") for e in eps) else None,
+                "noticed_when_reached": round(sum(e["success"] for e in eps if e.get("reached")) / max(1, sum(e.get("reached", False) for e in eps)), 3)}
     out = {"all": block(episodes)}
     for p in PERSONAS:
         out[p] = block([e for e in episodes if e["persona"] == p])
