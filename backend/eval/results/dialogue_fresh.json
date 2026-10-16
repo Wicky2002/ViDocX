@@ -1,0 +1,767 @@
+{
+ "summary": {
+  "written": "2026-10-17, after the router was frozen; scored once",
+  "excluded_identical_to_training_or_dev_lines": [
+   "read it to me",
+   "remind me where I am",
+   "leave the picture",
+   "read the caption",
+   "turn the page",
+   "what can you do",
+   "how do I use this",
+   "good morning",
+   "කියවන්න",
+   "ඊළඟ කොටස",
+   "රූපයට යන්න",
+   "நிறுத்து",
+   "அடுத்த பகுதி",
+   "சிங்களத்தில் பேசு"
+  ],
+  "overall": {
+   "n": 76,
+   "accuracy": 0.908,
+   "harmful_misroutes": 1,
+   "clarifying_questions": 2
+  },
+  "by_language": {
+   "en": {
+    "n": 52,
+    "accuracy": 0.923,
+    "harmful_misroutes": 0
+   },
+   "si": {
+    "n": 12,
+    "accuracy": 0.917,
+    "harmful_misroutes": 0
+   },
+   "ta": {
+    "n": 12,
+    "accuracy": 0.833,
+    "harmful_misroutes": 1
+   }
+  },
+  "top_confusions": [
+   {
+    "expected": "playback.previous",
+    "got": "content.verbatim",
+    "count": 1
+   },
+   {
+    "expected": "outline.goto",
+    "got": "content.question",
+    "count": 1
+   },
+   {
+    "expected": "content.question",
+    "got": "ssg.around",
+    "count": 1
+   },
+   {
+    "expected": "content.simplify",
+    "got": "content.question",
+    "count": 1
+   },
+   {
+    "expected": "playback.previous",
+    "got": "content.question",
+    "count": 1
+   },
+   {
+    "expected": "playback.previous",
+    "got": "outline.goto",
+    "count": 1
+   },
+   {
+    "expected": "ssg.overview",
+    "got": "content.question",
+    "count": 1
+   }
+  ]
+ },
+ "rows": [
+  {
+   "lang": "en",
+   "text": "alright begin please",
+   "expected": "playback.start",
+   "got": "playback.start",
+   "confidence": 0.84,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "you can continue now",
+   "expected": "playback.start",
+   "got": "playback.start",
+   "confidence": 0.84,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "wait wait wait",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.84,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "shh stop talking for a bit",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.97,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "can we pause here",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.68,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "move along to the one after",
+   "expected": "playback.next",
+   "got": "playback.next",
+   "confidence": 0.8,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "next bit please",
+   "expected": "playback.next",
+   "got": "playback.next",
+   "confidence": 0.69,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "go back one",
+   "expected": "playback.previous",
+   "got": "playback.previous",
+   "confidence": 0.85,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "repeat what you just read",
+   "expected": "playback.previous",
+   "got": "content.verbatim",
+   "confidence": 0.38,
+   "ok": false,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "list the sections for me",
+   "expected": "outline.list",
+   "got": "outline.list",
+   "confidence": 0.89,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what topics does this lesson have",
+   "expected": "outline.list",
+   "got": "outline.list",
+   "confidence": 0.78,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "jump to the part about volcanoes",
+   "expected": "outline.goto",
+   "got": "content.question",
+   "confidence": 0.52,
+   "ok": false,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "skip to the summary section",
+   "expected": "outline.goto",
+   "got": "outline.goto?clarify",
+   "confidence": 0.83,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "where is my finger right now",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.84,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "which page am I on",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "move to the right",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what's beneath this",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.72,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "anything above here",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.89,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "and to the left",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.89,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what's around me",
+   "expected": "ssg.around",
+   "got": "ssg.around",
+   "confidence": 0.72,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "describe what's nearby",
+   "expected": "ssg.around",
+   "got": "ssg.around",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "give me an overview of this page",
+   "expected": "ssg.overview",
+   "got": "ssg.overview",
+   "confidence": 0.94,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what's on this page in general",
+   "expected": "ssg.overview",
+   "got": "ssg.overview",
+   "confidence": 0.79,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "quickly skim this page for me",
+   "expected": "ssg.skim",
+   "got": "ssg.skim",
+   "confidence": 0.94,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "just the main points of this page",
+   "expected": "ssg.skim",
+   "got": "ssg.skim",
+   "confidence": 0.91,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "go into the picture",
+   "expected": "ssg.enter",
+   "got": "ssg.enter",
+   "confidence": 0.88,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what objects are in this image",
+   "expected": "ssg.enter",
+   "got": "ssg.enter",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "come out of the image",
+   "expected": "ssg.exit",
+   "got": "ssg.exit",
+   "confidence": 0.97,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "find the second picture",
+   "expected": "ssg.goto",
+   "got": "ssg.goto",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "take me to table two",
+   "expected": "ssg.goto",
+   "got": "ssg.goto",
+   "confidence": 0.97,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "go to the first heading",
+   "expected": "ssg.goto",
+   "got": "ssg.goto",
+   "confidence": 0.47,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what is written below this picture as its title",
+   "expected": "ssg.caption",
+   "got": "ssg.caption",
+   "confidence": 0.83,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "which figure does this paragraph mean",
+   "expected": "ssg.mentions",
+   "got": "ssg.mentions",
+   "confidence": 0.72,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "which heading is this under",
+   "expected": "ssg.section",
+   "got": "ssg.section",
+   "confidence": 0.96,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "go to page twelve",
+   "expected": "ssg.page",
+   "got": "ssg.page?clarify",
+   "confidence": 0.62,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "back to the previous page",
+   "expected": "ssg.page",
+   "got": "ssg.page",
+   "confidence": 0.59,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "you're helpful, thank you",
+   "expected": "smalltalk",
+   "got": "smalltalk",
+   "confidence": 0.86,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "explain this in easy words",
+   "expected": "content.simplify",
+   "got": "content.simplify",
+   "confidence": 0.99,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "I'm confused, make it easier",
+   "expected": "content.simplify",
+   "got": "content.simplify",
+   "confidence": 0.93,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "read the exact words",
+   "expected": "content.verbatim",
+   "got": "content.verbatim",
+   "confidence": 0.99,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "word for word please",
+   "expected": "content.verbatim",
+   "got": "content.verbatim",
+   "confidence": 0.61,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what is a food chain",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "how hot is the sun",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "why do leaves change colour",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.97,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what is the right way to measure rainfall",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.97,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what does the map show next to the coast",
+   "expected": "content.question",
+   "got": "ssg.around",
+   "confidence": 0.81,
+   "ok": false,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "how many bones are in the human body",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.99,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what happens after the water evaporates",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.95,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "who invented the telephone",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 1.0,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "what is shown at the top of the food pyramid",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.39,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "which way does the river flow",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.75,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "en",
+   "text": "stop and tell me what photosynthesis means",
+   "expected": "content.simplify",
+   "got": "content.question",
+   "confidence": 0.93,
+   "ok": false,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "නවත්තන්න",
+   "expected": "playback.pause",
+   "got": "playback.pause",
+   "confidence": 0.93,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "කලින් කොටස",
+   "expected": "playback.previous",
+   "got": "content.question",
+   "confidence": 0.29,
+   "ok": false,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "මම මොන පිටුවේද",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "දකුණු පැත්තට යන්න",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.66,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "පහළින් තියෙන්නේ මොනවාද",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.8,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "මේ පිටුව ගැන කෙටියෙන් කියන්න",
+   "expected": "ssg.overview",
+   "got": "ssg.overview",
+   "confidence": 0.55,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "ඊළඟ පිටුවට යන්න",
+   "expected": "ssg.page",
+   "got": "ssg.page",
+   "confidence": 0.68,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "මට උදව් කරන්න",
+   "expected": "help",
+   "got": "help",
+   "confidence": 0.76,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "ඉංග්‍රීසියෙන් කතා කරන්න",
+   "expected": "language.switch",
+   "got": "language.switch",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "සරලව කියන්න",
+   "expected": "content.simplify",
+   "got": "content.simplify",
+   "confidence": 0.8,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "ආහාර දාමයක් යනු කුමක්ද",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.93,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "si",
+   "text": "වැස්ස ඇති වෙන්නේ කොහොමද",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.97,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "படிக்கவும்",
+   "expected": "playback.start",
+   "got": "playback.start",
+   "confidence": 0.81,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "முந்தைய பகுதி",
+   "expected": "playback.previous",
+   "got": "outline.goto",
+   "confidence": 0.31,
+   "ok": false,
+   "harmful": true
+  },
+  {
+   "lang": "ta",
+   "text": "நான் எந்தப் பக்கத்தில் இருக்கிறேன்",
+   "expected": "ssg.where",
+   "got": "ssg.where",
+   "confidence": 0.98,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "வலது பக்கம் போ",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.88,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "கீழே என்ன இருக்கிறது",
+   "expected": "ssg.move",
+   "got": "ssg.move",
+   "confidence": 0.88,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "இந்தப் பக்கத்தைச் சுருக்கமாகச் சொல்",
+   "expected": "ssg.overview",
+   "got": "content.question",
+   "confidence": 0.25,
+   "ok": false,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "அட்டவணைக்குப் போ",
+   "expected": "ssg.goto",
+   "got": "ssg.goto",
+   "confidence": 0.75,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "அடுத்த பக்கத்திற்குப் போ",
+   "expected": "ssg.page",
+   "got": "ssg.page",
+   "confidence": 0.56,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "உதவி செய்",
+   "expected": "help",
+   "got": "help",
+   "confidence": 0.84,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "எளிமையாக விளக்கு",
+   "expected": "content.simplify",
+   "got": "content.simplify",
+   "confidence": 0.59,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "உணவுச் சங்கிலி என்றால் என்ன",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.89,
+   "ok": true,
+   "harmful": false
+  },
+  {
+   "lang": "ta",
+   "text": "மழை எப்படிப் பெய்கிறது",
+   "expected": "content.question",
+   "got": "content.question",
+   "confidence": 0.95,
+   "ok": true,
+   "harmful": false
+  }
+ ]
+}
