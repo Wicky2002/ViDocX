@@ -5,15 +5,19 @@
   "located": 35,
   "located_rate": 0.648,
   "median_tightness_vs_coarse": 0.624,
-  "median_seconds_per_picture_cpu": 7.5,
+  "median_seconds_per_picture_cpu": 6.65,
   "by_count": {
    "few": "13/17",
    "many": "1/5",
    "one": "21/32"
   },
-  "crop_check": null,
+  "crop_check": {
+   "checked": 35,
+   "detected_box_confirmed": 0.943,
+   "mirrored_control_confirmed": 0.686
+  },
   "threshold": 0.2,
-  "minutes": 3.5
+  "minutes": 5.3
  },
  "subjects": [
   {
@@ -34,7 +38,9 @@
    ],
    "detected": true,
    "score": 0.329,
-   "tightness": 0.624
+   "tightness": 0.624,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_00",
@@ -54,7 +60,9 @@
    ],
    "detected": true,
    "score": 0.515,
-   "tightness": 0.337
+   "tightness": 0.337,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_00",
@@ -74,7 +82,9 @@
    ],
    "detected": true,
    "score": 0.466,
-   "tightness": 0.251
+   "tightness": 0.251,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_01",
@@ -114,7 +124,9 @@
    ],
    "detected": true,
    "score": 0.324,
-   "tightness": 0.912
+   "tightness": 0.912,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_02",
@@ -134,7 +146,9 @@
    ],
    "detected": true,
    "score": 0.84,
-   "tightness": 1.093
+   "tightness": 1.093,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_03",
@@ -154,7 +168,9 @@
    ],
    "detected": true,
    "score": 0.204,
-   "tightness": 0.592
+   "tightness": 0.592,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_03",
@@ -194,7 +210,9 @@
    ],
    "detected": true,
    "score": 0.551,
-   "tightness": 0.676
+   "tightness": 0.676,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_05",
@@ -274,7 +292,9 @@
    ],
    "detected": true,
    "score": 0.461,
-   "tightness": 0.576
+   "tightness": 0.576,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_06",
@@ -334,7 +354,9 @@
    ],
    "detected": true,
    "score": 0.313,
-   "tightness": 0.44
+   "tightness": 0.44,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_07",
@@ -354,7 +376,9 @@
    ],
    "detected": true,
    "score": 0.287,
-   "tightness": 0.292
+   "tightness": 0.292,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_09",
@@ -394,7 +418,9 @@
    ],
    "detected": true,
    "score": 0.408,
-   "tightness": 1.138
+   "tightness": 1.138,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_10",
@@ -534,7 +560,9 @@
    ],
    "detected": true,
    "score": 0.235,
-   "tightness": 0.633
+   "tightness": 0.633,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_14",
@@ -554,7 +582,9 @@
    ],
    "detected": true,
    "score": 0.428,
-   "tightness": 0.029
+   "tightness": 0.029,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_15",
@@ -574,7 +604,9 @@
    ],
    "detected": true,
    "score": 0.559,
-   "tightness": 2.174
+   "tightness": 2.174,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_15",
@@ -594,7 +626,9 @@
    ],
    "detected": true,
    "score": 0.233,
-   "tightness": 0.058
+   "tightness": 0.058,
+   "crop_says_yes": false,
+   "control_says_yes": false
   },
   {
    "picture": "tb_16",
@@ -614,7 +648,9 @@
    ],
    "detected": true,
    "score": 0.542,
-   "tightness": 2.167
+   "tightness": 2.167,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_17",
@@ -634,7 +670,9 @@
    ],
    "detected": true,
    "score": 0.273,
-   "tightness": 0.501
+   "tightness": 0.501,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_17",
@@ -654,7 +692,9 @@
    ],
    "detected": true,
    "score": 0.399,
-   "tightness": 0.53
+   "tightness": 0.53,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_17",
@@ -674,7 +714,9 @@
    ],
    "detected": true,
    "score": 0.354,
-   "tightness": 0.342
+   "tightness": 0.342,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_18",
@@ -714,7 +756,9 @@
    ],
    "detected": true,
    "score": 0.408,
-   "tightness": 1.54
+   "tightness": 1.54,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_19",
@@ -734,7 +778,9 @@
    ],
    "detected": true,
    "score": 0.25,
-   "tightness": 0.722
+   "tightness": 0.722,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_19",
@@ -754,7 +800,9 @@
    ],
    "detected": true,
    "score": 0.37,
-   "tightness": 0.035
+   "tightness": 0.035,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_20",
@@ -794,7 +842,9 @@
    ],
    "detected": true,
    "score": 0.204,
-   "tightness": 1.014
+   "tightness": 1.014,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_21",
@@ -814,7 +864,9 @@
    ],
    "detected": true,
    "score": 0.534,
-   "tightness": 0.304
+   "tightness": 0.304,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_21",
@@ -854,7 +906,9 @@
    ],
    "detected": true,
    "score": 0.447,
-   "tightness": 0.837
+   "tightness": 0.837,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_22",
@@ -874,7 +928,9 @@
    ],
    "detected": true,
    "score": 0.528,
-   "tightness": 0.777
+   "tightness": 0.777,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_23",
@@ -894,7 +950,9 @@
    ],
    "detected": true,
    "score": 0.501,
-   "tightness": 0.784
+   "tightness": 0.784,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_23",
@@ -914,7 +972,9 @@
    ],
    "detected": true,
    "score": 0.484,
-   "tightness": 0.683
+   "tightness": 0.683,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_23",
@@ -934,7 +994,9 @@
    ],
    "detected": true,
    "score": 0.375,
-   "tightness": 0.318
+   "tightness": 0.318,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_24",
@@ -974,7 +1036,9 @@
    ],
    "detected": true,
    "score": 0.427,
-   "tightness": 0.049
+   "tightness": 0.049,
+   "crop_says_yes": true,
+   "control_says_yes": false
   },
   {
    "picture": "tb_25",
@@ -994,7 +1058,9 @@
    ],
    "detected": true,
    "score": 0.637,
-   "tightness": 1.255
+   "tightness": 1.255,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_25",
@@ -1014,7 +1080,9 @@
    ],
    "detected": true,
    "score": 0.366,
-   "tightness": 0.058
+   "tightness": 0.058,
+   "crop_says_yes": false,
+   "control_says_yes": false
   },
   {
    "picture": "tb_26",
@@ -1034,7 +1102,9 @@
    ],
    "detected": true,
    "score": 0.316,
-   "tightness": 2.318
+   "tightness": 2.318,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_27",
@@ -1074,7 +1144,9 @@
    ],
    "detected": true,
    "score": 0.421,
-   "tightness": 1.461
+   "tightness": 1.461,
+   "crop_says_yes": true,
+   "control_says_yes": true
   },
   {
    "picture": "tb_27",
@@ -1094,14 +1166,16 @@
    ],
    "detected": true,
    "score": 0.217,
-   "tightness": 0.127
+   "tightness": 0.127,
+   "crop_says_yes": true,
+   "control_says_yes": true
   }
  ],
  "pictures": [
   {
    "id": "tb_00",
    "source": "grade08_en_1342_Civic_Education_Gr_8_E__V1.pdf p107",
-   "seconds": 20.5,
+   "seconds": 22.5,
    "objects": [
     {
      "label": "woman",
@@ -1147,7 +1221,7 @@
   {
    "id": "tb_01",
    "source": "grade08_en_1765_history_G-8_E.pdf p20",
-   "seconds": 7.8,
+   "seconds": 7.3,
    "objects": [
     {
      "label": "tree",
@@ -1179,7 +1253,7 @@
   {
    "id": "tb_02",
    "source": "grade06_en_1763_History_G6_E.pdf p32",
-   "seconds": 7.6,
+   "seconds": 7.3,
    "objects": [
     {
      "label": "ziggurat",
@@ -1199,7 +1273,7 @@
   {
    "id": "tb_03",
    "source": "grade08_en_1765_history_G-8_E.pdf p59",
-   "seconds": 7.5,
+   "seconds": 7.0,
    "objects": [
     {
      "label": "person",
@@ -1231,7 +1305,7 @@
   {
    "id": "tb_04",
    "source": "grade03_en_1178_english_WB._3.pdf p55",
-   "seconds": 7.5,
+   "seconds": 6.2,
    "objects": [
     {
      "label": "boy",
@@ -1251,7 +1325,7 @@
   {
    "id": "tb_05",
    "source": "grade02_si_1742_catho_g2_S.pdf p33",
-   "seconds": 7.6,
+   "seconds": 6.1,
    "objects": [
     {
      "label": "driver",
@@ -1294,7 +1368,7 @@
   {
    "id": "tb_06",
    "source": "grade02_si_1786_Sinhala_Work_Book.pdf p20",
-   "seconds": 7.3,
+   "seconds": 6.2,
    "objects": [
     {
      "label": "girl",
@@ -1326,7 +1400,7 @@
   {
    "id": "tb_07",
    "source": "grade06_en_1773_cato_G-6-min.pdf p108",
-   "seconds": 7.5,
+   "seconds": 6.3,
    "objects": [
     {
      "label": "family",
@@ -1371,7 +1445,7 @@
   {
    "id": "tb_09",
    "source": "grade06_en_1763_History_G6_E.pdf p33",
-   "seconds": 7.7,
+   "seconds": 6.1,
    "objects": [
     {
      "label": "man",
@@ -1403,7 +1477,7 @@
   {
    "id": "tb_10",
    "source": "grade09_si_1644_science_g-9_p-II_S.pdf p163",
-   "seconds": 7.9,
+   "seconds": 6.2,
    "objects": [
     {
      "label": "river",
@@ -1434,7 +1508,7 @@
   {
    "id": "tb_11",
    "source": "grade06_si_1639_katholika_g-6_S.pdf p113",
-   "seconds": 7.7,
+   "seconds": 6.1,
    "objects": [
     {
      "label": "person",
@@ -1465,7 +1539,7 @@
   {
    "id": "tb_12",
    "source": "grade11_si_1696_desin_con_11_S.pdf p68",
-   "seconds": 7.8,
+   "seconds": 6.2,
    "objects": [
     {
      "label": "building",
@@ -1496,7 +1570,7 @@
   {
    "id": "tb_14",
    "source": "grade08_si_1618_Health_Physical_Education_G_8_Sin.pdf p97",
-   "seconds": 7.4,
+   "seconds": 6.2,
    "objects": [
     {
      "label": "man",
@@ -1529,7 +1603,7 @@
   {
    "id": "tb_15",
    "source": "grade08_en_1410_science_G8_P-I_E.pdf p108",
-   "seconds": 7.2,
+   "seconds": 6.4,
    "objects": [
     {
      "label": "analog meter",
@@ -1562,7 +1636,7 @@
   {
    "id": "tb_16",
    "source": "grade08_en_1410_science_G8_P-I_E.pdf p106",
-   "seconds": 7.6,
+   "seconds": 7.0,
    "objects": [
     {
      "label": "electrometer",
@@ -1582,7 +1656,7 @@
   {
    "id": "tb_17",
    "source": "grade08_si_1557_sinhala_G-8.pdf p121",
-   "seconds": 7.5,
+   "seconds": 7.6,
    "objects": [
     {
      "label": "man",
@@ -1628,7 +1702,7 @@
   {
    "id": "tb_18",
    "source": "grade01_si_1671_islam_gi_S.pdf p38",
-   "seconds": 7.6,
+   "seconds": 6.4,
    "objects": [
     {
      "label": "person",
@@ -1660,7 +1734,7 @@
   {
    "id": "tb_19",
    "source": "grade02_si_1784_sinhala_PB_G-2.pdf p17",
-   "seconds": 7.3,
+   "seconds": 7.1,
    "objects": [
     {
      "label": "man",
@@ -1693,7 +1767,7 @@
   {
    "id": "tb_20",
    "source": "grade08_en_1227_book.pdf p31",
-   "seconds": 7.4,
+   "seconds": 7.2,
    "objects": [
     {
      "label": "power supply",
@@ -1725,7 +1799,7 @@
   {
    "id": "tb_21",
    "source": "grade06_en_1411_health_G-6_E.pdf p157",
-   "seconds": 7.3,
+   "seconds": 6.7,
    "objects": [
     {
      "label": "traffic light",
@@ -1757,7 +1831,7 @@
   {
    "id": "tb_22",
    "source": "grade09_si_1644_science_g-9_p-II_S.pdf p119",
-   "seconds": 7.3,
+   "seconds": 6.6,
    "objects": [
     {
      "label": "graphene",
@@ -1790,7 +1864,7 @@
   {
    "id": "tb_23",
    "source": "grade03_si_1777_sinhala_PB_G-3.pdf p54",
-   "seconds": 7.5,
+   "seconds": 6.7,
    "objects": [
     {
      "label": "boy",
@@ -1836,7 +1910,7 @@
   {
    "id": "tb_24",
    "source": "grade09_si_1644_science_g-9_p-II_S.pdf p79",
-   "seconds": 7.7,
+   "seconds": 6.7,
    "objects": [
     {
      "label": "pencil",
@@ -1868,7 +1942,7 @@
   {
    "id": "tb_25",
    "source": "grade04_en_1252_english_WB_G-4.pdf p6",
-   "seconds": 7.2,
+   "seconds": 6.4,
    "objects": [
     {
      "label": "easter egg",
@@ -1901,7 +1975,7 @@
   {
    "id": "tb_26",
    "source": "grade11_en_1768_history_G-11_E.pdf p97",
-   "seconds": 7.0,
+   "seconds": 6.9,
    "objects": [
     {
      "label": "man",
@@ -1921,7 +1995,7 @@
   {
    "id": "tb_27",
    "source": "grade08_en_1449_geo_G-8_E.pdf p49",
-   "seconds": 7.0,
+   "seconds": 6.8,
    "objects": [
     {
      "label": "fish",
