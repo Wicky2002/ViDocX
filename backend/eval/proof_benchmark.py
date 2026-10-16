@@ -113,7 +113,7 @@ def page_structure(pdf_path: Path, page_index: int):
     return {"page_number": 0, "elements": kept}
 
 
-def choose_pages(n_pages: int, per_doc: int, seed: int = 5) -> list:
+def choose_pages(n_pages: int, per_doc: int, seed: int = 5, exclude: set = frozenset()) -> list:
     excluded = development_documents()
     docs = sorted(p for p in DOCS.glob("grade*_en_*.pdf") if p.name not in excluded)
     rng = random.Random(seed)
@@ -133,7 +133,7 @@ def choose_pages(n_pages: int, per_doc: int, seed: int = 5) -> list:
             if taken >= per_doc or len(chosen) >= n_pages:
                 break
             page = doc[pi]
-            if not page.get_image_info() or len(page.get_text().strip()) < 300:
+            if (pdf.name, pi + 1) in exclude or not page.get_image_info() or len(page.get_text().strip()) < 300:
                 continue
             try:
                 structure = page_structure(pdf, pi)
@@ -324,11 +324,17 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pages", type=int, default=40)
     ap.add_argument("--per-doc", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=5, help="which pages: run 4 uses a different seed, so its pages were never looked at")
+    ap.add_argument("--out", default="proof_benchmark.json")
+    ap.add_argument("--exclude", default="", help="a results file whose pages must not be used again")
     args = ap.parse_args()
     rng = random.Random(11)
 
     t0 = time.time()
-    pages = choose_pages(args.pages, args.per_doc)
+    exclude = set()
+    if args.exclude:
+        exclude = {(r["doc"], r["page"]) for r in json.loads((RESULTS / args.exclude).read_text(encoding="utf-8"))["rows"]}
+    pages = choose_pages(args.pages, args.per_doc, seed=args.seed, exclude=exclude)
     print(f"{len(pages)} pages from {len({p['doc'] for p in pages})} unseen textbooks ({time.time() - t0:.0f}s)", flush=True)
 
     from modules.cognitive_engine import local_llm
@@ -370,7 +376,8 @@ def main() -> int:
     summary_out["mcnemar_vidocx_vs"] = {c: mcnemar_exact(correct["vidocx"], correct[c]) for c in CONDITIONS if c != "vidocx"}
     summary_out["chance_accuracy"] = 0.25
 
-    (RESULTS / "proof_benchmark.json").write_text(json.dumps({"summary": summary_out, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
+    summary_out["page_seed"] = args.seed
+    (RESULTS / args.out).write_text(json.dumps({"summary": summary_out, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary_out, indent=1, ensure_ascii=False))
     return 0
 

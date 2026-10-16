@@ -125,6 +125,7 @@ ORDINAL = {
 }
 
 MAX_SPOKEN_WORDS = 35        # a node's text is quoted only this far when it is described
+GLANCE_WORDS = 12            # ...and only this far when the finger just moves past it (say "describe" for the rest)
 
 
 def quote(text: str, limit: int = MAX_SPOKEN_WORDS) -> str:

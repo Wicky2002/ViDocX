@@ -1,0 +1,2593 @@
+{
+ "summary": {
+  "pages": 40,
+  "documents": [
+   "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "grade06_en_1254_english_PB_G-6.pdf",
+   "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "grade08_en_1769_katholika_G-8_E.pdf",
+   "grade09_en_1258_ICT_reading_G-9_E.pdf",
+   "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "grade10_en_642_Chapter_07_-_E.pdf",
+   "grade10_en_650_Unit_14_Sports.pdf",
+   "grade10_en_653_chap_-2.pdf",
+   "grade10_en_653_chap_-_10_new.pdf",
+   "grade10_en_653_chap_8_new.pdf",
+   "grade11_en_1230_book.pdf",
+   "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf"
+  ],
+  "questions": 134,
+  "reader": "unsloth/Qwen2.5-3B-Instruct-bnb-4bit",
+  "conditions": {
+   "linear": {
+    "correct": 23,
+    "n": 134,
+    "accuracy": 0.172,
+    "ci95": [
+     0.117,
+     0.244
+    ],
+    "said_cannot_tell": 88,
+    "wrong_guesses": 23,
+    "mean_words_heard": 179.0,
+    "by_type": {
+     "count": {
+      "correct": 6,
+      "n": 40,
+      "accuracy": 0.15
+     },
+     "down": {
+      "correct": 13,
+      "n": 39,
+      "accuracy": 0.333
+     },
+     "right": {
+      "correct": 1,
+      "n": 15,
+      "accuracy": 0.067
+     },
+     "where": {
+      "correct": 3,
+      "n": 40,
+      "accuracy": 0.075
+     }
+    }
+   },
+   "summary": {
+    "correct": 13,
+    "n": 134,
+    "accuracy": 0.097,
+    "ci95": [
+     0.058,
+     0.159
+    ],
+    "said_cannot_tell": 107,
+    "wrong_guesses": 14,
+    "mean_words_heard": 128.6,
+    "by_type": {
+     "count": {
+      "correct": 5,
+      "n": 40,
+      "accuracy": 0.125
+     },
+     "down": {
+      "correct": 5,
+      "n": 39,
+      "accuracy": 0.128
+     },
+     "right": {
+      "correct": 1,
+      "n": 15,
+      "accuracy": 0.067
+     },
+     "where": {
+      "correct": 2,
+      "n": 40,
+      "accuracy": 0.05
+     }
+    }
+   },
+   "retina": {
+    "correct": 69,
+    "n": 134,
+    "accuracy": 0.515,
+    "ci95": [
+     0.431,
+     0.598
+    ],
+    "said_cannot_tell": 55,
+    "wrong_guesses": 10,
+    "mean_words_heard": 49.7,
+    "by_type": {
+     "count": {
+      "correct": 26,
+      "n": 40,
+      "accuracy": 0.65
+     },
+     "down": {
+      "correct": 3,
+      "n": 39,
+      "accuracy": 0.077
+     },
+     "right": {
+      "correct": 4,
+      "n": 15,
+      "accuracy": 0.267
+     },
+     "where": {
+      "correct": 36,
+      "n": 40,
+      "accuracy": 0.9
+     }
+    }
+   },
+   "vidocx": {
+    "correct": 94,
+    "n": 134,
+    "accuracy": 0.701,
+    "ci95": [
+     0.619,
+     0.772
+    ],
+    "said_cannot_tell": 31,
+    "wrong_guesses": 9,
+    "mean_words_heard": 70.9,
+    "by_type": {
+     "count": {
+      "correct": 26,
+      "n": 40,
+      "accuracy": 0.65
+     },
+     "down": {
+      "correct": 22,
+      "n": 39,
+      "accuracy": 0.564
+     },
+     "right": {
+      "correct": 10,
+      "n": 15,
+      "accuracy": 0.667
+     },
+     "where": {
+      "correct": 36,
+      "n": 40,
+      "accuracy": 0.9
+     }
+    }
+   }
+  },
+  "mcnemar_vidocx_vs": {
+   "linear": {
+    "only_first": 78,
+    "only_second": 7,
+    "p": 2.7959374761947534e-16
+   },
+   "summary": {
+    "only_first": 84,
+    "only_second": 3,
+    "p": 1.4194419311409955e-21
+   },
+   "retina": {
+    "only_first": 26,
+    "only_second": 1,
+    "p": 4.172325134277344e-07
+   }
+  },
+  "chance_accuracy": 0.25
+ },
+ "rows": [
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 5,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "bottom-left",
+    "bottom",
+    "bottom-right",
+    "middle"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 5,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "4",
+    "3",
+    "1",
+    "2"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 5,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “4. Ladies Fingers 5. Sweet Potato”?",
+   "options": [
+    "the paragraph beginning “13. Grape 14. Corn 15. Lemon”",
+    "a picture",
+    "the heading beginning “Reading”",
+    "the paragraph beginning “7. Cucumber 8. Broccoli 9. Celery”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “4. Ladies Fingers 5. Sweet Potato 6. Cauliflower”. under “Reading”. You asked what is to the right. Right: a figure.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 5,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “4. Ladies Fingers 5. Sweet Potato”?",
+   "options": [
+    "the paragraph beginning “13. Grape 14. Corn 15. Lemon”",
+    "the table beginning “65”",
+    "the heading beginning “11 24”",
+    "the paragraph beginning “1. Pumpkin 2. Potato 3. Carrot”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “4. Ladies Fingers 5. Sweet Potato 6. Cauliflower”. under “Reading”. You asked what is below. Below: a figure.",
+   "linear": 1,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 8,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "bottom-left",
+    "middle",
+    "top",
+    "left"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 8,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "0",
+    "1",
+    "5"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 8,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning ““Before” and “After” Read these examples.”?",
+   "options": [
+    "the paragraph beginning “Refer to the picture and complete”",
+    "the heading beginning “Activity 9”",
+    "a picture",
+    "the table beginning “68”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: ““Before” and “After” Read these examples. • I have my breakfast. I go to school. I have my breakfast before I go to school. • My father returns home from work. He does some exercises. ...”. under “Writing”. You asked what is below. Below: table: 68.",
+   "linear": 4,
+   "summary": 3,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 9,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "bottom-right",
+    "top",
+    "left",
+    "top-left"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 9,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "1",
+    "3",
+    "0",
+    "4"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 0,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 9,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “There are many insects living around”?",
+   "options": [
+    "the table beginning “69”",
+    "the heading beginning “Reading”",
+    "a picture",
+    "the heading beginning “Activity 10”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “There are many insects living around us that are harmful to our health. Mosquitoes spread diseases like dengue and malaria. Destroying mosquito breeding grounds is the best prevention method. Houseflies contaminate food and cause food ...”. under “Prevention is Better than Cure”. You asked what is to the right. Right: a paragraph: “Animals help to keep the balance in nature. At the same time, animals could pose health hazards to people. We have to be aware of these dangers to prevent them. Household pets like dogs and ...”.",
+   "linear": 0,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade07_en_748_Unit_6_-_Better_be_safe_than_sorry_-_ok.pdf",
+   "page": 9,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “There are many insects living around”?",
+   "options": [
+    "the paragraph beginning “Animals help to keep the balance”",
+    "the paragraph beginning “Insects like bees and wasps sometimes”",
+    "the heading beginning “Prevention is Better than Cure”",
+    "the table beginning “Please brush your teeth You must”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “There are many insects living around us that are harmful to our health. Mosquitoes spread diseases like dengue and malaria. Destroying mosquito breeding grounds is the best prevention method. Houseflies contaminate food and cause food ...”. under “Prevention is Better than Cure”. You asked what is below. Below: a paragraph: “Insects like bees and wasps sometimes sting people. It is best to see a doctor because some people develop allergic reactions due to the venom that is injected by the sting”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 61,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "left",
+    "top-right",
+    "middle",
+    "bottom-left"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 61,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "1",
+    "4",
+    "0",
+    "2"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 61,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “• opposing players gain simultaneous possession”?",
+   "options": [
+    "the paragraph beginning “It is very important that netball”",
+    "the paragraph beginning “Figure 5.5 - Tossing the ball”",
+    "a picture",
+    "the paragraph beginning “For Free Distribution.”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “• opposing players gain simultaneous possession of the ball with either or both hands; • opposing players simultaneously knock the ball out of court; • opposing players are simultaneously offside, one in possession of or ...”. under “A toss up is taken when”. You asked what is below. Below: a figure.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 34,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "bottom-right",
+    "right",
+    "top-right",
+    "top"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 34,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "2",
+    "4",
+    "0"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 34,
+   "type": "down",
+   "q": "What is directly below the heading beginning “Steps to overcome problems”?",
+   "options": [
+    "the paragraph beginning “1. Achieve a high level of”",
+    "the heading beginning “Middle age- period between 40 to”",
+    "the heading beginning “Physical needs”",
+    "the paragraph beginning “The age group between 40 years”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top left: a heading: “Steps to overcome problems”. You asked what is below. Below: a paragraph: “1. Achieve a high level of education 2. Obtain necessary qualifications for suitable employment 3. Develop skills to get an additional income 4. Have an aim in life 5. Good time management 6. Lead a ...”.",
+   "linear": 0,
+   "summary": 0,
+   "retina": 4,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 160,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "right",
+    "bottom-right",
+    "top",
+    "middle"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 160,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "2",
+    "0",
+    "1",
+    "4"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 0,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade11_en_1380_Health_physical_G-11-_Inner_V3.pdf",
+   "page": 160,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Type 1 lever”?",
+   "options": [
+    "a picture",
+    "the heading beginning “Gliding Joint”",
+    "the paragraph beginning “Figure 13.7”",
+    "the paragraph beginning “Effort - energy is supplied by”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “Type 1 lever”. under “Gliding Joint”. You asked what is below. Below: a figure.",
+   "linear": 0,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_653_chap_-2.pdf",
+   "page": 5,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "bottom-right",
+    "middle",
+    "top-left",
+    "right"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_653_chap_-2.pdf",
+   "page": 5,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "5",
+    "3",
+    "0",
+    "1"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_653_chap_-2.pdf",
+   "page": 5,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “The period from one month to”?",
+   "options": [
+    "the paragraph beginning “Mother should spend more time with”",
+    "the heading beginning “Infant stage (from 1 month to”",
+    "the paragraph beginning “During this stage it is vital”",
+    "a picture"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “The period from one month to twelve months is considered as the infant stage. During this stage a baby shows rapid physical and mental development while adapting to the social environment”. under “Infant stage (from 1 month to 12 months)”. You asked what is to the right. Right: a figure.",
+   "linear": 3,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_653_chap_-2.pdf",
+   "page": 5,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “The period from one month to”?",
+   "options": [
+    "the paragraph beginning “6. Breast feeding strengthens the bond”",
+    "the paragraph beginning “During this stage it is vital”",
+    "the paragraph beginning “Mother should spend more time with”",
+    "a picture"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “The period from one month to twelve months is considered as the infant stage. During this stage a baby shows rapid physical and mental development while adapting to the social environment”. under “Infant stage (from 1 month to 12 months)”. You asked what is below. Below: a paragraph: “During this stage it is vital for the mother to take a well-balanced diet as it affects the baby directly. The diet should be rich in vitamin D and calcium. The mother’s mental state affects ...”.",
+   "linear": 3,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_653_chap_-2.pdf",
+   "page": 7,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "bottom",
+    "top-left",
+    "top-right",
+    "top"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_653_chap_-2.pdf",
+   "page": 7,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "1",
+    "4",
+    "3",
+    "5"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 0,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_653_chap_-2.pdf",
+   "page": 7,
+   "type": "right",
+   "q": "What is directly to the right of the heading beginning “Physical and psycho-social needs in early”?",
+   "options": [
+    "the heading beginning “Early childhood (from 1 year to”",
+    "the paragraph beginning “The period from 1 year to”",
+    "the table beginning “Physical needs.: Psycho-social needs. 1. Nutrition”",
+    "the paragraph beginning “Table 2.3”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a heading: “Physical and psycho-social needs in early childhood”. You asked what is to the right. Right: a paragraph: “Table 2.3”.",
+   "linear": 2,
+   "summary": 3,
+   "retina": 2,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_653_chap_-2.pdf",
+   "page": 7,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “The period from 1 year to”?",
+   "options": [
+    "the paragraph beginning “Figure 2.4”",
+    "the table beginning “Physical needs.: Psycho-social needs. 1. Nutrition”",
+    "the paragraph beginning “Table 2.3”",
+    "a picture"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top: a paragraph: “The period from 1 year to 5 years of a child’s life is called the early childhood. During this period the child begins to walk and gains experience by exploring the environment”. under “Early childhood (from 1 year to 5 years)”. You asked what is below. Below: a figure.",
+   "linear": 0,
+   "summary": 2,
+   "retina": 4,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 11,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "right",
+    "top",
+    "bottom-left",
+    "left"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 11,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "1",
+    "4",
+    "2",
+    "3"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 2,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 11,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “1. Write an article on St.”?",
+   "options": [
+    "the paragraph beginning “Just as St. Luke, we must”",
+    "the heading beginning “For Life”",
+    "the paragraph beginning “Messenger (newspaper).”",
+    "the paragraph beginning “And when he had seen the”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “1. Write an article on St. Luke. 2. Send your article to the children’s corner of the Catholic”. under “Activity”. You asked what is below. Below: a paragraph: “Messenger (newspaper)”.",
+   "linear": 1,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 86,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "top-right",
+    "top-left",
+    "bottom-right",
+    "middle"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 86,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "2",
+    "0",
+    "1",
+    "4"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 2,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 86,
+   "type": "down",
+   "q": "What is directly below the heading beginning “Church’s Teaching on Vows”?",
+   "options": [
+    "the paragraph beginning “Today a vow is similar to”",
+    "the paragraph beginning “promises.”",
+    "the paragraph beginning “When you make a vow to”",
+    "the paragraph beginning “Vow is a deliberate promise, made”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top left: a heading: “Church’s Teaching on Vows”. You asked what is below. Below: a paragraph: “Vow is a deliberate promise, made to God to do something extra that pleases God. Therefore a vow should be made after due consideration. The non fulfilment of a vow could be a serious wrong”.",
+   "linear": 0,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 63,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "left",
+    "top",
+    "bottom-left",
+    "bottom"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 0,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 63,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "0",
+    "3",
+    "1",
+    "2"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 63,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “x Holy Spirit”?",
+   "options": [
+    "the paragraph beginning “And the angel said to her,”",
+    "the heading beginning “Confirmation in the History of Salvation”",
+    "the paragraph beginning “Do not cast me away from”",
+    "the paragraph beginning “Jesus was conceived by the Holy”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “x Holy Spirit”. under “Confirmation in the History of Salvation”. You asked what is to the right. Right: a paragraph: “Do not cast me away from your presence, and do not take your holy spirit from me. (Psalm 51:11)”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 63,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Do not cast me away from”?",
+   "options": [
+    "the paragraph beginning “And the angel said to her,”",
+    "the heading beginning “Holy Spirit in the Life of”",
+    "the paragraph beginning “Jesus was conceived by the Holy”",
+    "the paragraph beginning “Then the LORD came down in”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “Do not cast me away from your presence, and do not take your holy spirit from me. (Psalm 51:11)”. under “Confirmation in the History of Salvation”. You asked what is below. Below: a heading: “Holy Spirit in the Life of Lord Jesus”.",
+   "linear": 0,
+   "summary": 2,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 8,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "top",
+    "bottom-right",
+    "bottom",
+    "right"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 8,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "1",
+    "0",
+    "2",
+    "3"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 8,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “• Traditional Sri Lankan sport. •”?",
+   "options": [
+    "the heading beginning “Badminton”",
+    "the paragraph beginning “• 6 players. • Teams separated”",
+    "the heading beginning “Volleyball”",
+    "the paragraph beginning “Now write a paragraph about your”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “• Traditional Sri Lankan sport. • 16 players. • All players play an innings. • Hits a ball with a bamboo stick”. under “Elle”. You asked what is to the right. Right: a paragraph: “• 6 players. • Teams separated by a net. • Indoor or outdoor. • Scores by ”grounding” the ball in opposing team’s court. • Both men and women play. • Game ends after scoring 25 ...”.",
+   "linear": 2,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 8,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “• Played with a racket and”?",
+   "options": [
+    "the paragraph beginning “146 For free distribution”",
+    "the paragraph beginning “• 6 players. • Teams separated”",
+    "the paragraph beginning “• Traditional Sri Lankan sport. •”",
+    "the heading beginning “Activity 06”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “• Played with a racket and a shuttlecock. • Singles or doubles. • Rectangular court divided by a net. • Mostly an indoor game. • Game ends at 21 points”. under “Badminton”. You asked what is below. Below: a heading: “Activity 06”.",
+   "linear": 3,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 7,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "middle",
+    "top-left",
+    "bottom-right",
+    "bottom"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 7,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "4",
+    "1",
+    "2",
+    "0"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 7,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Netball was derived from basketball. This”?",
+   "options": [
+    "the paragraph beginning “145 For free distribution”",
+    "the paragraph beginning “You may make use of the”",
+    "the heading beginning “Basketball”",
+    "the paragraph beginning “• First played in U.S.A. •”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top: a paragraph: “Netball was derived from basketball. This game originated in England in 1890s. Netball can be played both as an indoor and an outdoor game. It is played in a rectangular court with two goal rings ...”. You asked what is below. Below: a paragraph: “You may make use of the facts given below in your speeches”.",
+   "linear": 4,
+   "summary": 2,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 5,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "bottom-right",
+    "middle",
+    "left",
+    "right"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 5,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "5",
+    "0",
+    "2",
+    "3"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_650_Unit_14_Sports.pdf",
+   "page": 5,
+   "type": "down",
+   "q": "What is directly below the heading beginning “Uduwela M.V. beats Heenwella M.V. by”?",
+   "options": [
+    "the paragraph beginning “Uduwela Maha Vidyalaya beat Heenwella Maha”",
+    "the heading beginning “School Cricket”",
+    "the heading beginning “Activity 04”",
+    "the paragraph beginning “Read this newspaper article and use”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a heading: “Uduwela M.V. beats Heenwella M.V. by 17 runs in the one day encounter”. You asked what is below. Below: a figure.",
+   "linear": 2,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 7,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "top",
+    "bottom-right",
+    "bottom",
+    "middle"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 7,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "2",
+    "0",
+    "4"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 7,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “4. Find rhyming words. a) moon”?",
+   "options": [
+    "the paragraph beginning “Read the poem and answer the”",
+    "the heading beginning “Activity 8”",
+    "the paragraph beginning “6. Find the suitable word to”",
+    "the paragraph beginning “1. What is the poem about?”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “4. Find rhyming words. a) moon - b) night - c) fly- d) past- 5. What is the name of the poet?”. under “Activity 8”. You asked what is below. Below: a paragraph: “6. Find the suitable word to describe the following. (runaway, windy, frosty, silvery) a) …………………………. night c) ………………………… moon b) ………………………… white d) ………………………… stars”.",
+   "linear": 4,
+   "summary": 1,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 11,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "bottom-left",
+    "top",
+    "middle",
+    "left"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 11,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "2",
+    "1",
+    "4",
+    "0"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 11,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “1. You ………… eat or drink.”?",
+   "options": [
+    "the paragraph beginning “a. You should hire a three-wheeler.”",
+    "the paragraph beginning “5. I have no time to”",
+    "the paragraph beginning “1. You ……….. wear a swimming”",
+    "the table beginning “35”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “1. You ………… eat or drink. 2. You …… return the books on time. 3. You ………handle the books with care. 4. You ………… scribble on the books”. You asked what is to the right. Right: a paragraph: “1. You ……….. wear a swimming costume. 2. You ………….. run. 3. You…………..obey the lifeguards. 4. You………….. push your friends into the water”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 11,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “1. You ………… eat or drink.”?",
+   "options": [
+    "the paragraph beginning “5. I have no time to”",
+    "the paragraph beginning “3) Match the information in column”",
+    "the paragraph beginning “2) Fill in the blanks with”",
+    "the paragraph beginning “1) You must not park vehicles”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “1. You ………… eat or drink. 2. You …… return the books on time. 3. You ………handle the books with care. 4. You ………… scribble on the books”. You asked what is below. Below: a paragraph: “3) Match the information in column A with column B”.",
+   "linear": 2,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 5,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "left",
+    "middle",
+    "right",
+    "top-left"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 5,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "2",
+    "4",
+    "3",
+    "1"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 5,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “There …………… more friends There …………..”?",
+   "options": [
+    "the paragraph beginning “Start like this. Once there was”",
+    "the paragraph beginning “Once upon a time there was”",
+    "a picture",
+    "the paragraph beginning “Read the story and fill in”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “There …………… more friends There ………….. more dreams There will be many moments of happiness!”. under “Merryland”. You asked what is to the right. Right: a figure.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 5,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “There will be no wars There”?",
+   "options": [
+    "the paragraph beginning “Read the story and fill in”",
+    "the paragraph beginning “Once upon a time there was”",
+    "the paragraph beginning “There …………… more friends There …………..”",
+    "the heading beginning “Merryland”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Left: a paragraph: “There will be no wars There will be no foes There ……..………… many moments of happiness!”. under “Merryland”. You asked what is below. Below: a paragraph: “There …………… more friends There ………….. more dreams There will be many moments of happiness!”.",
+   "linear": 2,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_653_chap_-_10_new.pdf",
+   "page": 30,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "top",
+    "top-left",
+    "right",
+    "top-right"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 0,
+   "summary": 0,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_653_chap_-_10_new.pdf",
+   "page": 30,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "5",
+    "0",
+    "1"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 0,
+   "summary": 0,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_653_chap_-_10_new.pdf",
+   "page": 30,
+   "type": "down",
+   "q": "What is directly below the heading beginning “How to carry an injured person”?",
+   "options": [
+    "the paragraph beginning “This method can be used to”",
+    "the paragraph beginning “219”",
+    "the paragraph beginning “2. Make the patient sit on”",
+    "the paragraph beginning “Figure 10.31”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a heading: “How to carry an injured person seated on a chair”. You asked what is below. Below: a paragraph: “This method can be used to lift or carry an injured person who is in critical condition (e.g: when carrying up or down a narrow corridor)”.",
+   "linear": 0,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_653_chap_-_10_new.pdf",
+   "page": 16,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "right",
+    "top",
+    "top-right",
+    "bottom"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_653_chap_-_10_new.pdf",
+   "page": 16,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "2",
+    "0",
+    "5"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 2,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_653_chap_-_10_new.pdf",
+   "page": 16,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “• Always identify possible disasters well”?",
+   "options": [
+    "the heading beginning “Activity ”",
+    "the paragraph beginning “You will have to face various”",
+    "the paragraph beginning “Design a card with important telephone”",
+    "the paragraph beginning “Figure 10.10”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top: a paragraph: “• Always identify possible disasters well in advance. • Always select safe places for living. • Always keep additional dry rations, drinking water, medicine and first aid for use in an emergency. • Be informed ...”. under “Precautions that can be taken to mitigate the ...”. You asked what is below. Below: a paragraph: “Figure 10.10”.",
+   "linear": 3,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_653_chap_-_10_new.pdf",
+   "page": 7,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "top-right",
+    "bottom-left",
+    "top",
+    "bottom"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_653_chap_-_10_new.pdf",
+   "page": 7,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "4",
+    "0",
+    "3",
+    "2"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 15,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "bottom-left",
+    "top",
+    "top-right",
+    "bottom-right"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 1,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 15,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "5",
+    "2",
+    "0",
+    "1"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 15,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “The fallopian tubes are located closer”?",
+   "options": [
+    "the heading beginning “Ovaries”",
+    "the paragraph beginning “The uterus is a hollow muscular”",
+    "the paragraph beginning “Figure 8.7 - Cross section of”",
+    "the heading beginning “Womb/uterus”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “The fallopian tubes are located closer to the ovaries and it is about 10 cm in length. It is a narrow tube connecting the ovaries to the uterus. The fallopian tube takes the shape of ...”. under “Fallopian tubes (uterine tubes)”. You asked what is below. Below: a heading: “Womb/uterus”.",
+   "linear": 1,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 14,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "middle",
+    "bottom",
+    "top-right",
+    "bottom-right"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 14,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "0",
+    "3",
+    "4",
+    "1"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 14,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Activity  What are the changes”?",
+   "options": [
+    "the paragraph beginning “164”",
+    "the paragraph beginning “Fallopian tube”",
+    "the paragraph beginning “The female reproductive system consists of”",
+    "the heading beginning “Reproductive system”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top: a paragraph: “Activity  What are the changes we can do in our day to day life, in order to avoid heart attacks and strokes?”. You asked what is below. Below: a heading: “Reproductive system”.",
+   "linear": 2,
+   "summary": 2,
+   "retina": 4,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 17,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "middle",
+    "top-left",
+    "bottom-left",
+    "top"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 17,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "0",
+    "1",
+    "4"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_653_chap_8_new.pdf",
+   "page": 17,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Figure 8.9 - Cross section of”?",
+   "options": [
+    "the paragraph beginning “Ejaculatory duct”",
+    "the paragraph beginning “Testes Urethra”",
+    "the paragraph beginning “The testes are suspended outside the”",
+    "the heading beginning “Testes”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “Figure 8.9 - Cross section of male reproductive System”. under “Male reproductive System consists of the following parts.”. You asked what is below. Below: a paragraph: “The testes are suspended outside the body in a sac, called the scrotum. The testes are on the outside because the temperature of the testicles must be lower than the rest of the body for ...”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 101,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "top-left",
+    "right",
+    "middle",
+    "left"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 101,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "4",
+    "1",
+    "0"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 101,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “My sister got up.”?",
+   "options": [
+    "the paragraph beginning “2. ......................................................................................”",
+    "a picture",
+    "the paragraph beginning “Direct Speech Reported Speech Simple Past”",
+    "the heading beginning “Writing”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “My sister got up”. under “Writing”. You asked what is to the right. Right: a figure.",
+   "linear": 2,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 101,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Direct Speech Reported Speech Simple Past”?",
+   "options": [
+    "the paragraph beginning “85 For free distribution”",
+    "the paragraph beginning “Activity 14”",
+    "the paragraph beginning “Report what Kavindu said to his”",
+    "the paragraph beginning “Report what Kavindu’s friends asked.”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top: a paragraph: “Direct Speech Reported Speech Simple Past Past Perfect / Simple Past Present Perfect Past Perfect”. under “Reported Speech”. You asked what is below. Below: a paragraph: “Activity 14”.",
+   "linear": 1,
+   "summary": 1,
+   "retina": 4,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 93,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "bottom",
+    "right",
+    "top-left",
+    "bottom-right"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 93,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "4",
+    "0",
+    "3",
+    "1"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 93,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “When we study the history of”?",
+   "options": [
+    "a picture",
+    "the paragraph beginning “Given below is the article shown”",
+    "the heading beginning “Reading”",
+    "the paragraph beginning “Complete the following collective nouns. ■”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “When we study the history of the world, we can see that many religious leaders, political leaders and social activists lived simple lives as minimalists. This quality attracted many disciples and followers around the world”. under “Reading”. You asked what is to the right. Right: a figure.",
+   "linear": 4,
+   "summary": 3,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 93,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “When we study the history of”?",
+   "options": [
+    "the heading beginning “Writing”",
+    "the paragraph beginning “Mahathma Gandhi is considered as the”",
+    "a picture",
+    "the paragraph beginning “Activity 7”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “When we study the history of the world, we can see that many religious leaders, political leaders and social activists lived simple lives as minimalists. This quality attracted many disciples and followers around the world”. under “Reading”. You asked what is below. Below: a paragraph: “Mahathma Gandhi is considered as the Father of the Nation by the Indians. He was an inspiring philosopher and a leader who led a simple life. Gandhi was actually born into an affluent family and ...”.",
+   "linear": 2,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 134,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "bottom-left",
+    "middle",
+    "bottom-right",
+    "left"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 134,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "5",
+    "1",
+    "3",
+    "2"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade11_en_1230_book.pdf",
+   "page": 134,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “e.g.:- I’ll need...… I want…......”?",
+   "options": [
+    "a picture",
+    "the paragraph beginning “■ The Future Continuous tense is”",
+    "the heading beginning “Future Tense”",
+    "the paragraph beginning “For free distribution 118”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top left: a paragraph: “e.g.:- I’ll need...… I want…”. under “Reading”. You asked what is below. Below: a figure.",
+   "linear": 0,
+   "summary": 1,
+   "retina": 4,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 86,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "bottom-left",
+    "top-left",
+    "middle",
+    "bottom"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 86,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "2",
+    "3",
+    "5",
+    "0"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 86,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “Address : .................................................................................”?",
+   "options": [
+    "the heading beginning “Olympic Quiz Lotus Airways P. O.”",
+    "the heading beginning “:ULWH\u0003WKH\u0003QXPEHUV”",
+    "the paragraph beginning “Send in your answer to:”",
+    "the paragraph beginning “Name : .................................................................................”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “Address :”. under “Olympic Quiz Lotus Airways P. O. Box: 1315 ...”. You asked what is to the right. Right: a heading: “Olympic Quiz Lotus Airways P. O. Box: 1315 Jetty Street Colombo 02”.",
+   "linear": 4,
+   "summary": 2,
+   "retina": 0,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 86,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “School : .................................................................................”?",
+   "options": [
+    "the heading beginning “:ULWH\u0003WKH\u0003QXPEHUV”",
+    "the paragraph beginning “Send in your answer to:”",
+    "the heading beginning “/(6621 6SRUWV\u0003DQG\u0003+REELHV”",
+    "the paragraph beginning “Write your address ( ) answer”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “School :”. under “Olympic Quiz Lotus Airways P. O. Box: 1315 ...”. You asked what is below. Below: a heading: “:ULWH\u0003WKH\u0003QXPEHUV”.",
+   "linear": 4,
+   "summary": 1,
+   "retina": 4,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 85,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "middle",
+    "bottom",
+    "left",
+    "right"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 85,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "0",
+    "2",
+    "5",
+    "1"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 85,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Sinclair was the opening batsman. He”?",
+   "options": [
+    "the heading beginning “7 81,7\u0003\u0010\u0003\u0019”",
+    "the paragraph beginning “S. Jayasuriya c Parore b Oram”",
+    "the paragraph beginning “Venue:”",
+    "the paragraph beginning “Date:”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top: a paragraph: “Sinclair was the opening batsman. He was caught by Sangakkara off the bowling of Dharmasena. He scored twenty runs for New Zealand”. under “/RRN\u0003DQG\u0003ZULWH”. You asked what is below. Below: a paragraph: “S. Jayasuriya c Parore b Oram 38”.",
+   "linear": 1,
+   "summary": 1,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 33,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "top-left",
+    "top-right",
+    "bottom-left",
+    "left"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 33,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "0",
+    "1",
+    "3",
+    "5"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 2,
+   "summary": 2,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 33,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “3. Sinhala and Tamil New Year”?",
+   "options": [
+    "the paragraph beginning “1. Vesak is celebrated by the”",
+    "the paragraph beginning “3. ––––––––––––––––––––––––––––––––––––––––––––––––––––––––––.”",
+    "the paragraph beginning “- 25 -”",
+    "the paragraph beginning “c. is celebrated / December”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top left: a paragraph: “3. Sinhala and Tamil New Year”. under “5HDG\u0003DQG\u0003PDWFK”. You asked what is to the right. Right: a paragraph: “c. is celebrated / December”.",
+   "linear": 4,
+   "summary": 1,
+   "retina": 4,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade05_en_1183_English_WB_Gra.-5_Part-I.pdf",
+   "page": 33,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “d. is celebrated / the Buddhists”?",
+   "options": [
+    "the heading beginning “/(6621 )HVWLYDOV”",
+    "the paragraph beginning “a. is celebrated / April”",
+    "the paragraph beginning “e. is celebrated / the Muslims”",
+    "the paragraph beginning “by - people”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Right: a paragraph: “d. is celebrated / the Buddhists”. under “5HDG\u0003DQG\u0003PDWFK”. You asked what is below. Below: a paragraph: “e. is celebrated / the Muslims”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 181,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "bottom-left",
+    "top",
+    "middle",
+    "left"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 181,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 0,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 181,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “● The magnitude of the resultant”?",
+   "options": [
+    "the paragraph beginning “● If the magnitudes of two”",
+    "the paragraph beginning “● The single force acting in”",
+    "the paragraph beginning “Newton balance BQOD QEvd நியூற்றன்‌ தராசு”",
+    "the paragraph beginning “● The resultant of two inclined”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top: a paragraph: “● The magnitude of the resultant of two forces acting in the same direction is the sum of the two forces. Direction of the resultant is the direction of an individual forces”. under “Summary”. You asked what is below. Below: a figure.",
+   "linear": 0,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 162,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "top-right",
+    "top",
+    "middle",
+    "bottom-right"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 162,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "1",
+    "4",
+    "3",
+    "2"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 162,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “sweat (water, salt)”?",
+   "options": [
+    "the paragraph beginning “• Anabolism The process of synthesis”",
+    "the paragraph beginning “Plants release CO2 during respiration, O2”",
+    "the paragraph beginning “Organisms fulfil their requirements (food, protection,”",
+    "a picture"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top left: a paragraph: “sweat (water, salt)”. You asked what is to the right. Right: a figure.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 162,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “The main excretory materials of organisms”?",
+   "options": [
+    "the paragraph beginning “Plants release CO2 during respiration, O2”",
+    "the heading beginning “Figure 8.11- Different ways of excretion”",
+    "a picture",
+    "the heading beginning “For extra knowledge.”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “The main excretory materials of organisms are urea, salts, CO2 and water. There are organ systems present in the organism body for excretion. Nitrogenous excretion of human mainly takes place by the kidney”. under “Figure 8.11- Different ways of excretion of a ...”. You asked what is below. Below: a paragraph: “Plants release CO2 during respiration, O2 during photosynthesis through lenticels and stomata of the leaves. That can be referred to as excretion too”.",
+   "linear": 3,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 100,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "right",
+    "top-right",
+    "top",
+    "top-left"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 100,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "0",
+    "1",
+    "2",
+    "5"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 1,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 100,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “Consider the case of striking on”?",
+   "options": [
+    "the paragraph beginning “Since his feet were in contact”",
+    "the paragraph beginning “The action of the talcum powder”",
+    "a picture",
+    "the paragraph beginning “Figure 4.4 - Striking a carom”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top left: a paragraph: “Consider the case of striking on the carom disc on a carom board with your fingernail as shown in Figure 4.4. Then the disc would move a short distance and come to rest. If we ...”. You asked what is to the right. Right: a figure.",
+   "linear": 4,
+   "summary": 3,
+   "retina": 1,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade10_en_1336_science_G-10_P-I_E.pdf",
+   "page": 100,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Consider the case of striking on”?",
+   "options": [
+    "the paragraph beginning “Now suppose that the above passenger”",
+    "the paragraph beginning “The action of the talcum powder”",
+    "the paragraph beginning “Since his feet were in contact”",
+    "a picture"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top left: a paragraph: “Consider the case of striking on the carom disc on a carom board with your fingernail as shown in Figure 4.4. Then the disc would move a short distance and come to rest. If we ...”. You asked what is below. Below: a paragraph: “The action of the talcum powder on the board is to reduce the resistive forces exerted on the disc by the carom board. The resistive force that opposes the motion of an object on a ...”.",
+   "linear": 3,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 78,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "top-left",
+    "bottom-right",
+    "middle",
+    "bottom-left"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 78,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "5",
+    "6",
+    "0"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 2,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 78,
+   "type": "right",
+   "q": "What is directly to the right of the paragraph beginning “N Y U N S”?",
+   "options": [
+    "the paragraph beginning “I A N R Y”",
+    "the paragraph beginning “64 For free distribution”",
+    "the paragraph beginning “Find and write the words.”",
+    "the paragraph beginning “Sunday”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top left: a paragraph: “N Y U N S”. under “Writing”. You asked what is to the right. Right: a paragraph: “I A N R Y”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 78,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “Sunday (afternoon) Writing Activity 4”?",
+   "options": [
+    "the paragraph beginning “Sunday”",
+    "the paragraph beginning “I A N R Y”",
+    "the paragraph beginning “N Y U N S”",
+    "the paragraph beginning “Can you remember these phrases? Write”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “Sunday (afternoon) Writing Activity 4”. under “Writing”. You asked what is below. Below: a paragraph: “Can you remember these phrases? Write similar phrases against each of the followings. On Monday e.g. :- on Tuesday In the evening ………………………………. In December ………………………………. At 7.00 a.m. ………………………………”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 108,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "top-right",
+    "middle",
+    "right",
+    "bottom-right"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 108,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "0",
+    "5",
+    "4",
+    "2"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 108,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “• Some adverbs have the same”?",
+   "options": [
+    "the paragraph beginning “The sun shines brightly. The children”",
+    "the paragraph beginning “2)It is a hard work. (adjective)”",
+    "the paragraph beginning “- fast - early - hard”",
+    "the paragraph beginning “94 For free distribution”"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Top: a paragraph: “• Some adverbs have the same form as adjectives”. You asked what is below. Below: a paragraph: “- fast - early - hard - late - daily e.g. :- 1) Ramesh is a fast runner. (adjective) He ran fast. (adverb)”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 37,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "right",
+    "top",
+    "middle",
+    "bottom"
+   ],
+   "answer": 2,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 37,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "2",
+    "4",
+    "3",
+    "1"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade06_en_1254_english_PB_G-6.pdf",
+   "page": 37,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “● What is on the table?”?",
+   "options": [
+    "a picture",
+    "the paragraph beginning “● What is in your bag?”",
+    "the paragraph beginning “23 For free distribution”",
+    "the heading beginning “Speaking”"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom left: a paragraph: “● What is on the table? ● What is on the cupboard?”. under “Speaking”. You asked what is below. Below: a paragraph: “● What is in your bag? ● What is in the classroom?”.",
+   "linear": 1,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 9,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "right",
+    "bottom",
+    "middle",
+    "left"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 9,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "1",
+    "0",
+    "4",
+    "2"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 1,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 9,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “V Can the required capital be”?",
+   "options": [
+    "the paragraph beginning “Macro analysis refers to the selection”",
+    "the paragraph beginning “Considering the factors under macro analysis,”",
+    "the paragraph beginning “For free distribution 99”",
+    "the paragraph beginning “V Is there the ability to”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “V Can the required capital be found?”. under “Macro analysis”. You asked what is below. Below: a paragraph: “V Is there the ability to face competitors?”.",
+   "linear": 2,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 8,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "middle",
+    "top",
+    "bottom-left",
+    "bottom"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 8,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "1",
+    "0",
+    "4",
+    "5"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 8,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “In order to select a suitable”?",
+   "options": [
+    "the paragraph beginning “Figure 7.4- selecting a suitable business”",
+    "the paragraph beginning “Possibility to successfully face the other”",
+    "the paragraph beginning “Ability to face the competition”",
+    "the paragraph beginning “Selecting a good business idea can”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “In order to select a suitable business opportunity, the business ideas generated should be evaluated”. under “Selecting a suitable business opportunity”. You asked what is below. Below: a paragraph: “Selecting a good business idea can be presented as a three-step process. This can be identified as macro, micro and SWOT analysis. The following funnel -framework can be used to illustrate that”.",
+   "linear": 0,
+   "summary": 0,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 5,
+   "type": "where",
+   "q": "In which part of the page is the picture?",
+   "options": [
+    "bottom",
+    "middle",
+    "bottom-left",
+    "right"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 5,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "4",
+    "2",
+    "5",
+    "1"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 3,
+   "vidocx": 3
+  },
+  {
+   "doc": "grade10_en_642_Chapter_07_-_E.pdf",
+   "page": 5,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “* Setting woe mobile People tend”?",
+   "options": [
+    "the paragraph beginning “You are required to generate business”",
+    "the paragraph beginning “09. Emergence of business ideas through”",
+    "the paragraph beginning “Entrepreneur should generate business ideas through”",
+    "the paragraph beginning “Example :- Banks offering new services”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “* Setting woe mobile People tend to buy fresh milk from mobile units since unit to sell fresh milk | fresh milk is available only in few places”. under “ණෟ Activity 01”. You asked what is below. Below: a paragraph: “You are required to generate business ideas identifying the changes like above in the environment. Give the feasibility/ suitability of each idea”.",
+   "linear": 0,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade09_en_1258_ICT_reading_G-9_E.pdf",
+   "page": 74,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "top",
+    "bottom",
+    "top-left",
+    "top-right"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "",
+   "linear": 0,
+   "summary": 0,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade09_en_1258_ICT_reading_G-9_E.pdf",
+   "page": 74,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "5",
+    "2",
+    "1",
+    "0"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 1,
+   "summary": 1,
+   "retina": 2,
+   "vidocx": 2
+  },
+  {
+   "doc": "grade09_en_1258_ICT_reading_G-9_E.pdf",
+   "page": 74,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “e TRIGGER : for input”?",
+   "options": [
+    "the paragraph beginning “VCC (5V) GND Echo Pin TRIGGER”",
+    "the paragraph beginning “Figure 4.17 : An example similar”",
+    "the paragraph beginning “Echo”",
+    "the paragraph beginning “e ECHO provides output : for”"
+   ],
+   "answer": 3,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Bottom: a paragraph: “e TRIGGER : for input”. You asked what is below. Below: a paragraph: “e ECHO provides output : for output”.",
+   "linear": 4,
+   "summary": 4,
+   "retina": 4,
+   "vidocx": 4
+  },
+  {
+   "doc": "grade09_en_1258_ICT_reading_G-9_E.pdf",
+   "page": 32,
+   "type": "where",
+   "q": "In which part of the page is the first picture (in reading order)?",
+   "options": [
+    "bottom",
+    "top-left",
+    "bottom-right",
+    "left"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 0,
+   "vidocx": 0
+  },
+  {
+   "doc": "grade09_en_1258_ICT_reading_G-9_E.pdf",
+   "page": 32,
+   "type": "count",
+   "q": "How many pictures are on this page?",
+   "options": [
+    "3",
+    "4",
+    "0",
+    "1"
+   ],
+   "answer": 1,
+   "vidocx_cursor_answer": "",
+   "linear": 4,
+   "summary": 4,
+   "retina": 1,
+   "vidocx": 1
+  },
+  {
+   "doc": "grade09_en_1258_ICT_reading_G-9_E.pdf",
+   "page": 32,
+   "type": "down",
+   "q": "What is directly below the paragraph beginning “An electronic spreadsheet is an interactive”?",
+   "options": [
+    "the paragraph beginning “In electronic spreadsheets, workbooks can be”",
+    "the paragraph beginning “This chapter will cover the following:”",
+    "the paragraph beginning “A spreadsheet means an electronic version”",
+    "the heading beginning “Electronic Spreadsheets”"
+   ],
+   "answer": 0,
+   "vidocx_cursor_answer": "Your finger is on: Page 1. Middle: a paragraph: “An electronic spreadsheet is an interactive computer application for organization, analysis and storage of data in a tabular form. Data are entered in cells of a table and the spreadsheet provides the facility of functions, ...”. under “Electronic Spreadsheets”. You asked what is below. Below: a paragraph: “In electronic spreadsheets, workbooks can be used for document creation. A workbook may contain multiple worksheets”.",
+   "linear": 0,
+   "summary": 0,
+   "retina": 4,
+   "vidocx": 4
+  }
+ ]
+}

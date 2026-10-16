@@ -77,7 +77,9 @@ def apply(graph, state: dict, op: dict, lang: str = "en") -> dict:
         target = graph.neighbour(here, direction)
         if target is None:
             return _result(graph, state, kind, ph.pick(ph.NOTHING_THAT_WAY[direction], lang), here)
-        return _result(graph, state, kind, f"{ph.pick(ph.DIRECTION_LABEL[direction], lang)}: {retina.describe(graph, target, lang)}.", target)
+        # a move is a glance, like one line of a braille display: what it is and how it starts; "describe" gives the rest
+        glance = retina.describe(graph, target, lang, words=ph.GLANCE_WORDS)
+        return _result(graph, state, kind, f"{ph.pick(ph.DIRECTION_LABEL[direction], lang)}: {glance}.", target)
 
     if kind == "step":
         if graph.node(here)["kind"] == "object":
