@@ -103,7 +103,14 @@ def page_structure(pdf_path: Path, page_index: int):
             continue
         elements.append({"type": kind, "text": text, "bbox": normalize_bbox(el["bbox"], page["page_width"], page["page_height"]),
                          "audio_url": "/audio/x.wav"})
-    return {"page_number": 0, "elements": elements}
+    # the same picture drawn twice is one picture (for the ground truth as for the graph)
+    from modules.spatial_semantic.graph import same_picture
+    kept = []
+    for e in elements:
+        if e["type"] == "figure" and any(k["type"] == "figure" and same_picture(e["bbox"], k["bbox"]) for k in kept):
+            continue
+        kept.append(e)
+    return {"page_number": 0, "elements": kept}
 
 
 def choose_pages(n_pages: int, per_doc: int, seed: int = 5) -> list:
@@ -244,7 +251,7 @@ def vidocx_answer(g, question: dict) -> str:
     """What the student hears when they put the question's own exploration command to the cursor."""
     if not question.get("op"):
         return ""
-    node_id = g.page_ids(0)[question["anchor"]]
+    node_id = f"p0_e{question['anchor']}"
     # The student first puts the finger on the thing the question names (and hears where it is), then moves.
     # Run 1 (proof_benchmark_run1.json) gave the reader only the move's answer ("Right: a figure."), with nothing to
     # say what it was to the right OF, and the reader usually answered "does not say": a harness bug, kept on record.

@@ -398,6 +398,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
             report("narrating", page_idx, len(extracted_data["pages"]))
 
             classified_elements = classify_elements(page["elements"], baseline_size=document_baseline_font_size)
+            narrated_figure_boxes = []   # the same picture drawn twice (image + mask, or a copy) is narrated once
 
             # Document AI pass: runs LayoutLMv3 for its joint text-layout
             # embeddings. This is intentionally NON-BLOCKING -- narration
@@ -581,6 +582,11 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                         continue  # skip the (potentially LLM-backed) description call for elements we won't narrate anyway
                     if block_type == "figure" and not is_describable(el):
                         continue  # an icon, bullet or thin rule: nothing to describe, and "this is a figure" x50 is noise
+                    if block_type == "figure":
+                        from modules.spatial_semantic.graph import same_picture
+                        if any(same_picture(bbox_norm, b) for b in narrated_figure_boxes):
+                            continue
+                        narrated_figure_boxes.append(bbox_norm)
                     concepts = graph_db.get_document_concepts(doc_id)
                     table_shape = (el.get("row_count"), el.get("col_count")) if block_type == "table" else None
                     vision_result = vision_results.get(el.get("figure_id")) if block_type == "figure" else None

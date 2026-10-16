@@ -32,6 +32,7 @@ CAPTION_MAX_GAP = 90         # board units (of 1000) between a caption and its f
 MIN_OVERLAP = 0.25           # share of the narrower box's width that must overlap for a caption to belong to a figure
 CONE_RATIO = 1.7             # a neighbour must lie within about 60 degrees of the direction asked for
 OVERLAP_TOLERANCE = 20       # board units two boxes may overlap along a direction and still count as side by side
+SAME_ROW_SHARE = 0.5         # beyond that overlap, they must share at least half the shorter one's height (or width)
 
 
 class Graph:
@@ -146,6 +147,10 @@ def _directional_score(a: list, b: list, direction: str):
     """
     acx, acy = (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
     bcx, bcy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    if _holds(a, bcx, bcy) or _holds(b, acx, acy):
+        # one sits inside the other (a caption inside the box of the text that wraps round it, the background image of
+        # a newspaper clipping behind its text): that is not "beside" in any direction
+        return None
     if direction in ("left", "right"):
         along_centre, side_centre = (bcx - acx) * (1 if direction == "right" else -1), abs(bcy - acy)
         gap = (b[0] - a[2]) if direction == "right" else (a[0] - b[2])
@@ -156,11 +161,30 @@ def _directional_score(a: list, b: list, direction: str):
         side_gap = _interval_gap(a[0], a[2], b[0], b[2])
     if along_centre <= 0 or along_centre * CONE_RATIO < side_centre and side_gap > 0:
         return None
-    if gap < -OVERLAP_TOLERANCE and side_gap > 0:
-        # b overlaps a along the direction but lies on another row (or column): a full-width heading is above the
-        # picture beside it, not to its left, however far its centre is
-        return None
+    if gap < -OVERLAP_TOLERANCE:
+        # b overlaps a along the direction, so it can only be "beside" a if the two genuinely share a row (or column).
+        # A full-width heading above a picture, or a wide paragraph that merely touches the top of the one asked about,
+        # is above it, not to its left or right, however far its centre is.
+        if direction in ("left", "right"):
+            shared = _overlap_share(a[1], a[3], b[1], b[3])
+        else:
+            shared = _overlap_share(a[0], a[2], b[0], b[2])
+        if shared < SAME_ROW_SHARE:
+            return None
     return max(gap, 0.0) + 2.0 * side_gap + 0.05 * along_centre
+
+
+def _holds(box: list, x: float, y: float) -> bool:
+    return box[0] < x < box[2] and box[1] < y < box[3]
+
+
+def same_picture(a: list, b: list, min_iou: float = 0.85) -> bool:
+    """Two figure boxes that are the same picture drawn twice (PDFs often place an image and its mask or a copy)."""
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return union > 0 and inter / union >= min_iou
 
 
 def _words_in(needle: str, haystack: str) -> bool:
@@ -192,9 +216,16 @@ def build_graph(pages: list) -> Graph:
     for page in pages:
         page_no = page["page_number"]
         g.pages.setdefault(page_no, [])
+        figure_boxes = []
         for idx, el in enumerate(page["elements"]):
             kind = BLOCK_KIND.get(el.get("type"), "paragraph")
             node_id = f"p{page_no}_e{idx}"
+            if kind == "figure":
+                if any(same_picture(_box(el), other) for other in figure_boxes):
+                    if el.get("audio_url"):
+                        playable += 1           # keep the narration index of every later element in step
+                    continue                    # the same picture drawn twice is one picture to a listener
+                figure_boxes.append(_box(el))
             node = {
                 "id": node_id, "page": page_no, "kind": kind, "bbox": _box(el), "text": el.get("text", ""),
                 "label": _short_label(el.get("text", "")), "order": len(g.order), "parent": None, "children": [],

@@ -105,11 +105,16 @@ def page_gist(graph, page: int, lang: str = "en") -> str:
     columns = _columns(graph, ids)
     if any(graph.nodes[i]["kind"] == "paragraph" for i in ids):
         items.append(ph.pick(ph.GIST_COLUMNS[columns], lang))
+    counts = {"figure": ph.GIST_COUNT_FIGURES, "table": ph.GIST_COUNT_TABLES, "equation": ph.GIST_COUNT_EQUATIONS}
     for kind in ("figure", "table", "equation"):
-        for i in (x for x in ids if graph.nodes[x]["kind"] == kind):
-            n = graph.nodes[i]
-            number = f" {n['number']}" if n.get("number") else ""
-            items.append(f"{ph.pick(ph.KIND_BARE[kind], lang)}{number} ({ph.pick(ph.REGION[region_of(n['bbox'])], lang)})")
+        found = [graph.nodes[x] for x in ids if graph.nodes[x]["kind"] == kind]
+        if not found:
+            continue
+        # say how many first (a listener should not have to count while listening), then where each one is
+        bare = ph.pick(ph.KIND_BARE[kind], lang)
+        where = "; ".join(f"{bare + ' ' + n['number'] + ': ' if n.get('number') else ''}{ph.pick(ph.REGION[region_of(n['bbox'])], lang)}"
+                          for n in found)
+        items.append(f"{ph.pick(counts[kind], lang)(len(found))} ({where})")
     if items:
         parts.append(f"{ph.pick(ph.GIST_CONTAINS, lang)}: " + "; ".join(items) + ".")
     return " ".join(parts)

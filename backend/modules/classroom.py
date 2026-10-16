@@ -292,8 +292,14 @@ def readiness(response: dict, fixes: list | None = None) -> dict:
         if not els:
             issue("blocker", p, None, None, "This page has nothing a student can hear.",
                   "Check whether the page is a scan or a picture; add a description as a note or a correction.")
+        from modules.spatial_semantic.graph import same_picture
+        seen_figures = []
         for i, el in enumerate(els):
             kind, text, source = el.get("type"), (el.get("text") or "").strip(), el.get("description_source")
+            if kind == "figure" and el.get("bbox"):
+                if any(same_picture(el["bbox"], b) for b in seen_figures):
+                    continue                    # the same picture drawn twice: students meet it once
+                seen_figures.append(el["bbox"])
             checked = el.get("teacher_checked")
             if kind == "header":
                 headings += 1

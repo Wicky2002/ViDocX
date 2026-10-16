@@ -133,8 +133,9 @@ def test_salience_prefers_headings_and_figures_over_body_text(g):
 
 def test_the_page_gist_names_the_heading_columns_and_where_figures_are(g):
     text = retina.page_gist(g, 0)
-    assert text.startswith("Page 1.") and "“Photosynthesis”" in text and "two columns of text" in text and "figure 1 (" in text
-    assert "table 1 (" in retina.page_gist(g, 1)
+    assert text.startswith("Page 1.") and "“Photosynthesis”" in text and "two columns of text" in text
+    assert "1 figure (figure 1: Top right)" in text          # how many first, then which and where
+    assert "1 table (table 1:" in retina.page_gist(g, 1)
 
 
 def test_skim_gives_the_most_salient_nodes_in_reading_order(g):
@@ -273,3 +274,34 @@ def test_every_phrase_table_covers_all_three_languages():
     for table in (ph.PAGE_WORD, ph.NO_SUCH, ph.END_OF_DOCUMENT, ph.START_OF_DOCUMENT, ph.EMPTY_PAGE, ph.INSIDE_FIGURE, ph.NOTHING_INSIDE,
                   ph.ALREADY_TOP, ph.AROUND_EMPTY, ph.CAPTION_LABEL, ph.NO_CAPTION, ph.NO_REFERENCE, ph.NOTHING_HERE):
         assert set(ph.LANGS) <= set(table)
+
+
+# ---------- regressions found on real textbook pages (Oct 17 benchmark) ----------
+
+def _page(*els):
+    return [{"page_number": 0, "elements": [{"type": t, "text": x, "bbox": b, "audio_url": "/a.wav"} for t, x, b in els]}]
+
+
+def test_a_wide_paragraph_touching_the_top_is_not_to_the_right():
+    """Grade 7 Unit 6 p9: the picture beside a paragraph, not the wide paragraph that touches it from above."""
+    g = build_graph(_page(("body", "Animals help to keep the balance", [139, 382, 870, 590]),
+                          ("body", "There are many insects", [139, 589, 528, 843]),
+                          ("figure", "", [527, 599, 863, 819])))
+    assert g.neighbour("p0_e1", "right") == "p0_e2"
+
+
+def test_a_box_inside_another_is_not_beside_or_below_it():
+    """Grade 10 chap 10 p16: a caption inside the box of the text wrapping round its figure is not 'below' that text."""
+    g = build_graph(_page(("body", "Always identify possible disasters", [137, 113, 902, 421]),
+                          ("figure", "", [567, 104, 923, 302]),
+                          ("body", "Figure 10.10", [725, 302, 823, 321]),
+                          ("body", "You will have to face", [137, 435, 902, 572])))
+    assert g.neighbour("p0_e0", "down") == "p0_e3"
+    assert g.neighbour("p0_e0", "right") is None
+
+
+def test_the_same_picture_drawn_twice_is_one_figure_and_later_audio_stays_in_step():
+    g = build_graph(_page(("figure", "", [567, 104, 923, 302]), ("figure", "", [569, 106, 921, 301]), ("body", "After", [100, 400, 900, 500])))
+    assert [n for n in g.order if g.node(n)["kind"] == "figure"] == ["p0_e0"]
+    assert g.node("p0_e2")["audio_index"] == 2
+    assert "1 figure" in retina.page_gist(g, 0)
