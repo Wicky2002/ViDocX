@@ -59,7 +59,7 @@ os.environ.setdefault("ASK_RATE", "0")              # every simulated student sh
 
 RESULTS = BACKEND / "eval" / "results"
 STUDENT_MODEL = "unsloth/Qwen2.5-3B-Instruct-bnb-4bit"
-MAX_TURNS = 14
+MAX_TURNS = 10
 MAX_DONE_CLAIMS = 3
 SLOW_SECONDS = 8.0
 

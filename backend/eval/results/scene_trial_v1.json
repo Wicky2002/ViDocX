@@ -1,0 +1,1576 @@
+[
+ {
+  "id": "tb_00",
+  "source": "grade08_en_1449_geo_G-8_E.pdf p64",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_00.png",
+  "raw": "```json\n{\n  \"kind\": \"map\",\n  \"setting\": \"classroom\",\n  \"mood\": \"educational\",\n  \"subjects\": [\n    {\n      \"noun\": \"vegetation\",\n      \"count\": 10,\n      \"position\": \"background\",\n      \"action\": \"displaying\"\n    },\n    {\n      \"noun\": \"roads\",\n      \"count\": 5,\n      \"position\": \"background\",\n      \"action\": \"highlighting\"\n    },\n    {\n      \"noun\": \"railways\",\n      \"count\": 3,\n      \"position\": \"background\",\n      \"action\": \"marking\"\n    },\n    {\n      \"noun\": \"tourist information\",\n      \"count\": 2,\n      \"position\": \"background\",\n      \"action\": \"indicating\"\n    },\n    {\n      \"noun\": \"other features\",\n      \"count\": 7,\n      \"position\": \"background\",\n      \"action\": \"listing\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "map",
+   "setting": "classroom",
+   "mood": null,
+   "subjects": [
+    {
+     "key": null,
+     "noun": "vegetation",
+     "count": "many",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": "road",
+     "noun": "roads",
+     "count": "few",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "railways",
+     "count": "few",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "tourist information",
+     "count": "few",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "other features",
+     "count": "many",
+     "position": "background",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 34.7,
+  "narration": {
+   "en": {
+    "gist": "This is a map. There are many vegetations. There are a few roads. The place looks like a classroom.",
+    "walkthrough": "In the background, there are many vegetations. In the background, there are a few roads. In the background, there are a few railwayss. In the background, there are a few tourist informations. In the background, there are many other featuress. The place looks like a classroom."
+   },
+   "si": {
+    "gist": "මෙය සිතියමකි. vegetations ගොඩක් ඉන්නවා. පාරවල් කිහිපයක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ.",
+    "walkthrough": "පසුබිමේ vegetations ගොඩක් ඉන්නවා. පසුබිමේ පාරවල් කිහිපයක් තියෙනවා. පසුබිමේ railwayss කිහිපයක් ඉන්නවා. පසුබිමේ tourist informations කිහිපයක් ඉන්නවා. පසුබිමේ other featuress ගොඩක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ."
+   },
+   "ta": {
+    "gist": "இது ஒரு நிலப்படம். பல vegetation இருக்கின்றன. சில சாலைகள் இருக்கின்றன. இது ஒரு வகுப்பறை போலத் தெரிகிறது.",
+    "walkthrough": "பின்னணியில் பல vegetation இருக்கின்றன. பின்னணியில் சில சாலைகள் இருக்கின்றன. பின்னணியில் சில railways இருக்கின்றன. பின்னணியில் சில tourist information இருக்கின்றன. பின்னணியில் பல other features இருக்கின்றன. இது ஒரு வகுப்பறை போலத் தெரிகிறது."
+   }
+  },
+  "lexicon_gaps": [
+   "other features",
+   "railways",
+   "tourist information",
+   "vegetation"
+  ]
+ },
+ {
+  "id": "tb_01",
+  "source": "grade01_si_1671_islam_gi_S.pdf p29",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_01.png",
+  "raw": "```json\n{\n  \"kind\": \"drawing\",\n  \"setting\": \"school\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"boy\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"waving\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "drawing",
+   "setting": "school",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": "boy",
+     "noun": "boy",
+     "count": "one",
+     "position": "center",
+     "action": "waving"
+    }
+   ]
+  },
+  "seconds": 14.7,
+  "narration": {
+   "en": {
+    "gist": "This is a drawing. A boy is waving. The place looks like a school. The scene feels exciting.",
+    "walkthrough": "In the middle, a boy is waving. The place looks like a school. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍රයකි. පිරිමි ළමයෙක් අත වනමින් ඉන්නවා. මෙය පාසලක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද පිරිමි ළමයෙක් අත වනමින් ඉන්නවා. මෙය පාසලක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு ஓவியம். ஒரு சிறுவன் கை அசைத்துக்கொண்டு இருக்கிறான். இது ஒரு பாடசாலை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு சிறுவன் கை அசைத்துக்கொண்டு இருக்கிறான். இது ஒரு பாடசாலை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "tb_02",
+  "source": "grade07_si_1571_budda_7_S.pdf p144",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_02.png",
+  "raw": "```json\n{\n  \"kind\": \"other\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"pencil\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"writing\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "other",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "textbook",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": "pencil",
+     "noun": "pencil",
+     "count": "one",
+     "position": "right",
+     "action": "writing"
+    }
+   ]
+  },
+  "seconds": 16.3,
+  "narration": {
+   "en": {
+    "gist": "This is a picture. There is a textbook. There is a pencil. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "In the middle, there is a textbook. On the right, there is a pencil. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය පින්තූරයකි. textbook එකක් ඉන්නවා. පැන්සලක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද textbook එකක් ඉන්නවා. දකුණු පැත්තේ පැන්සලක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு படம். ஒரு textbook இருக்கிறது. ஒரு பென்சில் இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு textbook இருக்கிறது. வலது பக்கத்தில் ஒரு பென்சில் இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "textbook"
+  ]
+ },
+ {
+  "id": "tb_03",
+  "source": "grade11_en_1282_geography_G-11_E.pdf p45",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_03.png",
+  "raw": "```json\n{\n  \"kind\": \"photo\",\n  \"setting\": \"forest\",\n  \"mood\": \"calm\",\n  \"subjects\": [\n    {\n      \"noun\": \"trees\",\n      \"count\": 10,\n      \"position\": \"background\",\n      \"action\": \"standing\"\n    },\n    {\n      \"noun\": \"river\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"flowing\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "photo",
+   "setting": "forest",
+   "mood": null,
+   "subjects": [
+    {
+     "key": "tree",
+     "noun": "trees",
+     "count": "many",
+     "position": "background",
+     "action": "standing"
+    },
+    {
+     "key": "river",
+     "noun": "river",
+     "count": "one",
+     "position": "foreground",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 16.2,
+  "narration": {
+   "en": {
+    "gist": "This is a photograph. There are many trees. There is a river. The place looks like a forest.",
+    "walkthrough": "In the background, there are many trees. In the front, there is a river. The place looks like a forest."
+   },
+   "si": {
+    "gist": "මෙය ඡායාරූපයකි. ගස් ගොඩක් තියෙනවා. ගඟක් තියෙනවා. මෙය කැලයක් වගේ පෙනේ.",
+    "walkthrough": "පසුබිමේ ගස් ගොඩක් තියෙනවා. ඉදිරියේ ගඟක් තියෙනවා. මෙය කැලයක් වගේ පෙනේ."
+   },
+   "ta": {
+    "gist": "இது ஒரு புகைப்படம். பல மரங்கள் இருக்கின்றன. ஓர் ஆறு இருக்கிறது. இது ஒரு காடு போலத் தெரிகிறது.",
+    "walkthrough": "பின்னணியில் பல மரங்கள் இருக்கின்றன. முன்னணியில் ஓர் ஆறு இருக்கிறது. இது ஒரு காடு போலத் தெரிகிறது."
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "tb_04",
+  "source": "grade07_si_1571_budda_7_S.pdf p144",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_04.png",
+  "raw": "```json\n{\n  \"kind\": \"other\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"student\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"sitting\"\n    },\n    {\n      \"noun\": \"teacher\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"pointing\"\n    },\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"pencil\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"writing\"\n    },\n    {\n      \"noun\": \"chair\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"sitting\"\n    },\n    {\n      \"noun\": \"desk\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"sitting\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "other",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": "student",
+     "noun": "student",
+     "count": "one",
+     "position": "center",
+     "action": "sitting"
+    },
+    {
+     "key": "teacher",
+     "noun": "teacher",
+     "count": "one",
+     "position": "right",
+     "action": "pointing"
+    },
+    {
+     "key": null,
+     "noun": "textbook",
+     "count": "one",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": "pencil",
+     "noun": "pencil",
+     "count": "one",
+     "position": "foreground",
+     "action": "writing"
+    },
+    {
+     "key": "chair",
+     "noun": "chair",
+     "count": "one",
+     "position": "background",
+     "action": "sitting"
+    },
+    {
+     "key": null,
+     "noun": "desk",
+     "count": "one",
+     "position": "background",
+     "action": "sitting"
+    }
+   ]
+  },
+  "seconds": 36.0,
+  "narration": {
+   "en": {
+    "gist": "This is a picture. A student is sitting. A teacher is pointing. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "In the middle, a student is sitting. On the right, a teacher is pointing. In the background, there is a textbook. In the background, there is a chair. In the background, a desk is sitting. In the front, there is a pencil. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය පින්තූරයකි. ශිෂ්‍යයෙක් වාඩි වෙලා ඉන්නවා. ගුරුවරයෙක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද ශිෂ්‍යයෙක් වාඩි වෙලා ඉන්නවා. දකුණු පැත්තේ ගුරුවරයෙක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. පසුබිමේ textbook එකක් ඉන්නවා. පසුබිමේ පුටුවක් තියෙනවා. පසුබිමේ desk එකක් වාඩි වෙලා ඉන්නවා. ඉදිරියේ පැන්සලක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு படம். ஒரு மாணவர் அமர்ந்துகொண்டு இருக்கிறார். ஓர் ஆசிரியர் சுட்டிக்காட்டிக்கொண்டு இருக்கிறார். இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு மாணவர் அமர்ந்துகொண்டு இருக்கிறார். வலது பக்கத்தில் ஓர் ஆசிரியர் சுட்டிக்காட்டிக்கொண்டு இருக்கிறார். பின்னணியில் ஒரு textbook இருக்கிறது. பின்னணியில் ஒரு நாற்காலி இருக்கிறது. பின்னணியில் ஒரு desk அமர்ந்துகொண்டு இருக்கிறது. முன்னணியில் ஒரு பென்சில் இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "desk",
+   "textbook"
+  ]
+ },
+ {
+  "id": "tb_05",
+  "source": "grade07_si_1571_budda_7_S.pdf p144",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_05.png",
+  "raw": "```json\n{\n  \"kind\": \"decorative\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"pencils\",\n      \"count\": 3,\n      \"position\": \"right\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"reading\"\n    },\n    {\n      \"noun\": \"chair\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"sitting\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "decorative",
+   "setting": null,
+   "mood": null,
+   "subjects": []
+  },
+  "seconds": 21.4,
+  "narration": {
+   "en": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "si": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "ta": {
+    "gist": "",
+    "walkthrough": ""
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "tb_06",
+  "source": "grade06_si_1641_geo_g-6_S.pdf p18",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_06.png",
+  "raw": "```json\n{\n  \"kind\": \"diagram\",\n  \"setting\": \"classroom\",\n  \"mood\": \"educational\",\n  \"subjects\": [\n    {\n      \"noun\": \"C\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"B\",\n      \"count\": 1,\n      \"position\": \"top\",\n      \"action\": \"pointing\"\n    },\n    {\n      \"noun\": \"R\",\n      \"count\": 1,\n      \"position\": \"left\",\n      \"action\": \"pointing\"\n    },\n    {\n      \"noun\": \"H\",\n      \"count\": 1,\n      \"position\": \"bottom\",\n      \"action\": \"pointing\"\n    },\n    {\n      \"noun\": \"G\",\n      \"count\": 1,\n      \"position\": \"bottom\",\n      \"action\": \"pointing\"\n    },\n    {\n      \"noun\": \"M\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"pointing\"\n    },\n    {\n      \"noun\": \"P\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"pointing\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "diagram",
+   "setting": "classroom",
+   "mood": null,
+   "subjects": [
+    {
+     "key": null,
+     "noun": "c",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "b",
+     "count": "one",
+     "position": "top",
+     "action": "pointing"
+    },
+    {
+     "key": null,
+     "noun": "r",
+     "count": "one",
+     "position": "left",
+     "action": "pointing"
+    },
+    {
+     "key": null,
+     "noun": "h",
+     "count": "one",
+     "position": "bottom",
+     "action": "pointing"
+    },
+    {
+     "key": null,
+     "noun": "g",
+     "count": "one",
+     "position": "bottom",
+     "action": "pointing"
+    },
+    {
+     "key": null,
+     "noun": "m",
+     "count": "one",
+     "position": "right",
+     "action": "pointing"
+    }
+   ]
+  },
+  "seconds": 41.7,
+  "narration": {
+   "en": {
+    "gist": "This is a diagram. There is a c. A b is pointing. The place looks like a classroom.",
+    "walkthrough": "On the left, a r is pointing. In the middle, there is a c. On the right, a m is pointing. At the top, a b is pointing. At the bottom, a h is pointing. At the bottom, a g is pointing. The place looks like a classroom."
+   },
+   "si": {
+    "gist": "මෙය රූප සටහනකි. c එකක් ඉන්නවා. b එකක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ.",
+    "walkthrough": "වම් පැත්තේ r එකක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. මැද c එකක් ඉන්නවා. දකුණු පැත්තේ m එකක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. ඉහළ b එකක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. පහළ h එකක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. පහළ g එකක් ඇඟිල්ල දිගු කරමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ."
+   },
+   "ta": {
+    "gist": "இது ஒரு விளக்கப்படம். ஒரு c இருக்கிறது. ஒரு b சுட்டிக்காட்டிக்கொண்டு இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது.",
+    "walkthrough": "இடது பக்கத்தில் ஒரு r சுட்டிக்காட்டிக்கொண்டு இருக்கிறது. நடுவில் ஒரு c இருக்கிறது. வலது பக்கத்தில் ஒரு m சுட்டிக்காட்டிக்கொண்டு இருக்கிறது. மேலே ஒரு b சுட்டிக்காட்டிக்கொண்டு இருக்கிறது. கீழே ஒரு h சுட்டிக்காட்டிக்கொண்டு இருக்கிறது. கீழே ஒரு g சுட்டிக்காட்டிக்கொண்டு இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது."
+   }
+  },
+  "lexicon_gaps": [
+   "b",
+   "c",
+   "g",
+   "h",
+   "m",
+   "r"
+  ]
+ },
+ {
+  "id": "tb_07",
+  "source": "grade02_si_1742_catho_g2_S.pdf p59",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_07.png",
+  "raw": "```json\n{\n  \"kind\": \"drawing\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"boy\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"walking\"\n    },\n    {\n      \"noun\": \"sweater\",\n      \"count\": 1,\n      \"position\": \"top\",\n      \"action\": \"waving\"\n    },\n    {\n      \"noun\": \"glove\",\n      \"count\": 1,\n      \"position\": \"left\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"pants\",\n      \"count\": 1,\n      \"position\": \"bottom\",\n      \"action\": \"waving\"\n    },\n    {\n      \"noun\": \"hat\",\n      \"count\": 1,\n      \"position\": \"top\",\n      \"action\": \"waving\"\n    },\n    {\n      \"noun\": \"page number\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"holding\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "drawing",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": "boy",
+     "noun": "boy",
+     "count": "one",
+     "position": "center",
+     "action": "walking"
+    },
+    {
+     "key": null,
+     "noun": "sweater",
+     "count": "one",
+     "position": "top",
+     "action": "waving"
+    },
+    {
+     "key": null,
+     "noun": "glove",
+     "count": "one",
+     "position": "left",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "pants",
+     "count": "one",
+     "position": "bottom",
+     "action": "waving"
+    },
+    {
+     "key": null,
+     "noun": "hat",
+     "count": "one",
+     "position": "top",
+     "action": "waving"
+    },
+    {
+     "key": null,
+     "noun": "page number",
+     "count": "one",
+     "position": "right",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 38.1,
+  "narration": {
+   "en": {
+    "gist": "This is a drawing. A boy is walking. A sweater is waving. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "On the left, there is a glove. In the middle, a boy is walking. On the right, there is a page number. At the top, a sweater is waving. At the top, a hat is waving. At the bottom, a pants is waving. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍රයකි. පිරිමි ළමයෙක් ඇවිදිමින් ඉන්නවා. sweater එකක් අත වනමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "වම් පැත්තේ glove එකක් ඉන්නවා. මැද පිරිමි ළමයෙක් ඇවිදිමින් ඉන්නවා. දකුණු පැත්තේ page number එකක් ඉන්නවා. ඉහළ sweater එකක් අත වනමින් ඉන්නවා. ඉහළ hat එකක් අත වනමින් ඉන්නවා. පහළ pants එකක් අත වනමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு ஓவியம். ஒரு சிறுவன் நடந்துகொண்டு இருக்கிறான். ஒரு sweater கை அசைத்துக்கொண்டு இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "இடது பக்கத்தில் ஒரு glove இருக்கிறது. நடுவில் ஒரு சிறுவன் நடந்துகொண்டு இருக்கிறான். வலது பக்கத்தில் ஒரு page number இருக்கிறது. மேலே ஒரு sweater கை அசைத்துக்கொண்டு இருக்கிறது. மேலே ஒரு hat கை அசைத்துக்கொண்டு இருக்கிறது. கீழே ஒரு pants கை அசைத்துக்கொண்டு இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "glove",
+   "hat",
+   "page number",
+   "pants",
+   "sweater"
+  ]
+ },
+ {
+  "id": "tb_08",
+  "source": "grade03_si_1642_maths_g-3_p-I_S.pdf p92",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_08.png",
+  "raw": "```json\n{\n  \"kind\": \"drawing\",\n  \"setting\": \"classroom\",\n  \"mood\": \"neutral\",\n  \"subjects\": [\n    {\n      \"noun\": \"water bottle\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"reading\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "drawing",
+   "setting": "classroom",
+   "mood": null,
+   "subjects": [
+    {
+     "key": null,
+     "noun": "water bottle",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "textbook",
+     "count": "one",
+     "position": "background",
+     "action": "reading"
+    }
+   ]
+  },
+  "seconds": 16.8,
+  "narration": {
+   "en": {
+    "gist": "This is a drawing. There is a water bottle. A textbook is reading. The place looks like a classroom.",
+    "walkthrough": "In the middle, there is a water bottle. In the background, a textbook is reading. The place looks like a classroom."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍රයකි. water bottle එකක් ඉන්නවා. textbook එකක් කියවමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ.",
+    "walkthrough": "මැද water bottle එකක් ඉන්නවා. පසුබිමේ textbook එකක් කියවමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ."
+   },
+   "ta": {
+    "gist": "இது ஒரு ஓவியம். ஒரு water bottle இருக்கிறது. ஒரு textbook படித்துக்கொண்டு இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது.",
+    "walkthrough": "நடுவில் ஒரு water bottle இருக்கிறது. பின்னணியில் ஒரு textbook படித்துக்கொண்டு இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது."
+   }
+  },
+  "lexicon_gaps": [
+   "textbook",
+   "water bottle"
+  ]
+ },
+ {
+  "id": "tb_09",
+  "source": "grade08_en_1227_book.pdf p67",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_09.png",
+  "raw": "```json\n{\n  \"kind\": \"diagram\",\n  \"setting\": \"classroom\",\n  \"mood\": \"neutral\",\n  \"subjects\": [\n    {\n      \"noun\": \"water tank\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"standing\"\n    },\n    {\n      \"noun\": \"table\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"standing\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "diagram",
+   "setting": "classroom",
+   "mood": null,
+   "subjects": [
+    {
+     "key": null,
+     "noun": "water tank",
+     "count": "one",
+     "position": "center",
+     "action": "standing"
+    },
+    {
+     "key": "table",
+     "noun": "table",
+     "count": "one",
+     "position": "foreground",
+     "action": "standing"
+    }
+   ]
+  },
+  "seconds": 16.8,
+  "narration": {
+   "en": {
+    "gist": "This is a diagram. A water tank is standing. There is a table. The place looks like a classroom.",
+    "walkthrough": "In the middle, a water tank is standing. In the front, there is a table. The place looks like a classroom."
+   },
+   "si": {
+    "gist": "මෙය රූප සටහනකි. water tank එකක් හිටගෙන ඉන්නවා. මේසයක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ.",
+    "walkthrough": "මැද water tank එකක් හිටගෙන ඉන්නවා. ඉදිරියේ මේසයක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ."
+   },
+   "ta": {
+    "gist": "இது ஒரு விளக்கப்படம். ஒரு water tank நின்றுகொண்டு இருக்கிறது. ஒரு மேசை இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது.",
+    "walkthrough": "நடுவில் ஒரு water tank நின்றுகொண்டு இருக்கிறது. முன்னணியில் ஒரு மேசை இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது."
+   }
+  },
+  "lexicon_gaps": [
+   "water tank"
+  ]
+ },
+ {
+  "id": "tb_10",
+  "source": "grade07_si_1571_budda_7_S.pdf p144",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_10.png",
+  "raw": "```json\n{\n  \"kind\": \"diagram\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"student\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"sitting\"\n    },\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"open\"\n    },\n    {\n      \"noun\": \"chair\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"occupied\"\n    },\n    {\n      \"noun\": \"desk\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"occupied\"\n    },\n    {\n      \"noun\": \"pencil\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"in hand\"\n    },\n    {\n      \"noun\": \"text\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"highlighted\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "diagram",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": "student",
+     "noun": "student",
+     "count": "one",
+     "position": "center",
+     "action": "sitting"
+    },
+    {
+     "key": null,
+     "noun": "textbook",
+     "count": "one",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": "chair",
+     "noun": "chair",
+     "count": "one",
+     "position": "foreground",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "desk",
+     "count": "one",
+     "position": "foreground",
+     "action": null
+    },
+    {
+     "key": "pencil",
+     "noun": "pencil",
+     "count": "one",
+     "position": "foreground",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "text",
+     "count": "one",
+     "position": "background",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 38.2,
+  "narration": {
+   "en": {
+    "gist": "This is a diagram. A student is sitting. There is a textbook. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "In the middle, a student is sitting. In the background, there is a textbook. In the background, there is a text. In the front, there is a chair. In the front, there is a desk. In the front, there is a pencil. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය රූප සටහනකි. ශිෂ්‍යයෙක් වාඩි වෙලා ඉන්නවා. textbook එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද ශිෂ්‍යයෙක් වාඩි වෙලා ඉන්නවා. පසුබිමේ textbook එකක් ඉන්නවා. පසුබිමේ text එකක් ඉන්නවා. ඉදිරියේ පුටුවක් තියෙනවා. ඉදිරියේ desk එකක් ඉන්නවා. ඉදිරියේ පැන්සලක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு விளக்கப்படம். ஒரு மாணவர் அமர்ந்துகொண்டு இருக்கிறார். ஒரு textbook இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு மாணவர் அமர்ந்துகொண்டு இருக்கிறார். பின்னணியில் ஒரு textbook இருக்கிறது. பின்னணியில் ஒரு text இருக்கிறது. முன்னணியில் ஒரு நாற்காலி இருக்கிறது. முன்னணியில் ஒரு desk இருக்கிறது. முன்னணியில் ஒரு பென்சில் இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "desk",
+   "text",
+   "textbook"
+  ]
+ },
+ {
+  "id": "tb_11",
+  "source": "grade07_si_1571_budda_7_S.pdf p144",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_11.png",
+  "raw": "```json\n{\n  \"kind\": \"other\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"pencils\",\n      \"count\": 3,\n      \"position\": \"right\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"reading\"\n    },\n    {\n      \"noun\": \"chair\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"sitting\"\n    },\n    {\n      \"noun\": \"window\",\n      \"count\": 1,\n      \"position\": \"top\",\n      \"action\": \"looking\"\n    },\n    {\n      \"noun\": \"blackboard\",\n      \"count\": 1,\n      \"position\": \"left\",\n      \"action\": \"writing\"\n    },\n    {\n      \"noun\": \"student\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"smiling\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "other",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": "pencil",
+     "noun": "pencils",
+     "count": "few",
+     "position": "right",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "textbook",
+     "count": "one",
+     "position": "center",
+     "action": "reading"
+    },
+    {
+     "key": "chair",
+     "noun": "chair",
+     "count": "one",
+     "position": "background",
+     "action": "sitting"
+    },
+    {
+     "key": "window",
+     "noun": "window",
+     "count": "one",
+     "position": "top",
+     "action": "looking"
+    },
+    {
+     "key": null,
+     "noun": "blackboard",
+     "count": "one",
+     "position": "left",
+     "action": "writing"
+    },
+    {
+     "key": "student",
+     "noun": "student",
+     "count": "one",
+     "position": "foreground",
+     "action": "smiling"
+    }
+   ]
+  },
+  "seconds": 36.3,
+  "narration": {
+   "en": {
+    "gist": "This is a picture. There are a few pencils. A textbook is reading. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "On the left, a blackboard is writing. In the middle, a textbook is reading. On the right, there are a few pencils. At the top, there is a window. In the background, there is a chair. In the front, a student is smiling. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය පින්තූරයකි. පැන්සල් කිහිපයක් තියෙනවා. textbook එකක් කියවමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "වම් පැත්තේ blackboard එකක් ලියමින් ඉන්නවා. මැද textbook එකක් කියවමින් ඉන්නවා. දකුණු පැත්තේ පැන්සල් කිහිපයක් තියෙනවා. ඉහළ ජනේලයක් තියෙනවා. පසුබිමේ පුටුවක් තියෙනවා. ඉදිරියේ ශිෂ්‍යයෙක් සිනාසෙමින් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு படம். சில பென்சில்கள் இருக்கின்றன. ஒரு textbook படித்துக்கொண்டு இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "இடது பக்கத்தில் ஒரு blackboard எழுதிக்கொண்டு இருக்கிறது. நடுவில் ஒரு textbook படித்துக்கொண்டு இருக்கிறது. வலது பக்கத்தில் சில பென்சில்கள் இருக்கின்றன. மேலே ஒரு ஜன்னல் இருக்கிறது. பின்னணியில் ஒரு நாற்காலி இருக்கிறது. முன்னணியில் ஒரு மாணவர் புன்னகைத்துக்கொண்டு இருக்கிறார். இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "blackboard",
+   "textbook"
+  ]
+ },
+ {
+  "id": "tb_12",
+  "source": "grade01_si_1782_sinhala_WB_g-1.pdf p18",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_12.png",
+  "raw": "```json\n{\n  \"kind\": \"comic\",\n  \"setting\": \"field\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"crabs\",\n      \"count\": 3,\n      \"position\": \"right\",\n      \"action\": \"climbing\"\n    },\n    {\n      \"noun\": \"tulips\",\n      \"count\": 5,\n      \"position\": \"left\",\n      \"action\": \"blossoming\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "comic",
+   "setting": "field",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "crabs",
+     "count": "few",
+     "position": "right",
+     "action": "climbing"
+    },
+    {
+     "key": null,
+     "noun": "tulips",
+     "count": "few",
+     "position": "left",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 18.9,
+  "narration": {
+   "en": {
+    "gist": "This is a picture story. A few crabss are climbing. There are a few tulipss. The place looks like a field. The scene feels exciting.",
+    "walkthrough": "On the left, there are a few tulipss. On the right, a few crabss are climbing. The place looks like a field. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍ර කතාවකි. crabss කිහිපයක් නගිමින් ඉන්නවා. tulipss කිහිපයක් ඉන්නවා. මෙය කෙතක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "වම් පැත්තේ tulipss කිහිපයක් ඉන්නවා. දකුණු පැත්තේ crabss කිහිපයක් නගිමින් ඉන්නවා. මෙය කෙතක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு படக்கதை. சில crabs ஏறிக்கொண்டு இருக்கின்றன. சில tulips இருக்கின்றன. இது ஒரு வயல் போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "இடது பக்கத்தில் சில tulips இருக்கின்றன. வலது பக்கத்தில் சில crabs ஏறிக்கொண்டு இருக்கின்றன. இது ஒரு வயல் போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "crabs",
+   "tulips"
+  ]
+ },
+ {
+  "id": "tb_13",
+  "source": "grade01_si_1780_maths_g-1.pdf p56",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_13.png",
+  "raw": "```json\n{\n  \"kind\": \"drawing\",\n  \"setting\": \"classroom\",\n  \"mood\": \"scared\",\n  \"subjects\": [\n    {\n      \"noun\": \"boy\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"crawling\"\n    },\n    {\n      \"noun\": \"pen\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"holding\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "drawing",
+   "setting": "classroom",
+   "mood": "scared",
+   "subjects": [
+    {
+     "key": "boy",
+     "noun": "boy",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "pen",
+     "count": "one",
+     "position": "right",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 17.6,
+  "narration": {
+   "en": {
+    "gist": "This is a drawing. There is a boy. There is a pen. The place looks like a classroom. The scene feels scary.",
+    "walkthrough": "In the middle, there is a boy. On the right, there is a pen. The place looks like a classroom. The scene feels scary."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍රයකි. පිරිමි ළමයෙක් ඉන්නවා. pen එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය බියජනකයි.",
+    "walkthrough": "මැද පිරිමි ළමයෙක් ඉන්නවා. දකුණු පැත්තේ pen එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය බියජනකයි."
+   },
+   "ta": {
+    "gist": "இது ஒரு ஓவியம். ஒரு சிறுவன் இருக்கிறான். ஒரு pen இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி பயமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு சிறுவன் இருக்கிறான். வலது பக்கத்தில் ஒரு pen இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி பயமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "pen"
+  ]
+ },
+ {
+  "id": "tb_14",
+  "source": "grade01_si_1782_sinhala_WB_g-1.pdf p43",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_14.png",
+  "raw": "```json\n{\n  \"kind\": \"drawing\",\n  \"setting\": \"home\",\n  \"mood\": \"happy\",\n  \"subjects\": [\n    {\n      \"noun\": \"woman\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"cooking\"\n    },\n    {\n      \"noun\": \"pot\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"holding\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "drawing",
+   "setting": "home",
+   "mood": "happy",
+   "subjects": [
+    {
+     "key": "woman",
+     "noun": "woman",
+     "count": "one",
+     "position": "center",
+     "action": "cooking"
+    },
+    {
+     "key": null,
+     "noun": "pot",
+     "count": "one",
+     "position": "foreground",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 16.7,
+  "narration": {
+   "en": {
+    "gist": "This is a drawing. A woman is cooking. There is a pot. The place looks like a home. The scene feels happy.",
+    "walkthrough": "In the middle, a woman is cooking. In the front, there is a pot. The place looks like a home. The scene feels happy."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍රයකි. කාන්තාවක් උයමින් ඉන්නවා. pot එකක් ඉන්නවා. මෙය ගෙයක් වගේ පෙනේ. දර්ශනය සතුටුදායකයි.",
+    "walkthrough": "මැද කාන්තාවක් උයමින් ඉන්නවා. ඉදිරියේ pot එකක් ඉන්නවා. මෙය ගෙයක් වගේ පෙනේ. දර්ශනය සතුටුදායකයි."
+   },
+   "ta": {
+    "gist": "இது ஒரு ஓவியம். ஒரு பெண் சமைத்துக்கொண்டு இருக்கிறாள். ஒரு pot இருக்கிறது. இது ஒரு வீடு போலத் தெரிகிறது. காட்சி மகிழ்ச்சியாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு பெண் சமைத்துக்கொண்டு இருக்கிறாள். முன்னணியில் ஒரு pot இருக்கிறது. இது ஒரு வீடு போலத் தெரிகிறது. காட்சி மகிழ்ச்சியாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "pot"
+  ]
+ },
+ {
+  "id": "tb_15",
+  "source": "grade11_en_1230_book.pdf p60",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_15.png",
+  "raw": "```json\n{\n  \"kind\": \"photo\",\n  \"setting\": \"sea\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"whale\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"swimming\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "photo",
+   "setting": "sea",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "whale",
+     "count": "one",
+     "position": "center",
+     "action": "swimming"
+    }
+   ]
+  },
+  "seconds": 12.1,
+  "narration": {
+   "en": {
+    "gist": "This is a photograph. A whale is swimming. The place looks like the sea. The scene feels exciting.",
+    "walkthrough": "In the middle, a whale is swimming. The place looks like the sea. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය ඡායාරූපයකි. whale එකක් පීනමින් ඉන්නවා. මෙය මුහුදක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද whale එකක් පීනමින් ඉන්නවා. මෙය මුහුදක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு புகைப்படம். ஒரு whale நீந்திக்கொண்டு இருக்கிறது. இது ஒரு கடல் போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு whale நீந்திக்கொண்டு இருக்கிறது. இது ஒரு கடல் போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "whale"
+  ]
+ },
+ {
+  "id": "tb_16",
+  "source": "grade09_si_1667_kristhu_g9_S.pdf p25",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_16.png",
+  "raw": "```json\n{\n  \"kind\": \"painting\",\n  \"setting\": \"outdoors\",\n  \"mood\": \"happy\",\n  \"subjects\": [\n    {\n      \"noun\": \"Jesus\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"giving water\"\n    },\n    {\n      \"noun\": \"people\",\n      \"count\": 5,\n      \"position\": \"background\",\n      \"action\": \"waiting\"\n    },\n    {\n      \"noun\": \"vases\",\n      \"count\": 4,\n      \"position\": \"foreground\",\n      \"action\": \"holding water\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "painting",
+   "setting": "outdoors",
+   "mood": "happy",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "jesus",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": "person",
+     "noun": "people",
+     "count": "few",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "vases",
+     "count": "few",
+     "position": "foreground",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 23.5,
+  "narration": {
+   "en": {
+    "gist": "This is a painting. There is a jesus. There are a few people. The place looks like somewhere outdoors. The scene feels happy.",
+    "walkthrough": "In the middle, there is a jesus. In the background, there are a few people. In the front, there are a few vasess. The place looks like somewhere outdoors. The scene feels happy."
+   },
+   "si": {
+    "gist": "මෙය සිතුවමකි. jesus එකක් ඉන්නවා. පුද්ගලයින් කිහිපදෙනෙක් ඉන්නවා. මෙය එළිමහනක් වගේ පෙනේ. දර්ශනය සතුටුදායකයි.",
+    "walkthrough": "මැද jesus එකක් ඉන්නවා. පසුබිමේ පුද්ගලයින් කිහිපදෙනෙක් ඉන්නවා. ඉදිරියේ vasess කිහිපයක් ඉන්නවා. මෙය එළිමහනක් වගේ පෙනේ. දර්ශනය සතුටුදායකයි."
+   },
+   "ta": {
+    "gist": "இது ஒரு சித்திரம். ஒரு jesus இருக்கிறது. சில நபர்கள் இருக்கிறார்கள். இது ஒரு வெளியிடம் போலத் தெரிகிறது. காட்சி மகிழ்ச்சியாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு jesus இருக்கிறது. பின்னணியில் சில நபர்கள் இருக்கிறார்கள். முன்னணியில் சில vases இருக்கின்றன. இது ஒரு வெளியிடம் போலத் தெரிகிறது. காட்சி மகிழ்ச்சியாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "jesus",
+   "vases"
+  ]
+ },
+ {
+  "id": "tb_17",
+  "source": "grade05_si_1677_Grade_5_-_Maths_S.pdf p152",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_17.png",
+  "raw": "```json\n{\n  \"kind\": \"diagram\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"text\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"displaying\"\n    },\n    {\n      \"noun\": \"numbers\",\n      \"count\": 6,\n      \"position\": \"background\",\n      \"action\": \"arranged\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "diagram",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "text",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "numbers",
+     "count": "many",
+     "position": "background",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 18.1,
+  "narration": {
+   "en": {
+    "gist": "This is a diagram. There is a text. There are many numberss. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "In the middle, there is a text. In the background, there are many numberss. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය රූප සටහනකි. text එකක් ඉන්නවා. numberss ගොඩක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද text එකක් ඉන්නවා. පසුබිමේ numberss ගොඩක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு விளக்கப்படம். ஒரு text இருக்கிறது. பல numbers இருக்கின்றன. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு text இருக்கிறது. பின்னணியில் பல numbers இருக்கின்றன. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "numbers",
+   "text"
+  ]
+ },
+ {
+  "id": "tb_18",
+  "source": "grade08_si_1614_civic_g-8_S.pdf p112",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_18.png",
+  "raw": "```json\n{\n  \"kind\": \"diagram\",\n  \"setting\": \"classroom\",\n  \"mood\": \"scared\",\n  \"subjects\": [\n    {\n      \"noun\": \"skull\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"crossed\"\n    },\n    {\n      \"noun\": \"text\",\n      \"count\": 1,\n      \"position\": \"bottom\",\n      \"action\": \"bold\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "diagram",
+   "setting": "classroom",
+   "mood": "scared",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "skull",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "text",
+     "count": "one",
+     "position": "bottom",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 17.7,
+  "narration": {
+   "en": {
+    "gist": "This is a diagram. There is a skull. There is a text. The place looks like a classroom. The scene feels scary.",
+    "walkthrough": "In the middle, there is a skull. At the bottom, there is a text. The place looks like a classroom. The scene feels scary."
+   },
+   "si": {
+    "gist": "මෙය රූප සටහනකි. skull එකක් ඉන්නවා. text එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය බියජනකයි.",
+    "walkthrough": "මැද skull එකක් ඉන්නවා. පහළ text එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය බියජනකයි."
+   },
+   "ta": {
+    "gist": "இது ஒரு விளக்கப்படம். ஒரு skull இருக்கிறது. ஒரு text இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி பயமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு skull இருக்கிறது. கீழே ஒரு text இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி பயமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "skull",
+   "text"
+  ]
+ },
+ {
+  "id": "tb_19",
+  "source": "grade06_en_1254_english_PB_G-6.pdf p8",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_19.png",
+  "raw": "```json\n{\n  \"kind\": \"decorative\",\n  \"setting\": \"school\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"D.R. Jeewanthi de Silva\",\n      \"count\": 1,\n      \"position\": \"top\",\n      \"action\": \"teaching\"\n    },\n    {\n      \"noun\": \"Anura Dammika Edirimanne\",\n      \"count\": 1,\n      \"position\": \"top\",\n      \"action\": \"teaching\"\n    },\n    {\n      \"noun\": \"R.M.D. Rohan\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"lecturing\"\n    },\n    {\n      \"noun\": \"Jayalath Wickramasinghe\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"teaching\"\n    },\n    {\n      \"noun\": \"Ruwan Indrajith Upasena\",\n      \"count\": 1,\n      \"position\": \"bottom\",\n      \"action\": \"teaching\"\n    },\n    {\n      \"noun\": \"D.M.J. Nisansala Dissanayaka\",\n      \"count\": 2,\n      \"position\": \"bottom\",\n      \"action\": \"working\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "decorative",
+   "setting": null,
+   "mood": null,
+   "subjects": []
+  },
+  "seconds": 48.5,
+  "narration": {
+   "en": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "si": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "ta": {
+    "gist": "",
+    "walkthrough": ""
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "tb_20",
+  "source": "grade07_en_1309_science_G-7_P-II_E.pdf p77",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_20.png",
+  "raw": "```json\n{\n  \"kind\": \"diagram\",\n  \"setting\": \"classroom\",\n  \"mood\": \"educational\",\n  \"subjects\": [\n    {\n      \"noun\": \"test tubes\",\n      \"count\": 2,\n      \"position\": \"center\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"boiled milk\",\n      \"count\": 1,\n      \"position\": \"bottom\",\n      \"action\": \"coagulation\"\n    },\n    {\n      \"noun\": \"heated soil\",\n      \"count\": 1,\n      \"position\": \"bottom\",\n      \"action\": \"coagulation\"\n    },\n    {\n      \"noun\": \"non-heated soil\",\n      \"count\": 1,\n      \"position\": \"bottom\",\n      \"action\": \"coagulation\"\n    },\n    {\n      \"noun\": \"cotton stoppers\",\n      \"count\": 2,\n      \"position\": \"top\",\n      \"action\": \"holding\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "diagram",
+   "setting": "classroom",
+   "mood": null,
+   "subjects": [
+    {
+     "key": null,
+     "noun": "test tubes",
+     "count": "few",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "boiled milk",
+     "count": "one",
+     "position": "bottom",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "heated soil",
+     "count": "one",
+     "position": "bottom",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "non-heated soil",
+     "count": "one",
+     "position": "bottom",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "cotton stoppers",
+     "count": "few",
+     "position": "top",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 34.4,
+  "narration": {
+   "en": {
+    "gist": "This is a diagram. There are a few test tubess. There is a boiled milk. The place looks like a classroom.",
+    "walkthrough": "In the middle, there are a few test tubess. At the top, there are a few cotton stopperss. At the bottom, there is a boiled milk. At the bottom, there is a heated soil. At the bottom, there is a non-heated soil. The place looks like a classroom."
+   },
+   "si": {
+    "gist": "මෙය රූප සටහනකි. test tubess කිහිපයක් ඉන්නවා. boiled milk එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ.",
+    "walkthrough": "මැද test tubess කිහිපයක් ඉන්නවා. ඉහළ cotton stopperss කිහිපයක් ඉන්නවා. පහළ boiled milk එකක් ඉන්නවා. පහළ heated soil එකක් ඉන්නවා. පහළ non-heated soil එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ."
+   },
+   "ta": {
+    "gist": "இது ஒரு விளக்கப்படம். சில test tubes இருக்கின்றன. ஒரு boiled milk இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது.",
+    "walkthrough": "நடுவில் சில test tubes இருக்கின்றன. மேலே சில cotton stoppers இருக்கின்றன. கீழே ஒரு boiled milk இருக்கிறது. கீழே ஒரு heated soil இருக்கிறது. கீழே ஒரு non-heated soil இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது."
+   }
+  },
+  "lexicon_gaps": [
+   "boiled milk",
+   "cotton stoppers",
+   "heated soil",
+   "non-heated soil",
+   "test tubes"
+  ]
+ },
+ {
+  "id": "tb_21",
+  "source": "grade08_en_1769_katholika_G-8_E.pdf p51",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_21.png",
+  "raw": "```json\n{\n  \"kind\": \"comic\",\n  \"setting\": \"outdoors\",\n  \"mood\": \"scared\",\n  \"subjects\": [\n    {\n      \"noun\": \"disciples\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"sailing\"\n    },\n    {\n      \"noun\": \"wind\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"blowing\"\n    },\n    {\n      \"noun\": \"waves\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"raging\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "comic",
+   "setting": "outdoors",
+   "mood": "scared",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "disciples",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "wind",
+     "count": "one",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "waves",
+     "count": "one",
+     "position": "background",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 25.0,
+  "narration": {
+   "en": {
+    "gist": "This is a picture story. There is a disciples. There is a wind. The place looks like somewhere outdoors. The scene feels scary.",
+    "walkthrough": "In the middle, there is a disciples. In the background, there is a wind. In the background, there is a waves. The place looks like somewhere outdoors. The scene feels scary."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍ර කතාවකි. disciples එකක් ඉන්නවා. wind එකක් ඉන්නවා. මෙය එළිමහනක් වගේ පෙනේ. දර්ශනය බියජනකයි.",
+    "walkthrough": "මැද disciples එකක් ඉන්නවා. පසුබිමේ wind එකක් ඉන්නවා. පසුබිමේ waves එකක් ඉන්නවා. මෙය එළිමහනක් වගේ පෙනේ. දර්ශනය බියජනකයි."
+   },
+   "ta": {
+    "gist": "இது ஒரு படக்கதை. ஒரு disciples இருக்கிறது. ஒரு wind இருக்கிறது. இது ஒரு வெளியிடம் போலத் தெரிகிறது. காட்சி பயமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு disciples இருக்கிறது. பின்னணியில் ஒரு wind இருக்கிறது. பின்னணியில் ஒரு waves இருக்கிறது. இது ஒரு வெளியிடம் போலத் தெரிகிறது. காட்சி பயமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "disciples",
+   "waves",
+   "wind"
+  ]
+ },
+ {
+  "id": "tb_22",
+  "source": "grade09_si_1690_health_9_S.pdf p3",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_22.png",
+  "raw": "```json\n{\n  \"kind\": \"decorative\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"text\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"reading\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "decorative",
+   "setting": null,
+   "mood": null,
+   "subjects": []
+  },
+  "seconds": 17.9,
+  "narration": {
+   "en": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "si": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "ta": {
+    "gist": "",
+    "walkthrough": ""
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "tb_23",
+  "source": "grade08_si_1614_civic_g-8_S.pdf p26",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\tb_23.png",
+  "raw": "```json\n{\n  \"kind\": \"decorative\",\n  \"setting\": \"classroom\",\n  \"mood\": \"neutral\",\n  \"subjects\": [\n    {\n      \"noun\": \"book\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"basket\",\n      \"count\": 1,\n      \"position\": \"top\",\n      \"action\": \"holding\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "decorative",
+   "setting": null,
+   "mood": null,
+   "subjects": []
+  },
+  "seconds": 17.7,
+  "narration": {
+   "en": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "si": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "ta": {
+    "gist": "",
+    "walkthrough": ""
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "pb_00",
+  "source": "Cossack_fairy_tales_and_folk-tales_IA_cossackfairy p259",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\pb_00.png",
+  "raw": "```json\n{\n  \"kind\": \"other\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"she-dragon's daughter\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"cried\"\n    },\n    {\n      \"noun\": \"golden hare\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"is not here\"\n    },\n    {\n      \"noun\": \"snake\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"hissed\"\n    },\n    {\n      \"noun\": \"old woman\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"said\"\n    },\n    {\n      \"noun\": \"youth\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"poked\"\n    },\n    {\n      \"noun\": \"golden egg\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"is golden\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "other",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "she-dragon's daughter",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "golden hare",
+     "count": "one",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": "snake",
+     "noun": "snake",
+     "count": "one",
+     "position": "foreground",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "old woman",
+     "count": "one",
+     "position": "background",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "youth",
+     "count": "one",
+     "position": "foreground",
+     "action": null
+    },
+    {
+     "key": null,
+     "noun": "golden egg",
+     "count": "one",
+     "position": "background",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 41.2,
+  "narration": {
+   "en": {
+    "gist": "This is a picture. There is a she-dragon's daughter. There is a golden hare. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "In the middle, there is a she-dragon's daughter. In the background, there is a golden hare. In the background, there is an old woman. In the background, there is a golden egg. In the front, there is a snake. In the front, there is a youth. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය පින්තූරයකි. she-dragon's daughter එකක් ඉන්නවා. golden hare එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද she-dragon's daughter එකක් ඉන්නවා. පසුබිමේ golden hare එකක් ඉන්නවා. පසුබිමේ old woman එකක් ඉන්නවා. පසුබිමේ golden egg එකක් ඉන්නවා. ඉදිරියේ සර්පයෙක් ඉන්නවා. ඉදිරියේ youth එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு படம். ஒரு she-dragon's daughter இருக்கிறது. ஒரு golden hare இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு she-dragon's daughter இருக்கிறது. பின்னணியில் ஒரு golden hare இருக்கிறது. பின்னணியில் ஒரு old woman இருக்கிறது. பின்னணியில் ஒரு golden egg இருக்கிறது. முன்னணியில் ஒரு பாம்பு இருக்கிறது. முன்னணியில் ஒரு youth இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "golden egg",
+   "golden hare",
+   "old woman",
+   "she-dragon's daughter",
+   "youth"
+  ]
+ },
+ {
+  "id": "pb_01",
+  "source": "Canadian_fairy_tales_IA_canadianfairytal01macm_.pd p180",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\pb_01.png",
+  "raw": "```json\n{\n  \"kind\": \"decorative\",\n  \"setting\": \"village\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"seeds\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"sprouted\"\n    },\n    {\n      \"noun\": \"leaves\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"grew\"\n    },\n    {\n      \"noun\": \"bird\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"burned up\"\n    },\n    {\n      \"noun\": \"fairy\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"gave pipe\"\n    },\n    {\n      \"noun\": \"old man\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"received gift\"\n    },\n    {\n      \"noun\": \"tobacco\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"brought to Indians\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "decorative",
+   "setting": null,
+   "mood": null,
+   "subjects": []
+  },
+  "seconds": 44.6,
+  "narration": {
+   "en": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "si": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "ta": {
+    "gist": "",
+    "walkthrough": ""
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "pb_02",
+  "source": "Amazing_Stories_1930-01.pdf p95",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\pb_02.png",
+  "raw": "```json\n{\n  \"kind\": \"diagram\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"open\"\n    },\n    {\n      \"noun\": \"pencil\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"pointing\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "diagram",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "textbook",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": "pencil",
+     "noun": "pencil",
+     "count": "one",
+     "position": "right",
+     "action": "pointing"
+    }
+   ]
+  },
+  "seconds": 18.6,
+  "narration": {
+   "en": {
+    "gist": "This is a diagram. There is a textbook. There is a pencil. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "In the middle, there is a textbook. On the right, there is a pencil. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය රූප සටහනකි. textbook එකක් ඉන්නවා. පැන්සලක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද textbook එකක් ඉන්නවා. දකුණු පැත්තේ පැන්සලක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு விளக்கப்படம். ஒரு textbook இருக்கிறது. ஒரு பென்சில் இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு textbook இருக்கிறது. வலது பக்கத்தில் ஒரு பென்சில் இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "textbook"
+  ]
+ },
+ {
+  "id": "pb_03",
+  "source": "Argosy_All-Story_Weekly_1923-01-13.pdf p99",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\pb_03.png",
+  "raw": "```json\n{\n  \"kind\": \"comic\",\n  \"setting\": \"indoors\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"man\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"walking\"\n    },\n    {\n      \"noun\": \"woman\",\n      \"count\": 1,\n      \"position\": \"left\",\n      \"action\": \"reading\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "comic",
+   "setting": "indoors",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": "man",
+     "noun": "man",
+     "count": "one",
+     "position": "right",
+     "action": "walking"
+    },
+    {
+     "key": "woman",
+     "noun": "woman",
+     "count": "one",
+     "position": "left",
+     "action": "reading"
+    }
+   ]
+  },
+  "seconds": 17.9,
+  "narration": {
+   "en": {
+    "gist": "This is a picture story. A man is walking. A woman is reading. The place looks like a room indoors. The scene feels exciting.",
+    "walkthrough": "On the left, a woman is reading. On the right, a man is walking. The place looks like a room indoors. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍ර කතාවකි. මිනිසෙක් ඇවිදිමින් ඉන්නවා. කාන්තාවක් කියවමින් ඉන්නවා. මෙය කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "වම් පැත්තේ කාන්තාවක් කියවමින් ඉන්නවා. දකුණු පැත්තේ මිනිසෙක් ඇවිදිමින් ඉන්නවා. මෙය කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு படக்கதை. ஒரு மனிதன் நடந்துகொண்டு இருக்கிறான். ஒரு பெண் படித்துக்கொண்டு இருக்கிறாள். இது ஓர் அறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "இடது பக்கத்தில் ஒரு பெண் படித்துக்கொண்டு இருக்கிறாள். வலது பக்கத்தில் ஒரு மனிதன் நடந்துகொண்டு இருக்கிறான். இது ஓர் அறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "pb_04",
+  "source": "Amazing_Stories_1930-03.pdf p68",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\pb_04.png",
+  "raw": "```json\n{\n  \"kind\": \"comic\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"young woman\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"sitting\"\n    },\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"open\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "comic",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "young woman",
+     "count": "one",
+     "position": "center",
+     "action": "sitting"
+    },
+    {
+     "key": null,
+     "noun": "textbook",
+     "count": "one",
+     "position": "background",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 18.6,
+  "narration": {
+   "en": {
+    "gist": "This is a picture story. A young woman is sitting. There is a textbook. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "In the middle, a young woman is sitting. In the background, there is a textbook. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය චිත්‍ර කතාවකි. young woman එකක් වාඩි වෙලා ඉන්නවා. textbook එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද young woman එකක් වාඩි වෙලා ඉන්නවා. පසුබිමේ textbook එකක් ඉන්නවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு படக்கதை. ஒரு young woman அமர்ந்துகொண்டு இருக்கிறது. ஒரு textbook இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு young woman அமர்ந்துகொண்டு இருக்கிறது. பின்னணியில் ஒரு textbook இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "textbook",
+   "young woman"
+  ]
+ },
+ {
+  "id": "pb_05",
+  "source": "A_first_book_for_children_microform_IA_cihm_52459_ p8",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\pb_05.png",
+  "raw": "```json\n{\n  \"kind\": \"other\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"textbook\",\n      \"count\": 1,\n      \"position\": \"center\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"pencil\",\n      \"count\": 1,\n      \"position\": \"right\",\n      \"action\": \"writing\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "other",
+   "setting": "classroom",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": null,
+     "noun": "textbook",
+     "count": "one",
+     "position": "center",
+     "action": null
+    },
+    {
+     "key": "pencil",
+     "noun": "pencil",
+     "count": "one",
+     "position": "right",
+     "action": "writing"
+    }
+   ]
+  },
+  "seconds": 22.6,
+  "narration": {
+   "en": {
+    "gist": "This is a picture. There is a textbook. There is a pencil. The place looks like a classroom. The scene feels exciting.",
+    "walkthrough": "In the middle, there is a textbook. On the right, there is a pencil. The place looks like a classroom. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය පින්තූරයකි. textbook එකක් ඉන්නවා. පැන්සලක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "මැද textbook එකක් ඉන්නවා. දකුණු පැත්තේ පැන්සලක් තියෙනවා. මෙය පන්ති කාමරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு படம். ஒரு textbook இருக்கிறது. ஒரு பென்சில் இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "நடுவில் ஒரு textbook இருக்கிறது. வலது பக்கத்தில் ஒரு பென்சில் இருக்கிறது. இது ஒரு வகுப்பறை போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "textbook"
+  ]
+ },
+ {
+  "id": "pb_06",
+  "source": "_Dame_Curtseys_book_of_games_for_children_for_indo p115",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\pb_06.png",
+  "raw": "```json\n{\n  \"kind\": \"decorative\",\n  \"setting\": \"classroom\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"children\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"playing\"\n    },\n    {\n      \"noun\": \"professor\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"sitting\"\n    },\n    {\n      \"noun\": \"maiden aunt\",\n      \"count\": 1,\n      \"position\": \"background\",\n      \"action\": \"giving\"\n    },\n    {\n      \"noun\": \"saucer\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"holding\"\n    },\n    {\n      \"noun\": \"cracker\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"eating\"\n    },\n    {\n      \"noun\": \"penny\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"pushing\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "decorative",
+   "setting": null,
+   "mood": null,
+   "subjects": []
+  },
+  "seconds": 40.0,
+  "narration": {
+   "en": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "si": {
+    "gist": "",
+    "walkthrough": ""
+   },
+   "ta": {
+    "gist": "",
+    "walkthrough": ""
+   }
+  },
+  "lexicon_gaps": []
+ },
+ {
+  "id": "pb_07",
+  "source": "Carpenter_s_new_geographical_reader_IA_carpentersn p80",
+  "path": "D:\\ViDocX\\backend\\eval\\results\\scene_trial_crops\\pb_07.png",
+  "raw": "```json\n{\n  \"kind\": \"map\",\n  \"setting\": \"city\",\n  \"mood\": \"excited\",\n  \"subjects\": [\n    {\n      \"noun\": \"children\",\n      \"count\": 3,\n      \"position\": \"background\",\n      \"action\": \"walking\"\n    },\n    {\n      \"noun\": \"ivory nut\",\n      \"count\": 1,\n      \"position\": \"foreground\",\n      \"action\": \"falling\"\n    }\n  ]\n}\n```",
+  "scene": {
+   "kind": "map",
+   "setting": "city",
+   "mood": "excited",
+   "subjects": [
+    {
+     "key": "child",
+     "noun": "children",
+     "count": "few",
+     "position": "background",
+     "action": "walking"
+    },
+    {
+     "key": null,
+     "noun": "ivory nut",
+     "count": "one",
+     "position": "foreground",
+     "action": null
+    }
+   ]
+  },
+  "seconds": 19.6,
+  "narration": {
+   "en": {
+    "gist": "This is a map. A few children are walking. There is an ivory nut. The place looks like a city. The scene feels exciting.",
+    "walkthrough": "In the background, a few children are walking. In the front, there is an ivory nut. The place looks like a city. The scene feels exciting."
+   },
+   "si": {
+    "gist": "මෙය සිතියමකි. ළමයින් කිහිපදෙනෙක් ඇවිදිමින් ඉන්නවා. ivory nut එකක් ඉන්නවා. මෙය නගරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්.",
+    "walkthrough": "පසුබිමේ ළමයින් කිහිපදෙනෙක් ඇවිදිමින් ඉන්නවා. ඉදිරියේ ivory nut එකක් ඉන්නවා. මෙය නගරයක් වගේ පෙනේ. දර්ශනය උද්යෝගිමත්."
+   },
+   "ta": {
+    "gist": "இது ஒரு நிலப்படம். சில குழந்தைகள் நடந்துகொண்டு இருக்கின்றன. ஒரு ivory nut இருக்கிறது. இது ஒரு நகரம் போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது.",
+    "walkthrough": "பின்னணியில் சில குழந்தைகள் நடந்துகொண்டு இருக்கின்றன. முன்னணியில் ஒரு ivory nut இருக்கிறது. இது ஒரு நகரம் போலத் தெரிகிறது. காட்சி உற்சாகமாக உள்ளது."
+   }
+  },
+  "lexicon_gaps": [
+   "ivory nut"
+  ]
+ }
+]
