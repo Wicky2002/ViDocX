@@ -142,6 +142,7 @@ def sample_pdf_module(tmp_path_factory):
 def ctx(ask_env, monkeypatch):
     main, client, doc_id = ask_env
     document_store._STORE[doc_id].pop("current_focus", None)   # every test starts with no focus
+    monkeypatch.setattr(main, "_about_this_document", lambda q, text: True)   # these tests isolate the later gates
     block = document_store._STORE[doc_id]["blocks"][0]
 
     def set_similarity(value):
@@ -255,3 +256,29 @@ def test_the_floor_does_not_apply_to_non_english_documents(ctx, monkeypatch):
     set_similarity(0.05)
     stub_engine(passages_result=("පිළිතුර.", "tier1"))
     assert _ask(client, doc_id, "ප්‍රශ්නයක්")["abstained"] is False
+
+
+# ---------- a question about something the book never mentions ----------
+
+def test_a_question_whose_subject_is_not_in_the_book_is_declined(ctx, monkeypatch):
+    main, client, doc_id, set_similarity, stub_engine, calls = ctx
+    monkeypatch.undo()                                       # the real check this time
+    import main as m
+    assert m._about_this_document("Who discovered Australia?", "a page about photosynthesis in green leaves") is False
+    assert m._about_this_document("How do plants make their food?", "plants make food by photosynthesis") is True
+    assert m._about_this_document("What evaporates first?", "evaporation of water from the sea") is True
+    assert m._about_this_document("why?", "anything") is True
+
+
+def test_only_a_real_follow_up_uses_the_last_answer():
+    import main as m
+    assert m._is_follow_up("why is that important?") and m._is_follow_up("and then?")
+    assert not m._is_follow_up("What is the length of each side of triangle ABC?")
+
+
+def test_a_whole_document_answer_that_is_a_question_is_not_an_answer(ctx):
+    main, client, doc_id, set_similarity, stub_engine, calls = ctx
+    set_similarity(0.0)
+    stub_engine(full_result=("Why did they leave so early?", "answer"))
+    body = _ask(client, doc_id, "Who signed this letter?")
+    assert body["abstained"] is True

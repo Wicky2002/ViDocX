@@ -66,9 +66,11 @@ def score(reply: str, gold: str, abstained: bool) -> str:
         return "abstained"
     if gold.lower() in reply.lower():
         return "correct"
-    g = content_words(gold)
-    if g and len(g & content_words(reply)) / len(g) >= 0.6:
-        return "correct"
+    g, r = content_words(gold), content_words(reply)
+    if g and len(g & r) / len(g) >= 0.6:
+        return "correct"                                      # says most of the gold answer
+    if r and len(r) <= 8 and len(g & r) / len(r) >= 0.8:
+        return "correct"                                      # a short answer drawn from the gold span ("peaceful" for "...means peaceful in Latin")
     return "wrong"
 
 
@@ -79,12 +81,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--docs", type=int, default=6)
     ap.add_argument("--per-doc", type=int, default=6)
+    ap.add_argument("--seed", type=int, default=57, help="which books; the final check uses a seed never looked at")
+    ap.add_argument("--out", default="qa_unseen.json")
     args = ap.parse_args()
     import blind_agent
     from proof_benchmark import Reader
     from modules.cognitive_engine import local_llm
 
-    docs = blind_agent.make_documents(args.docs, seed=57)
+    docs = blind_agent.make_documents(args.docs, seed=args.seed)
     for d in docs:
         blind_agent.register(d)
     api = blind_agent.Api()
@@ -143,7 +147,8 @@ def main() -> int:
         "false_refusal_reasons": {k: sum(1 for r in ans if r["verdict"] == "abstained" and r["abstain_reason"] == k)
                                   for k in sorted({r["abstain_reason"] or "?" for r in ans if r["verdict"] == "abstained"})},
     }
-    out = RESULTS / "qa_unseen.json"
+    summary["book_seed"] = args.seed
+    out = RESULTS / args.out
     out.write_text(json.dumps({"summary": summary, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary, indent=1))
     return 0

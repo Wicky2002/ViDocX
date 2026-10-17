@@ -222,7 +222,7 @@ def _subject_words(text: str, slots: dict) -> list:
     return [w for w in slot_mod.normalise(text).split() if w.isascii() and w not in _FUNCTION and w not in own and not w.isdigit()]
 
 
-GUARDED_EXEMPT = ("help", "smalltalk", "content.simplify", "content.verbatim", "content.question")
+GUARDED_EXEMPT = ("smalltalk", "content.simplify", "content.verbatim", "content.question")   # "what should we do with our talents" is not a request for help
 SPATIAL_GUARDED = ("ssg.move", "ssg.around", "ssg.where", "ssg.enter", "ssg.exit")     # "the left side of the human heart" is the world, not the page
 SURE = float(os.getenv("ROUTER_SURE", "0.80"))               # at or above this the classifier's choice stands unless the guard is spatial
 QUESTION_STARTERS = ("who ", "whom ", "whose ", "when ", "why ", "how many", "how much")

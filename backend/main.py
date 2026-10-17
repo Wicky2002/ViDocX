@@ -1363,6 +1363,31 @@ def _run_chained_commands(doc_id: str, text: str, graph, state: dict, ui: str, s
             "audio_url": _render_answer_audio(answer, f"{doc_id}_chain_{uuid.uuid4().hex[:8]}", ui, "tier1", _channels_for(doc_id), bbox=result["bbox"])}
 
 
+_FOLLOW_UP_WORDS = re.compile(r"\b(it|its|this|that|these|those|they|them|their|he|she|his|her|him|there|then|also)\b", re.IGNORECASE)
+_QUESTION_FILLER = frozenset("""what which who whom whose when where why how does do did is are was were the a an of to in on for and or
+    with by from as at that this these those it its can could would should will about according passage text book lesson chapter page
+    there their they them mean means called name named many much some any more most give tell explain describe""".split())
+
+
+def _is_follow_up(question: str) -> bool:
+    """A question that leans on what was just said: it points back ("why is that?") or is too short to stand alone."""
+    return len(question.split()) <= 4 or bool(_FOLLOW_UP_WORDS.search(question))
+
+
+def _about_this_document(question: str, document_text: str) -> bool:
+    """
+    False only when the question's subject words are essentially absent from the whole book: "Who discovered
+    Australia?" asked of a book that never mentions Australia. Words are matched by their first five letters so
+    "evaporates" finds "evaporation". Questions with fewer than two subject words always pass.
+    """
+    words = {w for w in re.findall(r"[a-z]+", question.lower()) if len(w) >= 4 and w not in _QUESTION_FILLER}
+    if len(words) < 2:
+        return True
+    book = document_text.lower()
+    present = sum(1 for w in words if w[:5] in book)
+    return present / len(words) >= 0.34
+
+
 def _route_utterance(doc_id: str, question_text: str, context_text: str | None, ui: str, doc_language: str, session: str | None = None):
     """
     The dialogue router's turn: language choice, moving around the page, help and small talk are handled here.
@@ -1793,7 +1818,10 @@ def _ask_question(
     block = semantic_matches[0]["block"] if semantic_matches else None
     passages = [m["block"]["text"] for m in semantic_matches]
     graph_context = _get_graph_facts(doc_id, question_text, doc_language)
-    current_focus = document_store.get_current_focus(doc_id)
+    # The last answer's passage is context only for a real follow-up ("why is that important?"). Used for every
+    # question, it pulled answers back to the previous topic and switched the abstention floor off for the rest of
+    # the session (eval/qa_unseen.py: 59% wrong, 91% of other books' questions answered anyway).
+    current_focus = document_store.get_current_focus(doc_id) if _is_follow_up(question_text) else None
     passages, graph_context = _enrich_with_focus(doc_id, passages, graph_context, doc_language, current_focus)
 
     # "who/when/where" questions ask for an entity (a name, date, place)
@@ -1827,17 +1855,23 @@ def _ask_question(
     # whole-document abstention is surfaced as the no-match message instead of
     # reading the nearest passage aloud as if it answered the question.
     abstained = False
-    abstain_reason = None          # which gate declined: shown to the teacher, and how false refusals are found
+    abstain_reason = None
+    if doc_language == "en" and current_focus is None and not _about_this_document(question_text, document_store.get_full_document_text(doc_id)):
+        abstained, abstain_reason = True, "not_in_document"     # the question's own subject words are nowhere in the book          # which gate declined: shown to the teacher, and how false refusals are found
     matched_page = None
 
-    if weak_retrieval:
+    if abstained:
+        pass
+    elif weak_retrieval:
         abstained, abstain_reason = True, "weak_retrieval"
     elif is_entity_question or block is None:
         full_text = document_store.get_full_document_text(doc_id)
         fallback_answer, fallback_status = cognitive_engine.answer_from_full_document_detailed(
             question_text, full_text, doc_language=doc_language,
         )
-        if fallback_answer:
+        if fallback_answer and fallback_answer.strip().endswith("?"):
+            abstained, abstain_reason = True, "whole_document_model"     # a question back is not an answer
+        elif fallback_answer:
             # answer_from_full_document only ever returns an answer after a
             # successful, validated, grounded generation -- there's no
             # extractive Tier 1 baseline for "read the whole document",
