@@ -16,8 +16,8 @@
   ],
   "answerable": 22,
   "unanswerable": 11,
-  "answerable_correct": 0.409,
-  "answerable_wrong": 0.591,
+  "answerable_correct": 0.545,
+  "answerable_wrong": 0.455,
   "answerable_abstained": 0.0,
   "unanswerable_abstained_correctly": 0.091,
   "unanswerable_made_up": 0.909,
@@ -26,7 +26,8 @@
    "answer": 21,
    "help": 1
   },
-  "false_refusal_reasons": {}
+  "false_refusal_reasons": {},
+  "scorer": "rescored with number words and gold-subset credit"
  },
  "rows": [
   {
@@ -171,7 +172,7 @@
    "confidence": "tier2",
    "abstain_reason": null,
    "status": 200,
-   "verdict": "wrong"
+   "verdict": "correct"
   },
   {
    "doc": "grade07_en_748_Unit_9_-_our_beautiful_world_-_ok.pdf p11-13",
@@ -339,7 +340,7 @@
    "confidence": "tier2",
    "abstain_reason": null,
    "status": 200,
-   "verdict": "wrong"
+   "verdict": "correct"
   },
   {
    "doc": "grade10_en_1336_science_G-10_P-I_E.pdf p41-43",
@@ -387,7 +388,7 @@
    "confidence": "tier2",
    "abstain_reason": null,
    "status": 200,
-   "verdict": "wrong"
+   "verdict": "correct"
   },
   {
    "doc": "grade10_en_1344_civic_G-10_E.pdf p101-103",

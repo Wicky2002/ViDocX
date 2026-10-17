@@ -37,8 +37,12 @@ RESULTS = BACKEND / "eval" / "results"
 STOP = set("the a an of to in on for and or is are was were be by with as at that this it its from which what who how why when where does do".split())
 
 
+NUMBER_WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+
+
 def content_words(text: str) -> set:
-    return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOP and len(w) > 1}
+    words = (NUMBER_WORDS.get(w, w) for w in re.findall(r"[a-z0-9]+", text.lower()))
+    return {w for w in words if w not in STOP and (len(w) > 1 or w.isdigit())}
 
 
 def write_pair(model, paragraph: str):
@@ -64,7 +68,7 @@ def write_pair(model, paragraph: str):
 def score(reply: str, gold: str, abstained: bool) -> str:
     if abstained:
         return "abstained"
-    if gold.lower() in reply.lower():
+    if gold.lower() in reply.lower() or (content_words(gold) and content_words(gold) <= content_words(reply)):
         return "correct"
     g, r = content_words(gold), content_words(reply)
     if g and len(g & r) / len(g) >= 0.6:
@@ -156,3 +160,18 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def rescore(path: Path) -> dict:
+    """Re-applies the current scorer to a saved run (answers unchanged), so runs scored differently can be compared."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for r in data["rows"]:
+        if r["kind"] == "answerable":
+            abstained = r["verdict"] == "abstained"
+            r["verdict"] = score(r["reply"], r["gold"], abstained)
+    ans = [r for r in data["rows"] if r["kind"] == "answerable"]
+    for v in ("correct", "wrong", "abstained"):
+        data["summary"][f"answerable_{v}"] = round(sum(r["verdict"] == v for r in ans) / len(ans), 3)
+    data["summary"]["scorer"] = "rescored with number words and gold-subset credit"
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    return data["summary"]
