@@ -240,6 +240,8 @@ def build_graph(pages: list) -> Graph:
             g.pages[page_no].append(node_id)
 
             if kind == "figure":
+                if el.get("scene"):
+                    node["scene"] = el["scene"]               # what the picture shows, for children's questions (picture_qa.py)
                 for k, obj in enumerate(el.get("objects") or []):
                     g.nodes[f"{node_id}_o{k}"] = _object_node(node, f"{node_id}_o{k}", obj)
                     node["children"].append(f"{node_id}_o{k}")

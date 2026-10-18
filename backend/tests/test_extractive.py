@@ -1,0 +1,93 @@
+"""
+Factual questions answered by pointing at the book: the span reader's answer, then the sentence it came from;
+a confident "no answer" declines; an unsure reader hands over to the generative path; why/how questions never
+take this path. The reader and re-ranker are faked here; eval/qa_bank_eval.py measures the real ones.
+"""
+import pytest
+
+from modules.cognitive_engine import document_store, reranker, span_reader
+from modules.cognitive_engine.span_reader import sentence_around
+
+DOC = "extractive_doc"
+BLOCKS = [
+    {"text": "Pasindu gets up at five in the morning. He sometimes watches Hindi films with his sister.", "page": 0, "type": "body"},
+    {"text": "Plants make food by photosynthesis in their leaves.", "page": 1, "type": "body"},
+]
+
+
+class FakeReader:
+    def __init__(self, answer="Hindi", margin=4.0):
+        self.answer, self.margin = answer, margin
+
+    def best(self, question, passages):
+        text = passages[0]
+        start = text.find(self.answer)
+        return {"answer": self.answer, "score": 5.0, "no_answer": 5.0 - self.margin, "margin": self.margin, "passage": 0,
+                "start": start, "end": start + len(self.answer), "sentence": sentence_around(text, start, start + len(self.answer))}
+
+
+@pytest.fixture
+def ask(monkeypatch):
+    import main
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(main, "EXTRACTIVE_ANSWERS", True)
+    document_store.register_document(DOC, BLOCKS, doc_language="en")
+    monkeypatch.setattr(reranker, "rerank", lambda q, blocks: [(3.0, b) for b in blocks])
+    client = TestClient(main.app)
+    calls = {"generative": 0}
+
+    def generative(*a, **kw):
+        calls["generative"] += 1
+        return "A generated answer.", "tier2"
+    monkeypatch.setattr(main.cognitive_engine, "generate_answer_from_passages_with_confidence", generative)
+
+    def run(question, reader=None):
+        monkeypatch.setattr(span_reader, "get", lambda lang="en": reader or FakeReader())
+        r = client.post(f"/api/v1/document/{DOC}/ask", data={"question": question})
+        assert r.status_code == 200, r.text
+        return r.json()
+    yield run, calls
+    document_store._STORE.pop(DOC, None)
+
+
+def test_a_factual_question_is_answered_in_the_books_words_with_the_evidence(ask):
+    run, calls = ask
+    body = run("What language films does Pasindu sometimes watch?")
+    assert body["answer"].startswith("Hindi. The book says: “He sometimes watches Hindi films with his sister.”")
+    assert body["confidence"] == "tier1" and body["abstained"] is False and calls["generative"] == 0
+
+
+def test_a_confident_no_answer_declines(ask, monkeypatch):
+    run, calls = ask
+    monkeypatch.setattr(reranker, "rerank", lambda q, blocks: [(-5.0, b) for b in blocks])
+    body = run("What colour are the films Pasindu watches with his sister?", FakeReader(margin=-6.0))
+    assert body["abstained"] is True and body["abstain_reason"] == "reader_no_answer" and calls["generative"] == 0
+
+
+def test_an_unsure_reader_hands_over_to_the_generative_path(ask):
+    run, calls = ask
+    body = run("What does Pasindu watch with his sister?", FakeReader(margin=-1.0))
+    assert body["answer"] == "A generated answer." and calls["generative"] == 1
+
+
+def test_why_and_how_questions_do_not_use_the_reader(ask):
+    run, calls = ask
+    run("Why do plants need leaves for photosynthesis?")
+    run("How does photosynthesis make food in plants?")
+    assert calls["generative"] == 2
+
+
+@pytest.mark.parametrize("q,factual", [
+    ("What is the capital of Sri Lanka?", True), ("Name two minerals found in Sri Lanka.", True),
+    ("How many bones are in the human body?", True), ("Write the name of the river.", True),
+    ("Why do leaves change colour?", False), ("Explain how rain forms.", False), ("How does a lever work?", False),
+])
+def test_factual_questions_are_recognised(q, factual):
+    import main
+    assert main._is_factual(q) is factual
+
+
+def test_the_evidence_is_the_sentence_holding_the_span():
+    text = "First sentence here. The answer is Hindi films. Last one."
+    i = text.find("Hindi")
+    assert sentence_around(text, i, i + 5) == "The answer is Hindi films."

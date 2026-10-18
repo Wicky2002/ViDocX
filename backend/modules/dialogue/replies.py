@@ -68,5 +68,9 @@ NAVIGATION_HINT = {
 }
 
 
+# Before the sentence an extractive answer was taken from: the student hears the book's own words as evidence.
+BOOK_SAYS = {"en": "The book says", "si": "පොතේ සඳහන් වන්නේ", "ta": "புத்தகத்தில் உள்ளது"}
+
+
 def pick(table: dict, lang: str) -> str:
     return table.get(lang, table["en"])

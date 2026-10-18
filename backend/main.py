@@ -717,6 +717,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                     "frame_type": frame["frame_type"] if frame else None,
                     "description_source": description_source,
                     "objects": (vision_result or {}).get("objects") if block_type == "figure" else None,
+                    "scene": (vision_result or {}).get("scene") if block_type == "figure" else None,
                     "cross_document_note": cross_document_callout_text,
                     "bbox": bbox_norm,
                     "region": region,
@@ -1331,6 +1332,59 @@ def _teacher_layer(doc_id: str, node_id: str | None, lang: str) -> str:
         return ""
 
 
+def _figure_in_view(doc_id: str, graph, state: dict, context_text: str | None):
+    """(figure node id, how it was found) for the picture a child is asking about, or (None, None)."""
+    here = state.get("node")
+    if here and graph.node(here):
+        node = graph.node(here)
+        if node["kind"] == "object":
+            return node["parent"], "cursor"
+        if node["kind"] == "figure":
+            return here, "cursor"
+    if context_text:
+        heard = " ".join(context_text.split())[:200]
+        for node_id in graph.order:
+            node = graph.node(node_id)
+            if node["kind"] == "figure" and heard and heard[:120] in " ".join((node.get("text") or "").split()):
+                return node_id, "context"                    # the picture whose description was just played
+    page = graph.node(here)["page"] if here and graph.node(here) else None
+    if page is None:
+        focus = document_store.get_current_focus(doc_id)
+        page = focus.get("page") if focus else (graph.page_numbers()[0] if graph.page_numbers() else None)
+    figures = [n for n in graph.page_ids(page) if graph.node(n)["kind"] == "figure"] if page is not None else []
+    with_scene = [n for n in figures if graph.node(n).get("scene")]
+    pick = (with_scene or figures or [None])[0]
+    return (pick, "page") if pick else (None, None)
+
+
+def _picture_turn(doc_id: str, text: str, graph, state: dict, context_text: str | None, ui: str):
+    """
+    "Is there a doggy?", "how many birds?", "what is the boy doing?": answered from the scene of the picture the child
+    is on (under the finger, just read aloud, or on this page), instantly and in their language (picture_qa.py).
+    Questions about the world, and document commands that only look similar, are left to the other paths.
+    """
+    if graph is None or not graph.order:
+        return None
+    from modules.cognitive_engine import picture_qa
+    parsed = picture_qa.parse(text)
+    if not parsed:
+        return None
+    figure, how = _figure_in_view(doc_id, graph, state, context_text)
+    if figure is None:
+        return None
+    scene = graph.node(figure).get("scene")
+    in_scene = bool(scene) and parsed["target"] not in (None, "all") and any(picture_qa._matches(s, parsed["target"]) for s in scene.get("subjects", []))
+    if not (parsed["mentions_picture"] or how in ("cursor", "context") or in_scene):
+        return None                                          # nothing ties the question to a picture: let the book answer it
+    if parsed["target"] in ("table",) and not in_scene and not parsed["mentions_picture"]:
+        return None                                          # "where is the table?" is about the page, not the picture
+    answer = picture_qa.answer(scene, parsed, ui)
+    node = graph.node(figure)
+    return {"doc_id": doc_id, "question": text, "matched_page": node["page"], "confidence": "tier1", "intent": f"picture.{parsed['ask']}",
+            "router_confidence": None, "answer": answer, "mode": "picture", "node_id": figure, "bbox": node["bbox"],
+            "audio_url": _render_answer_audio(answer, f"{doc_id}_pic_{uuid.uuid4().hex[:8]}", ui, "tier1", _channels_for(doc_id), bbox=node["bbox"])}
+
+
 def _run_chained_commands(doc_id: str, text: str, graph, state: dict, ui: str, session: str | None, dialogue_router):
     """
     "Go to the heading Activity 13, then move to what is below it": a chain of finger moves, done in order, each part
@@ -1369,6 +1423,62 @@ _QUESTION_FILLER = frozenset("""what which who whom whose when where why how doe
     there their they them mean means called name named many much some any more most give tell explain describe""".split())
 
 
+EXTRACTIVE_ANSWERS = os.getenv("EXTRACTIVE_ANSWERS", "true").strip().lower() != "false"
+RERANK_POOL = int(os.getenv("RERANK_POOL", "8"))               # paragraphs retrieval hands to the re-ranker
+READER_PASSAGES = int(os.getenv("READER_PASSAGES", "3"))        # paragraphs the span reader reads
+SPAN_ANSWER_MARGIN = float(os.getenv("SPAN_ANSWER_MARGIN", "0.0"))       # span score minus no-answer score to answer
+SPAN_NO_ANSWER_MARGIN = float(os.getenv("SPAN_NO_ANSWER_MARGIN", "-3.0"))  # at or below this, with weak paragraphs: decline
+RERANK_NO_ANSWER = float(os.getenv("RERANK_NO_ANSWER", "0.0"))   # the best paragraph's re-ranker score must also be below this
+
+_FACTUAL = re.compile(r"^\s*(?:what|which|who|whom|whose|when|where|how many|how much|how long|how old|how far|name|state|write|give|list|"
+                      r"mention|identify|find|tell me (?:the|what|which|who|when|where|how many))\b", re.IGNORECASE)
+_NOT_FACTUAL = re.compile(r"\b(?:why|explain|describe|discuss|compare|difference between|what do you think|what would happen|"
+                          r"in your own words|summari[sz]e|simplify|how does|how do|how can|how is|how are)\b", re.IGNORECASE)
+
+
+def _is_factual(question: str) -> bool:
+    """A question whose answer is a fact in the book (most exam questions: eval/exam_style.py), not a reason or process."""
+    return bool(_FACTUAL.search(question)) and not _NOT_FACTUAL.search(question)
+
+
+def _extractive_answer(doc_id: str, question: str):
+    """The span reader over the re-ranked best paragraphs. None if nothing could be read; never raises."""
+    try:
+        from modules.cognitive_engine import reranker, span_reader
+        blocks = [m["block"] for m in document_store.find_relevant_blocks_semantic(doc_id, question, top_k=RERANK_POOL)]
+        keyword = document_store.find_relevant_block(doc_id, question)
+        if keyword and all(keyword["text"] != b["text"] for b in blocks):
+            blocks.append(keyword)                       # a paragraph that shares the question's exact words is always considered
+        blocks = [b for b in blocks if (b.get("text") or "").strip()]
+        if not blocks:
+            return None
+        ranked = reranker.rerank(question, blocks)[:READER_PASSAGES]
+        r = span_reader.get("en").best(question, [b["text"] for _, b in ranked])
+        if r["passage"] is None or not r["answer"]:
+            return None
+        top_rerank = ranked[0][0]
+        if r["margin"] >= SPAN_ANSWER_MARGIN:
+            verdict = "answer"
+        elif r["margin"] <= SPAN_NO_ANSWER_MARGIN and (top_rerank is None or top_rerank < RERANK_NO_ANSWER):
+            verdict = "no_answer"
+        else:
+            verdict = "unsure"
+        return {"verdict": verdict, "answer": r["answer"], "sentence": r["sentence"], "margin": round(r["margin"], 2),
+                "rerank": top_rerank, "block": ranked[r["passage"]][1]}
+    except Exception as e:
+        logger.warning(f"Extractive answering unavailable, using the generative path: {type(e).__name__}: {e}")
+        return None
+
+
+def _say_extractive(found: dict, lang: str) -> str:
+    """The short answer in the book's words, then the sentence it came from, so the student hears the evidence."""
+    answer = found["answer"].strip().rstrip(".")
+    sentence = " ".join(found["sentence"].split())
+    if not sentence or sentence.lower().strip(" .") == answer.lower():
+        return f"{answer}."
+    return f"{answer}. {dialogue_replies.pick(dialogue_replies.BOOK_SAYS, lang)}: “{sentence}”"
+
+
 def _is_follow_up(question: str) -> bool:
     """A question that leans on what was just said: it points back ("why is that?") or is too short to stand alone."""
     return len(question.split()) <= 4 or bool(_FOLLOW_UP_WORDS.search(question))
@@ -1403,6 +1513,9 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
         chained = _run_chained_commands(doc_id, question_text, graph, state, ui, session, dialogue_router)
         if chained is not None:
             return chained
+        pictured = _picture_turn(doc_id, question_text, graph, state, context_text, ui)
+        if pictured is not None:
+            return pictured
         decision = dialogue_router.route(question_text, {"exploring": state.get("node") is not None, "last_kind": state.get("last_kind")})
     except Exception as e:
         logger.warning(f"Dialogue router unavailable, using the pattern handlers: {type(e).__name__}: {e}")
@@ -1857,10 +1970,27 @@ def _ask_question(
     abstained = False
     abstain_reason = None
     if doc_language == "en" and current_focus is None and not _about_this_document(question_text, document_store.get_full_document_text(doc_id)):
-        abstained, abstain_reason = True, "not_in_document"     # the question's own subject words are nowhere in the book          # which gate declined: shown to the teacher, and how false refusals are found
+        abstained, abstain_reason = True, "not_in_document"     # the question's own subject words are nowhere in the book
     matched_page = None
 
-    if abstained:
+    # Factual questions are answered by pointing at the book first (span reader over re-ranked paragraphs): the answer is
+    # the book's own words, followed by the sentence it came from. Questions asking why or how, or to explain, go on to
+    # the generative path below. Only when the reader is unsure does a factual question go there too.
+    answered_extractively = False
+    if not abstained and doc_language == "en" and EXTRACTIVE_ANSWERS and _is_factual(question_text):
+        found = _extractive_answer(doc_id, question_text)
+        if found and found["verdict"] == "answer":
+            answered_extractively = True
+            answer_text, confidence = _say_extractive(found, ui_lang if ui_lang in ("en", "si", "ta") else "en"), "tier1"
+            matched_page = found["block"].get("page")
+            document_store.set_current_focus(doc_id, {
+                "type": found["block"].get("type"), "text": found["block"]["text"], "context": found["block"]["text"],
+                "page": found["block"].get("page"), "region": found["block"].get("region"),
+            })
+        elif found and found["verdict"] == "no_answer" and current_focus is None:
+            abstained, abstain_reason = True, "reader_no_answer"
+
+    if abstained or answered_extractively:
         pass
     elif weak_retrieval:
         abstained, abstain_reason = True, "weak_retrieval"

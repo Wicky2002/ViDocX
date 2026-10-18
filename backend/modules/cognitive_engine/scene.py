@@ -94,6 +94,10 @@ def _merge_duplicates(subjects: list) -> list:
         m = merged[k]
         total = _COUNT_WEIGHT[m["count"]] + _COUNT_WEIGHT[s["count"]]
         m["count"] = "one" if total <= 1 else ("few" if total <= 5 else "many")
+        if isinstance(m.get("number"), int) and isinstance(s.get("number"), int):
+            m["number"] += s["number"]
+        else:
+            m.pop("number", None)
         if m["position"] != s["position"]:
             m["position"] = None
     return list(merged.values())
@@ -112,6 +116,19 @@ def _count_class(value) -> str:
     except (TypeError, ValueError):
         return "one"
     return "one" if n <= 1 else ("few" if n <= 5 else "many")
+
+
+def _exact_count(value):
+    """The number the reader gave, when it gave a plain one from 1 to 30; None for "many", "some" or nothing."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        n = value
+    elif isinstance(value, str) and value.strip().isdigit():
+        n = int(value.strip())
+    else:
+        return None
+    return n if 1 <= n <= 30 else None
 
 
 def _action(value):
@@ -156,10 +173,14 @@ def parse_scene(raw: str):
         if key is None and noun.endswith("s") and not noun.endswith("ss"):     # an unknown plural: keep the singular, the count says "many"
             noun = noun[:-3] + "y" if noun.endswith("ies") else noun[:-1]
         position = str(item.get("position", "")).strip().lower()
-        subjects.append({
+        subject = {
             "key": key, "noun": noun, "count": _count_class(item.get("count", 1)),
             "position": position if position in lex.POSITIONS else None, "action": _action(item.get("action")),
-        })
+        }
+        number = _exact_count(item.get("count"))
+        if number is not None:
+            subject["number"] = number                    # "how many birds?" can then be answered with a number
+        subjects.append(subject)
 
     subjects = _merge_duplicates(subjects)
     setting = str(data.get("setting") or "").strip().lower()

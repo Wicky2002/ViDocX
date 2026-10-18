@@ -385,7 +385,7 @@ async function askQuestion(formData) {
       return;
     }
 
-    if (data.mode === "spatial" || data.mode === "help" || data.mode === "smalltalk" || data.mode === "clarify") {
+    if (data.mode === "spatial" || data.mode === "picture" || data.mode === "help" || data.mode === "smalltalk" || data.mode === "clarify") {
       // Moving around the page by voice: say what is there (the sound comes from where it is), and make
       // "next" / "previous" carry on from this spot.
       answerBox.textContent = data.answer;

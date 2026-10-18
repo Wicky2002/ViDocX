@@ -10,6 +10,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 os.environ.setdefault("TTS_BACKEND", "gtts")         # tests fake gTTS; the offline voices have their own tests
 os.environ.setdefault("SCENE_DETECTOR", "false")      # tests/test_detector.py covers it with a fake detector
+os.environ.setdefault("EXTRACTIVE_ANSWERS", "false")  # tests/test_extractive.py covers it with fake models
 os.environ.setdefault("ASK_RATE", "0")               # the per-device limit has its own test; TestClient is one "device"
 os.environ.setdefault("ROUTER_ENABLED", "false")      # tests of the older handlers run without the sentence model; the router tests turn it on
 import fitz  # noqa: E402
