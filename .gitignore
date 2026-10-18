@@ -76,3 +76,4 @@ tts_si_venv/
 backend/data/certs/
 backend/static/join.png
 voice_samples/
+backend/eval/picture_bank/crops/

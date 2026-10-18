@@ -112,6 +112,9 @@ for _key, _entry in lex.NOUNS.items():
         for part in _form.split():
             if len(part) >= 3:
                 _LOCAL_STEMS.append((_stem(part, _TA_SUFFIXES), _key))
+_LOCAL_FORMS = sorted({(f.replace("‍", ""), k) for k, e in lex.NOUNS.items() for f in (e["si"][0], e["si"][1], e["ta"][0], e["ta"][1])
+                       if len(f) >= 3 and f not in ("மனிதர்கள்",)}, key=lambda x: -len(x[0]))     # "மனிதர்கள்" means people, not men
+
 # a stem shared by several nouns ("ළම" in boy, girl and child) means the general one
 _GENERAL = ("child", "person", "bird", "fish", "flower", "tree", "house", "toy", "fruit", "plant")
 _by_stem: dict = {}
@@ -134,9 +137,16 @@ def _target(text: str):
                 return _EN_FORMS[phrase[:-1]]
             if size == 1 and phrase.endswith("es") and phrase[:-2] in _EN_FORMS:
                 return _EN_FORMS[phrase[:-2]]
+            if size == 1 and phrase.endswith("ies") and phrase[:-3] + "y" in _EN_FORMS:
+                return _EN_FORMS[phrase[:-3] + "y"]          # "ladies", "daddies", "ponies", "birdies"
+            if size == 1 and phrase.endswith("ies") and phrase[:-3] + "ie" in _EN_FORMS:
+                return _EN_FORMS[phrase[:-3] + "ie"]
     for category, forms in CATEGORY_WORDS.items():
         if any(re.search(rf"\b{re.escape(f)}\b" if f.isascii() else re.escape(f), text) for f in forms):
             return category
+    for form, key in _LOCAL_FORMS:
+        if form in text:
+            return key                                       # a whole book form, two-word ones first ("පිරිමි ළමයින්" is boys)
     tokens = re.findall(r"[඀-෿஀-௿‍]+", text)
     for token in tokens:
         if token in LOCAL_WORDS:
