@@ -90,3 +90,30 @@ def test_a_child_on_a_picture_page_gets_picture_answers(ask):
 def test_the_picture_just_heard_is_the_one_asked_about(ask):
     body = ask("is there a cat?", context_text="A boy kicks a ball while three dogs run.")
     assert body["mode"] == "picture" and "didn't find a cat" in body["answer"]
+
+
+def test_on_a_text_page_book_questions_stay_with_the_book(monkeypatch):
+    import main
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(main, "ROUTER_ENABLED", True)
+    monkeypatch.setattr(main, "ANSWER_AUDIO", False)
+    doc = "text_page_doc"
+    body = [{"type": "body", "text": f"Paragraph {i} about the water cycle, evaporation and rain over the hills of Sri Lanka.",
+             "bbox": [100, 60 + 120 * i, 900, 160 + 120 * i], "audio_url": "/a.wav"} for i in range(5)]
+    pages = [{"page_number": 0, "elements": body + [{"type": "figure", "text": "A small drawing.", "bbox": [700, 850, 900, 980],
+                                                     "audio_url": "/b.wav", "scene": SCENE}]}]
+    document_store.register_document(doc, [{"text": e["text"], "bbox": e["bbox"], "page": 0, "type": e["type"]} for e in pages[0]["elements"]])
+    document_store.register_graph(doc, build_graph(pages).to_dict())
+    client = TestClient(main.app)
+    try:
+        ask = lambda q: client.post(f"/api/v1/document/{doc}/ask", data={"question": q, "ui_lang": "en"}).json()
+        assert ask("who wrote about the water cycle?")["mode"] != "picture"
+        assert ask("is there a boat?")["mode"] == "picture"          # a concrete thing a child can look for
+    finally:
+        document_store._STORE.pop(doc, None)
+
+
+def test_on_a_picture_page_every_picture_question_is_about_the_picture(ask):
+    assert ask("who is there?")["mode"] == "picture"
+    assert ask("where is this?")["answer"] == "The place looks like a park."
+    assert "didn't find a boat" in ask("is there a boat?")["answer"]

@@ -251,11 +251,12 @@ def route_check(rows: list, rng) -> dict:
     """End to end: a one-page document holding the picture, questions through /ask; the answer must come from the picture."""
     import os
     os.environ.setdefault("ANSWER_AUDIO", "false")
+    os.environ["ASK_RATE"] = "0"            # one test client is one "device": the per-device limit would answer 429
     from fastapi.testclient import TestClient
     import main
     from modules.cognitive_engine import document_store
     from modules.spatial_semantic.graph import build_graph
-    main.ROUTER_ENABLED, main.ANSWER_AUDIO = True, False
+    main.ROUTER_ENABLED, main.ANSWER_AUDIO, main.ASK_RATE = True, False, 0
     client, n, ok = TestClient(main.app), 0, 0
     for i, r in enumerate(rows):
         doc = f"picbank_{i}"
@@ -311,3 +312,13 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def rerun_route_check() -> None:
+    """Re-runs only the end-to-end check and updates eval/results/picture_bank.json in place."""
+    rows = [json.loads(l) for l in SCENES.read_text(encoding="utf-8").splitlines()]
+    rows = [r for r in rows if r.get("scene") and r["scene"].get("subjects")]
+    data = json.loads((RESULTS / "picture_bank.json").read_text(encoding="utf-8"))
+    data["summary"]["routed_through_ask"] = route_check(rows[:40], random.Random(5))
+    (RESULTS / "picture_bank.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(data["summary"]["routed_through_ask"])

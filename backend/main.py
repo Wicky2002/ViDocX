@@ -1357,6 +1357,12 @@ def _figure_in_view(doc_id: str, graph, state: dict, context_text: str | None):
     return (pick, "page") if pick else (None, None)
 
 
+def sc_lexicon_nouns() -> frozenset:
+    """Concrete things a child might ask about in a picture (the scene vocabulary), minus words that also name parts of a page."""
+    from modules.cognitive_engine import scene_lexicon
+    return frozenset(scene_lexicon.NOUNS) - {"table", "book", "flag", "star"}
+
+
 def _picture_turn(doc_id: str, text: str, graph, state: dict, context_text: str | None, ui: str):
     """
     "Is there a doggy?", "how many birds?", "what is the boy doing?": answered from the scene of the picture the child
@@ -1374,12 +1380,17 @@ def _picture_turn(doc_id: str, text: str, graph, state: dict, context_text: str 
         return None
     scene = graph.node(figure).get("scene")
     in_scene = bool(scene) and parsed["target"] not in (None, "all") and any(picture_qa._matches(s, parsed["target"]) for s in scene.get("subjects", []))
-    if not (parsed["mentions_picture"] or how in ("cursor", "context") or in_scene):
+    node = graph.node(figure)
+    page_ids = graph.page_ids(node["page"])
+    x0, y0, x1, y1 = node["bbox"]
+    texts = [n for n in page_ids if graph.node(n)["kind"] in ("paragraph", "heading") and len((graph.node(n).get("text") or "").split()) > 3]
+    picture_page = (x1 - x0) * (y1 - y0) >= 0.35 * 1000 * 1000 or len(texts) <= 1     # a picture-book page: the picture is the page
+    concrete = parsed["target"] in sc_lexicon_nouns() and parsed["ask"] in ("exist", "count", "where", "doing")
+    if not (parsed["mentions_picture"] or how in ("cursor", "context") or in_scene or picture_page or concrete):
         return None                                          # nothing ties the question to a picture: let the book answer it
     if parsed["target"] in ("table",) and not in_scene and not parsed["mentions_picture"]:
         return None                                          # "where is the table?" is about the page, not the picture
     answer = picture_qa.answer(scene, parsed, ui)
-    node = graph.node(figure)
     return {"doc_id": doc_id, "question": text, "matched_page": node["page"], "confidence": "tier1", "intent": f"picture.{parsed['ask']}",
             "router_confidence": None, "answer": answer, "mode": "picture", "node_id": figure, "bbox": node["bbox"],
             "audio_url": _render_answer_audio(answer, f"{doc_id}_pic_{uuid.uuid4().hex[:8]}", ui, "tier1", _channels_for(doc_id), bbox=node["bbox"])}

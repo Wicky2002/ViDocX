@@ -1,0 +1,288 @@
+{
+ "summary": {
+  "pictures_with_subjects": 123,
+  "questions": 3285,
+  "understood": 0.996,
+  "answer_consistent_with_scene": 0.993,
+  "breakdown": {
+   "ask=count": {
+    "n": 567,
+    "understood": 0.993,
+    "consistent": 0.975
+   },
+   "ask=doing": {
+    "n": 108,
+    "understood": 1.0,
+    "consistent": 1.0
+   },
+   "ask=exist": {
+    "n": 1674,
+    "understood": 0.998,
+    "consistent": 0.998
+   },
+   "ask=setting": {
+    "n": 123,
+    "understood": 1.0,
+    "consistent": 1.0
+   },
+   "ask=what_in": {
+    "n": 123,
+    "understood": 1.0,
+    "consistent": 1.0
+   },
+   "ask=where": {
+    "n": 567,
+    "understood": 0.993,
+    "consistent": 0.993
+   },
+   "ask=who": {
+    "n": 123,
+    "understood": 1.0,
+    "consistent": 1.0
+   },
+   "expect=absent": {
+    "n": 1107,
+    "understood": 1.0,
+    "consistent": 1.0
+   },
+   "expect=present": {
+    "n": 1809,
+    "understood": 0.993,
+    "consistent": 0.988
+   },
+   "expect=scene": {
+    "n": 369,
+    "understood": 1.0,
+    "consistent": 1.0
+   },
+   "kind=picture_book": {
+    "n": 421,
+    "understood": 1.0,
+    "consistent": 0.995
+   },
+   "kind=textbook": {
+    "n": 2864,
+    "understood": 0.996,
+    "consistent": 0.993
+   },
+   "lang=en": {
+    "n": 1527,
+    "understood": 1.0,
+    "consistent": 1.0
+   },
+   "lang=si": {
+    "n": 879,
+    "understood": 0.997,
+    "consistent": 0.997
+   },
+   "lang=ta": {
+    "n": 879,
+    "understood": 0.99,
+    "consistent": 0.978
+   }
+  },
+  "routed_through_ask": {
+   "questions": 310,
+   "answered_from_the_picture": 1.0
+  },
+  "second_look": {
+   "checked": 200,
+   "agree_when_we_said_present": 1.0,
+   "agree_when_we_said_not_found": 0.98
+  }
+ },
+ "misunderstood": [
+  {
+   "lang": "si",
+   "ask": "exist",
+   "target": "mouse",
+   "question": "මීයෙක් ඉන්නවාද?",
+   "expect": "present",
+   "picture": "tb_0165",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "exist",
+    "rat"
+   ],
+   "answer": "මෙම පින්තූරයේ මීයෙක් මට හමු වුණේ නැහැ.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "exist",
+   "target": "mouse",
+   "question": "எலி இருக்கிறதா?",
+   "expect": "present",
+   "picture": "tb_0165",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "exist",
+    "rat"
+   ],
+   "answer": "இந்தப் படத்தில் எலி எனக்குத் தெரியவில்லை.",
+   "consistent": false
+  },
+  {
+   "lang": "si",
+   "ask": "count",
+   "target": "mouse",
+   "question": "මීයෝ කීයක් ඉන්නවාද?",
+   "expect": "present",
+   "picture": "tb_0165",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "count",
+    "rat"
+   ],
+   "answer": "මෙම පින්තූරයේ මීයෝ කිසිවක් මට හමු වුණේ නැහැ.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "count",
+   "target": "mouse",
+   "question": "எத்தனை எலிகள்?",
+   "expect": "present",
+   "picture": "tb_0165",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "count",
+    "rat"
+   ],
+   "answer": "இந்தப் படத்தில் எலிகள் எதுவும் எனக்குத் தெரியவில்லை.",
+   "consistent": false
+  },
+  {
+   "lang": "si",
+   "ask": "where",
+   "target": "mouse",
+   "question": "මීයෙක් කොහෙද?",
+   "expect": "present",
+   "picture": "tb_0165",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "where",
+    "rat"
+   ],
+   "answer": "මෙම පින්තූරයේ මීයෙක් මට හමු වුණේ නැහැ.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "where",
+   "target": "mouse",
+   "question": "எலி எங்கே?",
+   "expect": "present",
+   "picture": "tb_0165",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "where",
+    "rat"
+   ],
+   "answer": "இந்தப் படத்தில் எலி எனக்குத் தெரியவில்லை.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "exist",
+   "target": "butterfly",
+   "question": "வண்ணத்துப்பூச்சி இருக்கிறதா?",
+   "expect": "present",
+   "picture": "tb_0174",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "colour",
+    "butterfly"
+   ],
+   "answer": "படங்களில் உள்ள நிறங்களை இன்னும் என்னால் சொல்ல முடியாது.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "count",
+   "target": "butterfly",
+   "question": "எத்தனை வண்ணத்துப்பூச்சிகள்?",
+   "expect": "present",
+   "picture": "tb_0174",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "colour",
+    "butterfly"
+   ],
+   "answer": "படங்களில் உள்ள நிறங்களை இன்னும் என்னால் சொல்ல முடியாது.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "where",
+   "target": "butterfly",
+   "question": "வண்ணத்துப்பூச்சி எங்கே?",
+   "expect": "present",
+   "picture": "tb_0174",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "colour",
+    "butterfly"
+   ],
+   "answer": "படங்களில் உள்ள நிறங்களை இன்னும் என்னால் சொல்ல முடியாது.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "exist",
+   "target": "butterfly",
+   "question": "வண்ணத்துப்பூச்சி இருக்கிறதா?",
+   "expect": "present",
+   "picture": "tb_0271",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "colour",
+    "butterfly"
+   ],
+   "answer": "படங்களில் உள்ள நிறங்களை இன்னும் என்னால் சொல்ல முடியாது.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "count",
+   "target": "butterfly",
+   "question": "எத்தனை வண்ணத்துப்பூச்சிகள்?",
+   "expect": "present",
+   "picture": "tb_0271",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "colour",
+    "butterfly"
+   ],
+   "answer": "படங்களில் உள்ள நிறங்களை இன்னும் என்னால் சொல்ல முடியாது.",
+   "consistent": false
+  },
+  {
+   "lang": "ta",
+   "ask": "where",
+   "target": "butterfly",
+   "question": "வண்ணத்துப்பூச்சி எங்கே?",
+   "expect": "present",
+   "picture": "tb_0271",
+   "kind": "textbook",
+   "understood": false,
+   "parsed": [
+    "colour",
+    "butterfly"
+   ],
+   "answer": "படங்களில் உள்ள நிறங்களை இன்னும் என்னால் சொல்ல முடியாது.",
+   "consistent": false
+  }
+ ]
+}
