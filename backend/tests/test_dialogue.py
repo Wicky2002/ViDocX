@@ -234,3 +234,9 @@ def test_a_command_that_cannot_be_carried_out_is_not_answered_as_a_missing_fact(
     assert out["mode"] == "help" and "left, right, up or down" in out["answer"] and not out["abstained"]
     question = {**result, "question": "what is photosynthesis"}
     assert main._command_not_question(question, "en") is question
+
+
+@pytest.mark.parametrize("text", ["How does success begin?", "Name your family member who is not so tall.",
+                                  "What happens after the story begins?", "When does the second term start?"])
+def test_book_questions_are_never_taken_for_playback_or_small_talk(text):
+    assert router.route(text).intent.startswith(("content.", "ssg.", "outline."))
