@@ -77,3 +77,4 @@ backend/data/certs/
 backend/static/join.png
 voice_samples/
 backend/eval/picture_bank/crops/
+backend/eval/qa_bank/
