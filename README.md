@@ -21,7 +21,8 @@ does today, not the sprint log.
   questions ask for a fact; those are answered by an extractive reader over
   re-ranked paragraphs ("Hindi. The book says: 'He sometimes watches Hindi films.'"),
   which cannot invent an answer and declines when the book does not say. On 16
-  unseen textbooks: 71% right against 49% for the generative path, in 0.13 s.
+  unseen whole textbooks: 86% right against 49% for the generative path, with
+  88% of questions from other books declined, in a quarter of a second.
 - **Children's questions about pictures** — "is there a doggy?", "how many birds?",
   "what is the boy doing?" answered instantly from the picture's scene, in
   English, Sinhala or Tamil.
@@ -256,6 +257,8 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 | `SCENE_DETECTOR` / `DETECTOR_DEVICE` / `DETECTOR_THRESHOLD` | `true` / `cpu` / `0.2` | OWLv2 boxes for the objects the scene reader confirmed. |
 | `TEACHER_KEY` | *(unset)* | Administrator key required to create a class (strongly recommended in a classroom). |
 | `EXTRACTIVE_ANSWERS` / `SPAN_ANSWER_MARGIN` / `SPAN_NO_ANSWER_MARGIN` | `true` / `0.0` / `-3.0` | Answer factual questions with the span reader first; the margins (chosen on development books) for answering and for declining. |
+| `RERANK_POOL` / `KEYWORD_POOL` / `READER_PASSAGES` / `RERANK_WEIGHT` / `RERANK_ANSWER_MIN` | `50` / `25` / `5` / `1.0` / `-6` | Candidate paragraphs from embedding and keyword search, how many the reader reads, how much the re-ranker counts when choosing, and the relevance below which a question is declined (all chosen on development books). |
+| `EXTRACT_ALL` | `true` | The reader also takes why/how/describe questions first; `false` limits it to factual ones. |
 | `SPAN_READER_FINE_TUNED` | `false` | Use `models/span-reader` (fine-tuned on the bank's training books) instead of the base reader; it tied the base reader on development and test books. |
 | `ASK_RATE` / `ASK_BURST` | `3` / `12` | Per-device limit on model-running requests (per second, burst); `0` turns it off. |
 | `INTERACTION_LOG` / `INTERACTION_LOG_DIR` / `INTERACTION_LOG_TEXT` | `true` / `data/logs/interactions` / `false` | Study interaction logging (one JSONL per document, opaque `participant_id`). Metadata only; question/answer text is logged only if `INTERACTION_LOG_TEXT=true`. |
@@ -335,7 +338,7 @@ cd backend
 ./venv/Scripts/python.exe -m pytest tests/ -v
 ```
 
-1,002 tests (all passing, 19 Oct 2026), covering extractive answering, children's picture questions, the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
+1,005 tests (all passing, 19 Oct 2026), covering extractive answering, children's picture questions, the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
 two-column reading order, running-header removal, borderless tables, figure
 detection and caption linking), layout/math/language detection (document- and
 paragraph-level), both Cognitive Engine tiers (English + Sinhala, all three Tier 2
