@@ -110,3 +110,10 @@ def test_a_very_short_passage_does_not_break_the_real_reader():
         pytest.skip(f"reader not available: {e}")
     r = reader.best("Who?", ["Pandula."])
     assert "margin" in r
+
+
+def test_an_answer_from_an_irrelevant_paragraph_is_declined_not_guessed(ask, monkeypatch):
+    run, calls = ask
+    monkeypatch.setattr(reranker, "rerank", lambda q, blocks: [(-9.0, b) for b in blocks])
+    body = run("What language films does Pasindu sometimes watch?", FakeReader(margin=5.0))
+    assert body["abstained"] is True and body["abstain_reason"] == "reader_no_answer" and calls["generative"] == 0
