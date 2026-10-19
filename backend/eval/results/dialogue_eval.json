@@ -460,7 +460,7 @@
    "lang": "en",
    "text": "what is this figure showing me",
    "expected": "content.simplify",
-   "got": "ssg.mentions",
+   "got": "content.question",
    "confidence": 0.45,
    "ok": false
   },
@@ -822,7 +822,7 @@
   [
    "wher am i",
    "ssg.where",
-   "content.question"
+   "ssg.where"
   ],
   [
    "show me da table",
