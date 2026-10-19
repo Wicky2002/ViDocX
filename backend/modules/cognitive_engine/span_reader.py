@@ -80,8 +80,9 @@ class SpanReader:
             seq = enc.sequence_ids(f)
             null = float(starts[f][0] + ends[f][0])
             best["no_answer"] = max(best["no_answer"], null)
-            s_idx = self.torch.topk(starts[f], TOP_K).indices.tolist()
-            e_idx = self.torch.topk(ends[f], TOP_K).indices.tolist()
+            k = min(TOP_K, starts.shape[1])                  # a very short passage has fewer tokens than TOP_K
+            s_idx = self.torch.topk(starts[f], k).indices.tolist()
+            e_idx = self.torch.topk(ends[f], k).indices.tolist()
             for s in s_idx:
                 if seq[s] != 1:
                     continue

@@ -367,6 +367,24 @@ def find_relevant_block(doc_id: str, question: str):
     return entry["blocks"][best_idx]
 
 
+def find_relevant_blocks_tfidf(doc_id: str, question: str, top_k: int = 10) -> list:
+    """
+    The top_k blocks by keyword (TF-IDF) similarity, best first, with no confidence floor: a candidate pool for the
+    re-ranker, which reads question and paragraph together and decides. Keyword search finds what embedding search
+    misses when a question repeats the book's exact terms (names, technical words), and the reverse.
+    """
+    entry = _STORE.get(doc_id)
+    if not entry or not entry["blocks"] or entry["vectorizer"] is None:
+        return []
+    try:
+        question_vector = entry["vectorizer"].transform([question])
+    except ValueError:
+        return []
+    similarities = cosine_similarity(question_vector, entry["matrix"]).flatten()
+    order = similarities.argsort()[::-1][:top_k]
+    return [entry["blocks"][int(i)] for i in order if similarities[int(i)] > 0]
+
+
 def find_relevant_blocks_semantic(doc_id: str, question: str, top_k: int = 5) -> list:
     """
     Embedding-based retrieval, returning the top-k most similar blocks

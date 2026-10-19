@@ -70,11 +70,20 @@ def test_an_unsure_reader_hands_over_to_the_generative_path(ask):
     assert body["answer"] == "A generated answer." and calls["generative"] == 1
 
 
-def test_why_and_how_questions_do_not_use_the_reader(ask):
+def test_why_questions_use_the_reader_when_it_is_sure_and_the_generative_path_when_not(ask, monkeypatch):
     run, calls = ask
+    body = run("Why do plants need leaves for photosynthesis?", FakeReader(answer="photosynthesis", margin=4.0))
+    assert "The book says" in body["answer"] and calls["generative"] == 0
+    run("How does photosynthesis make food in plants?", FakeReader(answer="photosynthesis", margin=-1.0))
+    assert calls["generative"] == 1
+
+
+def test_only_factual_questions_use_the_reader_when_extract_all_is_off(ask, monkeypatch):
+    import main
+    run, calls = ask
+    monkeypatch.setattr(main, "EXTRACT_ALL", False)
     run("Why do plants need leaves for photosynthesis?")
-    run("How does photosynthesis make food in plants?")
-    assert calls["generative"] == 2
+    assert calls["generative"] == 1
 
 
 @pytest.mark.parametrize("q,factual", [
@@ -91,3 +100,13 @@ def test_the_evidence_is_the_sentence_holding_the_span():
     text = "First sentence here. The answer is Hindi films. Last one."
     i = text.find("Hindi")
     assert sentence_around(text, i, i + 5) == "The answer is Hindi films."
+
+
+def test_a_very_short_passage_does_not_break_the_real_reader():
+    from modules.cognitive_engine import span_reader as sr
+    try:
+        reader = sr.SpanReader(sr.ENGLISH, device="cpu")
+    except Exception as e:
+        pytest.skip(f"reader not available: {e}")
+    r = reader.best("Who?", ["Pandula."])
+    assert "margin" in r

@@ -1435,8 +1435,14 @@ _QUESTION_FILLER = frozenset("""what which who whom whose when where why how doe
 
 
 EXTRACTIVE_ANSWERS = os.getenv("EXTRACTIVE_ANSWERS", "true").strip().lower() != "false"
-RERANK_POOL = int(os.getenv("RERANK_POOL", "8"))               # paragraphs retrieval hands to the re-ranker
-READER_PASSAGES = int(os.getenv("READER_PASSAGES", "3"))        # paragraphs the span reader reads
+RERANK_POOL = int(os.getenv("RERANK_POOL", "50"))              # paragraphs embedding search hands to the re-ranker
+KEYWORD_POOL = int(os.getenv("KEYWORD_POOL", "25"))             # ...and keyword search
+EXTRACT_ALL = os.getenv("EXTRACT_ALL", "true").strip().lower() != "false"
+# Why / how / describe questions too: on the development books the reader got 91% of them right against 63% for the
+# generative path (textbook reasons are sentences in the book, and the student hears that sentence); the generative
+# path still takes any question the reader is unsure about.
+RERANK_WEIGHT = float(os.getenv("RERANK_WEIGHT", "1.0"))        # how much the re-ranker's score counts when choosing among answers
+READER_PASSAGES = int(os.getenv("READER_PASSAGES", "5"))        # paragraphs the span reader reads, each on its own
 SPAN_ANSWER_MARGIN = float(os.getenv("SPAN_ANSWER_MARGIN", "0.0"))       # span score minus no-answer score to answer
 SPAN_NO_ANSWER_MARGIN = float(os.getenv("SPAN_NO_ANSWER_MARGIN", "-3.0"))  # at or below this, with weak paragraphs: decline
 RERANK_NO_ANSWER = float(os.getenv("RERANK_NO_ANSWER", "0.0"))   # the best paragraph's re-ranker score must also be below this
@@ -1453,29 +1459,47 @@ def _is_factual(question: str) -> bool:
 
 
 def _extractive_answer(doc_id: str, question: str):
-    """The span reader over the re-ranked best paragraphs. None if nothing could be read; never raises."""
+    """
+    The span reader over the best paragraphs of the whole book. None if nothing could be read; never raises.
+
+    Measured on the development books (eval/qa_diagnose.py): with the right paragraph in hand the reader is almost
+    always right, and the losses were in FINDING it. So: a wide candidate pool (embedding search and keyword search
+    together, a few dozen paragraphs), a cross-encoder re-ranks them, the best few are each read on their own, and the
+    answer chosen is the one with the highest reader margin plus re-ranker score (the re-ranker knows which paragraph
+    is about the question; the reader knows where in it the answer is).
+    """
     try:
         from modules.cognitive_engine import reranker, span_reader
         blocks = [m["block"] for m in document_store.find_relevant_blocks_semantic(doc_id, question, top_k=RERANK_POOL)]
-        keyword = document_store.find_relevant_block(doc_id, question)
-        if keyword and all(keyword["text"] != b["text"] for b in blocks):
-            blocks.append(keyword)                       # a paragraph that shares the question's exact words is always considered
+        seen = {b["text"] for b in blocks}
+        for extra in document_store.find_relevant_blocks_tfidf(doc_id, question, top_k=KEYWORD_POOL):
+            if extra["text"] not in seen:                 # keyword search finds exact names and terms embeddings miss
+                blocks.append(extra)
+                seen.add(extra["text"])
         blocks = [b for b in blocks if (b.get("text") or "").strip()]
         if not blocks:
             return None
         ranked = reranker.rerank(question, blocks)[:READER_PASSAGES]
-        r = span_reader.get("en").best(question, [b["text"] for _, b in ranked])
-        if r["passage"] is None or not r["answer"]:
+        reader = span_reader.get("en")
+        candidates = []
+        for rerank_score, block in ranked:
+            r = reader.best(question, [block["text"]])
+            if r["passage"] is None or not r["answer"]:
+                continue
+            candidates.append((r["margin"] + RERANK_WEIGHT * (rerank_score or 0.0), r, block, rerank_score))
+        if not candidates:
             return None
+        _, r, block, rerank_score = max(candidates, key=lambda c: c[0])
         top_rerank = ranked[0][0]
+        best_margin = max(c[1]["margin"] for c in candidates)
         if r["margin"] >= SPAN_ANSWER_MARGIN:
             verdict = "answer"
-        elif r["margin"] <= SPAN_NO_ANSWER_MARGIN and (top_rerank is None or top_rerank < RERANK_NO_ANSWER):
+        elif best_margin <= SPAN_NO_ANSWER_MARGIN and (top_rerank is None or top_rerank < RERANK_NO_ANSWER):
             verdict = "no_answer"
         else:
             verdict = "unsure"
         return {"verdict": verdict, "answer": r["answer"], "sentence": r["sentence"], "margin": round(r["margin"], 2),
-                "rerank": top_rerank, "block": ranked[r["passage"]][1]}
+                "rerank": rerank_score, "block": block}
     except Exception as e:
         logger.warning(f"Extractive answering unavailable, using the generative path: {type(e).__name__}: {e}")
         return None
@@ -1988,7 +2012,7 @@ def _ask_question(
     # the book's own words, followed by the sentence it came from. Questions asking why or how, or to explain, go on to
     # the generative path below. Only when the reader is unsure does a factual question go there too.
     answered_extractively = False
-    if not abstained and doc_language == "en" and EXTRACTIVE_ANSWERS and _is_factual(question_text):
+    if not abstained and doc_language == "en" and EXTRACTIVE_ANSWERS and (EXTRACT_ALL or _is_factual(question_text)):
         found = _extractive_answer(doc_id, question_text)
         if found and found["verdict"] == "answer":
             answered_extractively = True

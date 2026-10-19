@@ -15,7 +15,7 @@ import threading
 
 logger = logging.getLogger(__name__)
 
-MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+MODEL = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 _state = {"model": None}
 _lock = threading.Lock()
 _run_lock = threading.Lock()
