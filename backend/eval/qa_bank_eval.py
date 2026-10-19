@@ -71,7 +71,7 @@ def main() -> int:
     ap.add_argument("--split", default="dev")
     ap.add_argument("--per-book", type=int, default=40)
     ap.add_argument("--other-per-book", type=int, default=10)
-    ap.add_argument("--configs", default="generative,extractive")
+    ap.add_argument("--configs", default="generative,extractive")  # set SPAN_READER_FINE_TUNED=true to measure the fine-tuned reader
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     from fastapi.testclient import TestClient

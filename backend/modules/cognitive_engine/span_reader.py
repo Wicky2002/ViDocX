@@ -35,7 +35,8 @@ _lock = threading.Lock()
 
 
 def model_for(lang: str) -> str:
-    if lang == "en" and (FINE_TUNED / "config.json").exists() and os.getenv("SPAN_READER_FINE_TUNED", "true").lower() != "false":
+    # The reader fine-tuned on the question bank tied the base reader on development and test books, so it is opt-in.
+    if lang == "en" and (FINE_TUNED / "config.json").exists() and os.getenv("SPAN_READER_FINE_TUNED", "false").lower() == "true":
         return str(FINE_TUNED)
     return ENGLISH if lang == "en" else MULTILINGUAL
 

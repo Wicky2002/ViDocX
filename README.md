@@ -17,6 +17,14 @@ does today, not the sprint log.
   binaural audio based on where they sit on the page.
 - **Plain-language gists by default**, with "read that exactly" as a live opt-out
   to the original verbatim wording.
+- **Factual questions answered in the book's own words** — most Sri Lankan exam
+  questions ask for a fact; those are answered by an extractive reader over
+  re-ranked paragraphs ("Hindi. The book says: 'He sometimes watches Hindi films.'"),
+  which cannot invent an answer and declines when the book does not say. On 16
+  unseen textbooks: 71% right against 49% for the generative path, in 0.13 s.
+- **Children's questions about pictures** — "is there a doggy?", "how many birds?",
+  "what is the boy doing?" answered instantly from the picture's scene, in
+  English, Sinhala or Tamil.
 - **Ask anything, by voice or text** — retrieval-augmented Q&A over the document's
   own content, extractive by default (zero hallucination risk) with an optional
   generative layer, always grounding-checked before use.
@@ -247,6 +255,8 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 | `ANSWER_AUDIO` | `true` | Render answers as audio; the simulated students and load test turn it off. |
 | `SCENE_DETECTOR` / `DETECTOR_DEVICE` / `DETECTOR_THRESHOLD` | `true` / `cpu` / `0.2` | OWLv2 boxes for the objects the scene reader confirmed. |
 | `TEACHER_KEY` | *(unset)* | Administrator key required to create a class (strongly recommended in a classroom). |
+| `EXTRACTIVE_ANSWERS` / `SPAN_ANSWER_MARGIN` / `SPAN_NO_ANSWER_MARGIN` | `true` / `0.0` / `-3.0` | Answer factual questions with the span reader first; the margins (chosen on development books) for answering and for declining. |
+| `SPAN_READER_FINE_TUNED` | `false` | Use `models/span-reader` (fine-tuned on the bank's training books) instead of the base reader; it tied the base reader on development and test books. |
 | `ASK_RATE` / `ASK_BURST` | `3` / `12` | Per-device limit on model-running requests (per second, burst); `0` turns it off. |
 | `INTERACTION_LOG` / `INTERACTION_LOG_DIR` / `INTERACTION_LOG_TEXT` | `true` / `data/logs/interactions` / `false` | Study interaction logging (one JSONL per document, opaque `participant_id`). Metadata only; question/answer text is logged only if `INTERACTION_LOG_TEXT=true`. |
 
@@ -325,7 +335,7 @@ cd backend
 ./venv/Scripts/python.exe -m pytest tests/ -v
 ```
 
-945 tests (all passing, 17 Oct 2026), covering the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
+1,002 tests (all passing, 19 Oct 2026), covering extractive answering, children's picture questions, the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
 two-column reading order, running-header removal, borderless tables, figure
 detection and caption linking), layout/math/language detection (document- and
 paragraph-level), both Cognitive Engine tiers (English + Sinhala, all three Tier 2
@@ -351,6 +361,9 @@ Each writes its result to `eval/results/` so every number in the thesis traces t
 | `proof_benchmark.py` | Is it more than a summarizer? Layout questions on unseen textbook pages answered by a fixed reader model from what a linear screen reader, an AI summary, the retina alone and full ViDocX let a listener hear; McNemar tests and words heard. |
 | `blind_agent.py` | Simulated blind students that only hear ViDocX: LLM students on teacher worksheets (three personas), a chaos agent of hostile input, and a 20-student load test over HTTP. |
 | `dialogue_eval.py`, `dialogue_fresh.py` | The router on its development set and, once, on a fresh set written after it was frozen (accuracy and harmful misroutes per language). |
+| `exam_style.py`, `qa_bank.py`, `qa_bank_eval.py`, `qa_judge.py` | What Sri Lankan exam papers ask; a 4,669-question exam-style bank from 119 textbooks (split by book); answers measured on whole held-out books (generative vs extractive); a second grading of strict-wrong answers by a larger model. |
+| `picture_bank.py` | Thousands of children's picture questions (three languages, child words, absent things) on 300 new pictures: understood, faithful to the scene, routed, and checked by a separate look. |
+| `train_reader.py`, `export_finetune.py`, `../notebooks/finetune_answer_model_kaggle.ipynb` | Fine-tuning the span reader locally and the answer model on Kaggle's free GPU, on the bank's training books only. |
 | `detector_trial.py`, `voice_roundtrip.py` | Object boxes in textbook pictures (located rate, crop check against mirrored controls); offline voice intelligibility by speech-recognition round trip. |
 | `abstention_*.py`, `leakage_check.py` | The abstention calibration and verifier experiments, and the train/test leakage check. |
 
