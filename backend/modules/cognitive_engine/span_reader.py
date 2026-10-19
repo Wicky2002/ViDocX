@@ -99,7 +99,8 @@ class SpanReader:
         return best
 
 
-_SENTENCE_END = re.compile(r"(?<=[.!?।])\s+")
+# a sentence ends at . ! ? or the Sinhala/Tamil danda, but not after an initial ("M. R. S. K. Ganegoda") or a title
+_SENTENCE_END = re.compile(r"(?<![\s(][A-Z]\.)(?<!^[A-Z]\.)(?<!Mr\.)(?<!Ms\.)(?<!Dr\.)(?<!St\.)(?<!No\.)(?<!Mrs\.)(?<!Rev\.)(?<!e\.g\.)(?<!i\.e\.)(?<=[.!?।])\s+")
 
 
 def sentence_around(text: str, start: int, end: int) -> str:

@@ -214,7 +214,9 @@ _FUNCTION = frozenset("""what whats is are was were be on in at of to the a an a
     um uh like okay ok so well now yeah hmm actually really maybe ready done enough fast care about more once im ive ill dont didnt thats whats lets
     youre wanna gonna didn cant wont organised organized arranged different whole contain contains important only little called out inside
     finger virtual cursor pointer hand slightly bit lot little upwards downwards rightwards leftwards towards toward onto into middle centre center
-    reader screen ask asking say saying""".split())                             # words about the interface itself, never the subject of a question
+    reader screen ask asking say saying am caption captions label labels refers refer mentions mention mentioned title titles
+    paragraph paragraphs passage sentence line lines position located location place finger nearest closest talking rundown
+    summary""".split())                             # words about the interface itself, never the subject of a question
 
 
 def _subject_words(text: str, slots: dict) -> list:
@@ -248,6 +250,7 @@ _QUOTE_SPANS = __import__("re").compile(r"“[^”]*”|\"[^\"]*\"")
 
 
 _WH_START = __import__("re").compile(r"^(?:what|which|who|whom|whose|when|where|why|how|name|state|write|mention|list|give|describe|explain|identify)\b")
+_QUESTION_WORD = __import__("re").compile(r"^(?:what|which|who|whom|whose|when|where|why|how)\b")
 
 
 def route(text: str, context: dict | None = None) -> Decision:
@@ -279,6 +282,12 @@ def route(text: str, context: dict | None = None) -> Decision:
         names_a_subject = len(subject) >= 2 and (confidence < SURE or intent in SPATIAL_GUARDED)
         if names_a_subject or (subject and lowered.startswith(QUESTION_STARTERS)):
             intent = "content.question"                      # it names a subject of its own: a question about the world, not a command
+    if intent.startswith("ssg.") and s["lang"] == "en" and not s.get("quoted") and _QUESTION_WORD.match(slot_mod.normalise(text)) \
+            and _subject_words(text, s):
+        # "What is inside the fruit?", "What does the ray diagram show?", "What is created by joining two figures?" are
+        # questions to the book; "what is inside the picture?" and "where is the table?" name only page things and stay
+        # navigation (found on the question bank's books: 7 of about 1,400 questions were taken as moves)
+        intent = "content.question"
     if intent.startswith(("playback.", "smalltalk", "help")) and s["lang"] == "en" and _WH_START.match(slot_mod.normalise(text)) \
             and _subject_words(text, s):
         # "How does success begin?" is not "begin"; "Name your family member who is not so tall" is not small talk

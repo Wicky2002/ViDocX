@@ -117,3 +117,11 @@ def test_an_answer_from_an_irrelevant_paragraph_is_declined_not_guessed(ask, mon
     monkeypatch.setattr(reranker, "rerank", lambda q, blocks: [(-9.0, b) for b in blocks])
     body = run("What language films does Pasindu sometimes watch?", FakeReader(margin=5.0))
     assert body["abstained"] is True and body["abstain_reason"] == "reader_no_answer" and calls["generative"] == 0
+
+
+def test_the_evidence_sentence_is_not_cut_at_initials_or_titles():
+    text = "The retired teacher is M. R. S. K. Ganegoda of Kandy. Dr. Silva met St. Anne's girls. Next sentence."
+    i = text.find("Ganegoda")
+    assert sentence_around(text, i, i + 8) == "The retired teacher is M. R. S. K. Ganegoda of Kandy."
+    j = text.find("Silva")
+    assert sentence_around(text, j, j + 5) == "Dr. Silva met St. Anne's girls."
