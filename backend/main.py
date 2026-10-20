@@ -72,7 +72,7 @@ from modules.virtual_display.channel_config import ChannelConfig, default_config
 from modules.virtual_display.spatial_deixis import classify_region
 from modules.cognitive_engine.engine import ABSTAIN, CognitiveEngine
 from modules.cognitive_engine.graph_db import graph_db
-from modules.cognitive_engine import document_store, outline_nav, speech_to_text, vision
+from modules.cognitive_engine import answer_gate, document_store, outline_nav, speech_to_text, vision
 from modules import interaction_log
 from modules.cognitive_engine.template_engine import NO_MATCH_ANSWER, SPATIAL_REGION_NO_MATCH_ANSWER, generate_frame_cue, best_matching_concept, describe_math_expression, generate_cross_document_callout
 
@@ -1503,11 +1503,49 @@ def _extractive_answer(doc_id: str, question: str):
             verdict = "no_answer"
         else:
             verdict = "unsure"
+        features = _answer_features(question, r, rerank_score, candidates, top_rerank)
+        if verdict == "answer" and not answer_gate.passes(features):
+            verdict = "doubtful"                         # the confidence gate thinks this answer is likely wrong
         return {"verdict": verdict, "answer": r["answer"], "sentence": r["sentence"], "margin": round(r["margin"], 2),
-                "rerank": rerank_score, "block": block}
+                "rerank": rerank_score, "block": block, "features": features}
     except Exception as e:
         logger.warning(f"Extractive answering unavailable, using the generative path: {type(e).__name__}: {e}")
         return None
+
+
+def _norm_words(text: str) -> list:
+    return re.findall(r"[a-z0-9]+", (text or "").lower())
+
+
+def _answer_features(question: str, r: dict, rerank_score, candidates: list, top_rerank) -> dict:
+    """
+    What the confidence gate (modules/cognitive_engine/answer_gate.py) reads about one chosen answer: how sure the reader
+    is, how relevant its paragraph is, how far ahead of the next candidate it is, whether other paragraphs give the same
+    answer, and whether the answer merely repeats the question's own words.
+    """
+    scores = sorted((c[0] for c in candidates), reverse=True)
+    answer_words = set(_norm_words(r["answer"]))
+    agree = 0
+    for _, other, _, _ in candidates:
+        ow = set(_norm_words(other["answer"]))
+        if ow and answer_words and len(ow & answer_words) / len(ow | answer_words) >= 0.5:
+            agree += 1
+    q_words = set(_norm_words(question))
+    return {
+        "margin": round(float(r["margin"]), 3),
+        "rerank": round(float(rerank_score or 0.0), 3),
+        "top_rerank": round(float(top_rerank or 0.0), 3),
+        "gap": round(float(scores[0] - scores[1]), 3) if len(scores) > 1 else 10.0,
+        "agree": agree,                                              # 1 = only the chosen paragraph says it
+        "answer_words": len(answer_words),
+        "echo": round(len(answer_words & q_words) / max(1, len(answer_words)), 3),   # share of the answer already in the question
+        "factual": int(_is_factual(question)),
+    }
+
+
+def _say_doubtful(found: dict, lang: str) -> str:
+    sentence = " ".join(found["sentence"].split())
+    return f"{dialogue_replies.pick(dialogue_replies.NOT_SURE, lang)} “{sentence}”"
 
 
 def _say_extractive(found: dict, lang: str) -> str:
@@ -2029,6 +2067,13 @@ def _ask_question(
             })
         elif found and found["verdict"] == "no_answer" and current_focus is None:
             abstained, abstain_reason = True, "reader_no_answer"
+        elif found and found["verdict"] == "doubtful":
+            # Likely wrong: say so, and give the student the closest sentence of the book to judge for themselves,
+            # rather than a confident wrong answer. Counted as declined, not answered.
+            answered_extractively = True
+            abstained, abstain_reason = True, "low_confidence"
+            answer_text = _say_doubtful(found, ui_lang if ui_lang in ("en", "si", "ta") else "en")
+            confidence = "tier1"
 
     if abstained or answered_extractively:
         pass
@@ -2093,10 +2138,12 @@ def _ask_question(
                 "region": block.get("region"),
             })
 
-    if abstained:
+    if abstained and abstain_reason != "low_confidence":     # a doubtful answer keeps its "not sure" + closest sentence
         # A static, deterministic message -- not generated -- so "tier1". Nothing
         # new to focus on: whatever was focused before is left as-is.
         answer_text, confidence = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"]), "tier1"
+        matched_page = None
+    elif abstained:
         matched_page = None
 
     answer_id = f"{doc_id}_answer_{uuid.uuid4().hex[:8]}"

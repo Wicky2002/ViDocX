@@ -125,3 +125,22 @@ def test_the_evidence_sentence_is_not_cut_at_initials_or_titles():
     assert sentence_around(text, i, i + 8) == "The retired teacher is M. R. S. K. Ganegoda of Kandy."
     j = text.find("Silva")
     assert sentence_around(text, j, j + 5) == "Dr. Silva met St. Anne's girls."
+
+
+def test_a_doubtful_answer_is_offered_as_the_closest_sentence_and_counted_as_declined(ask, monkeypatch):
+    import main
+    run, calls = ask
+    monkeypatch.setattr(main.answer_gate, "passes", lambda features: False)
+    body = run("What language films does Pasindu sometimes watch?")
+    assert body["abstained"] is True and body["abstain_reason"] == "low_confidence"
+    assert body["answer"].startswith("I'm not sure of the answer. The closest part of the book says:")
+    assert "Hindi films" in body["answer"] and calls["generative"] == 0
+
+
+def test_the_gate_reads_the_signals_it_was_trained_on():
+    from modules.cognitive_engine import answer_gate
+    if answer_gate.probability({"margin": 5, "rerank": 5, "top_rerank": 5, "gap": 8, "agree": 3, "answer_words": 2, "echo": 0, "factual": 1}) is None:
+        pytest.skip("no trained gate in models/")
+    sure = answer_gate.probability({"margin": 5, "rerank": 5, "top_rerank": 5, "gap": 8, "agree": 3, "answer_words": 2, "echo": 0, "factual": 1})
+    shaky = answer_gate.probability({"margin": 0.1, "rerank": -5, "top_rerank": -5, "gap": 0.05, "agree": 1, "answer_words": 2, "echo": 0, "factual": 1})
+    assert sure > shaky

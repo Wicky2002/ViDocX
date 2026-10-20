@@ -72,5 +72,11 @@ NAVIGATION_HINT = {
 BOOK_SAYS = {"en": "The book says", "si": "පොතේ සඳහන් වන්නේ", "ta": "புத்தகத்தில் உள்ளது"}
 
 
+# Before the closest sentence when the answer is doubtful: the student hears that it is not a sure answer.
+NOT_SURE = {"en": "I'm not sure of the answer. The closest part of the book says:",
+            "si": "පිළිතුර ගැන මට විශ්වාස නැහැ. පොතේ ළඟම කොටස මෙහෙමයි:",
+            "ta": "பதில் எனக்கு உறுதியாகத் தெரியவில்லை. புத்தகத்தில் மிக நெருக்கமான பகுதி:"}
+
+
 def pick(table: dict, lang: str) -> str:
     return table.get(lang, table["en"])

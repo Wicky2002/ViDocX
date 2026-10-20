@@ -1,0 +1,60 @@
+{
+ "features": [
+  "margin",
+  "rerank",
+  "top_rerank",
+  "gap",
+  "agree",
+  "answer_words",
+  "echo",
+  "factual"
+ ],
+ "coef": [
+  -0.03961,
+  0.27227,
+  0.06985,
+  2.06746,
+  0.46577,
+  -0.06648,
+  0.2321,
+  -0.03519
+ ],
+ "intercept": 3.12258,
+ "mean": [
+  6.85351,
+  4.41662,
+  4.68891,
+  10.96259,
+  1.27547,
+  3.2396,
+  0.10421,
+  0.91248
+ ],
+ "scale": [
+  3.32902,
+  3.64782,
+  3.5143,
+  8.28458,
+  0.61673,
+  2.72588,
+  0.1859,
+  0.28259
+ ],
+ "threshold": 0.5,
+ "trained_on": "development books of eval/qa_bank (question bank), eval/train_answer_gate.py",
+ "target_wrong": 0.085,
+ "dev_without_gate": {
+  "right": 0.853,
+  "wrong": 0.106
+ },
+ "dev_with_gate": {
+  "threshold": 0.5,
+  "right": 0.838,
+  "wrong": 0.085,
+  "other_book_answered": 0.05
+ },
+ "cross_validation_by_book": {
+  "right": 0.837,
+  "wrong": 0.083
+ }
+}
