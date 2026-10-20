@@ -26,6 +26,23 @@ let spaceHeld = false;
 let uiLang = null;
 try { uiLang = localStorage.getItem("vidocx_ui_lang"); } catch (e) { /* storage may be blocked: the choice just is not remembered */ }
 
+// Speaking speed, set by voice ("slower", "faster", "normal speed") or the - and + keys, remembered on this device.
+// It applies to every sound the page plays and to the browser's own voice.
+let speechRate = 1;
+try { speechRate = parseFloat(localStorage.getItem("vidocx_rate")) || 1; } catch (e) { /* not remembered */ }
+
+function makeAudio(url) {
+  const audio = new Audio(url);
+  audio.playbackRate = speechRate;
+  return audio;
+}
+
+function setSpeechRate(rate) {
+  speechRate = Math.min(1.8, Math.max(0.6, Math.round(rate * 100) / 100));
+  if (currentAudio) currentAudio.playbackRate = speechRate;
+  try { localStorage.setItem("vidocx_rate", String(speechRate)); } catch (e) { /* best effort */ }
+}
+
 function setUiLang(lang) {
   uiLang = lang;
   try { localStorage.setItem("vidocx_ui_lang", lang); } catch (e) { /* best effort */ }
@@ -40,7 +57,7 @@ async function playLanguagePrompt() {
     for (const lang of ["en", "si", "ta"]) {
       if (!prompts[lang]) continue;
       await new Promise((resolve) => {
-        const audio = new Audio(prompts[lang]);
+        const audio = makeAudio(prompts[lang]);
         audio.onended = resolve; audio.onerror = resolve;
         audio.play().catch(resolve);          // browsers may block sound before the first key press: then it simply stays silent
       });
@@ -56,7 +73,7 @@ async function chooseLanguage(formData) {
     const data = await response.json();
     answerBox.textContent = data.answer;
     if (data.ok) setUiLang(data.lang);
-    if (data.audio_url) new Audio(data.audio_url).play().catch(() => {});
+    if (data.audio_url) makeAudio(data.audio_url).play().catch(() => {});
     else speak(data.answer);
   } catch (e) {
     speak("Sorry, I didn't catch that. Please try again.");
@@ -98,6 +115,7 @@ function speak(text, onEnd) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
+  utterance.rate = speechRate;
   if (onEnd) { utterance.onend = onEnd; utterance.onerror = onEnd; }
   window.speechSynthesis.speak(utterance);
 }
@@ -309,7 +327,7 @@ function playElementAt(index) {
   currentPlaybackIndex = index;
   statusEl.textContent = `Playing element ${index + 1} of ${allElements.length}`;
   lastPlayedText = allElements[index].originalText;
-  currentAudio = new Audio(allElements[index].audioUrl);
+  currentAudio = makeAudio(allElements[index].audioUrl);
   logEvent("play_start", { index, element_type: allElements[index].type, region: allElements[index].region });
   currentAudio.onended = () => { logEvent("play_end", { index }); playElementAt(index + 1); };
   currentAudio.onerror = () => playElementAt(index + 1);
@@ -334,6 +352,15 @@ function handlePlaybackCommand(command) {
       break;
     case "previous":
       playElementAt(Math.max(0, currentPlaybackIndex - 1));
+      break;
+    case "rate_slower":
+      setSpeechRate(speechRate - 0.15);
+      break;
+    case "rate_faster":
+      setSpeechRate(speechRate + 0.15);
+      break;
+    case "rate_normal":
+      setSpeechRate(1);
       break;
   }
 }
@@ -381,17 +408,17 @@ async function askQuestion(formData) {
     if (data.mode === "language_switch") {
       setUiLang(data.ui_lang);
       answerBox.textContent = data.answer;
-      if (data.audio_url) new Audio(data.audio_url).play().catch(() => {});
+      if (data.audio_url) makeAudio(data.audio_url).play().catch(() => {});
       return;
     }
 
-    if (data.mode === "spatial" || data.mode === "picture" || data.mode === "help" || data.mode === "smalltalk" || data.mode === "clarify") {
+    if (["spatial", "picture", "help", "smalltalk", "clarify", "repeat", "spell", "passage"].includes(data.mode)) {
       // Moving around the page by voice: say what is there (the sound comes from where it is), and make
       // "next" / "previous" carry on from this spot.
       answerBox.textContent = data.answer;
       if (data.jump_to_index !== null && data.jump_to_index !== undefined) currentPlaybackIndex = data.jump_to_index - 1;
       if (data.audio_url) {
-        const audio = new Audio(data.audio_url);
+        const audio = makeAudio(data.audio_url);
         audio.addEventListener("play", () => { lastPlayedText = data.answer; });
         audio.play().catch(() => {});
       } else {
@@ -402,8 +429,8 @@ async function askQuestion(formData) {
 
     if (data.mode === "playback_control") {
       answerBox.textContent = data.answer;
+      handlePlaybackCommand(data.command);     // a speed change first, so its confirmation is heard at the new speed
       speak(data.answer);
-      handlePlaybackCommand(data.command);
       return;
     }
 
@@ -430,7 +457,7 @@ async function askQuestion(formData) {
     answerBox.appendChild(answerLine);
 
     if (data.audio_url) {
-      const audio = new Audio(data.audio_url);
+      const audio = makeAudio(data.audio_url);
       audio.addEventListener("play", () => { lastPlayedText = data.answer; });
       audio.play();
     }
@@ -541,4 +568,28 @@ document.addEventListener("keyup", (event) => {
   spaceHeld = false;
   event.preventDefault();
   stopRecording();
+});
+
+// Keyboard control: everything the finger does by voice also has a key, so nothing depends on the microphone
+// (backlog item 16). Each key sends the same words a person would say, so it is handled exactly like speech.
+// Space is talk; 1 to 3 choose the language; T, D and N are the student's task keys (student.js).
+const KEY_COMMANDS = {
+  ArrowLeft: "move left", ArrowRight: "move right", ArrowUp: "move up", ArrowDown: "move down",
+  Enter: "what is around", Backspace: "go back to where I was", PageDown: "next page", PageUp: "previous page",
+  w: "where am I", r: "repeat that", h: "help", o: "give me a short overview", m: "give me a detailed overview",
+  b: "bookmark this", g: "go to my bookmark", l: "list my bookmarks", e: "where is that in the book",
+  "-": "speak slower", "+": "speak faster", "=": "speak faster", "0": "normal speed",
+};
+
+document.addEventListener("keydown", (event) => {
+  if (!currentDocId || event.ctrlKey || event.altKey || event.metaKey) return;
+  const tag = document.activeElement ? document.activeElement.tagName : "";
+  if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(tag) && !event.key.startsWith("Arrow")) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+  const words = KEY_COMMANDS[event.key] || KEY_COMMANDS[event.key.toLowerCase()];
+  if (!words) return;
+  event.preventDefault();
+  const formData = new FormData();
+  formData.append("question", words);
+  askQuestion(formData);
 });

@@ -1408,7 +1408,8 @@ def _run_chained_commands(doc_id: str, text: str, graph, state: dict, ui: str, s
         return None
     decisions = []
     for i, part in enumerate(parts):
-        d = dialogue_router.route(part, {"exploring": i > 0 or state.get("node") is not None, "last_kind": state.get("last_kind")})
+        d = dialogue_router.route(part, {"exploring": i > 0 or state.get("node") is not None, "last_kind": state.get("last_kind"),
+                                         "has_answer": bool(state.get("last_evidence"))})
         if not (d.intent.startswith("ssg.") and d.op and not d.clarify):
             return None
         decisions.append(d)
@@ -1594,7 +1595,8 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
         pictured = _picture_turn(doc_id, question_text, graph, state, context_text, ui)
         if pictured is not None:
             return pictured
-        decision = dialogue_router.route(question_text, {"exploring": state.get("node") is not None, "last_kind": state.get("last_kind")})
+        decision = dialogue_router.route(question_text, {"exploring": state.get("node") is not None, "last_kind": state.get("last_kind"),
+                                                         "has_answer": bool(state.get("last_evidence"))})
     except Exception as e:
         logger.warning(f"Dialogue router unavailable, using the pattern handlers: {type(e).__name__}: {e}")
         return None
@@ -1618,6 +1620,8 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
         return reply(dialogue_replies.pick(dialogue_replies.SMALLTALK, ui), "smalltalk")
     if decision.clarify:
         return reply(decision.clarify, "clarify")
+    if decision.intent.startswith(("ui.", "answer.")):
+        return _reading_aid_turn(doc_id, decision, graph, state, ui, session, base, reply)
     if decision.intent.startswith("ssg.") and decision.op:
         if graph is None or not graph.order:
             return reply(dialogue_replies.pick(dialogue_replies.NO_DOCUMENT_STRUCTURE, ui), "spatial")
@@ -1640,6 +1644,89 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
     if decision.intent.startswith("outline.") and decision.outline:
         return _handle_outline_request(doc_id, question_text, decision.outline, context_text, doc_language)
     return None
+
+
+def _evidence_node(graph, evidence: dict):
+    """The graph node holding the paragraph a book answer came from: the same text, or the one that contains its start."""
+    if graph is None or not evidence or not evidence.get("text"):
+        return None
+    wanted = " ".join(evidence["text"].split())
+    head = wanted[:60]
+    page = evidence.get("page")
+    box = evidence.get("bbox")
+    if page is not None and box and len(box) == 4:
+        # the graph holds what is narrated (a gist for body text), so the paragraph is found by where it is on its page
+        def overlap(b):
+            ix = max(0.0, min(b[2], box[2]) - max(b[0], box[0]))
+            iy = max(0.0, min(b[3], box[3]) - max(b[1], box[1]))
+            union = (b[2] - b[0]) * (b[3] - b[1]) + (box[2] - box[0]) * (box[3] - box[1]) - ix * iy
+            return ix * iy / union if union > 0 else 0.0
+        scored = [(overlap(graph.node(n)["bbox"]), n) for n in graph.page_ids(page) if graph.node(n)["kind"] != "object"]
+        if scored and max(scored)[0] >= 0.5:
+            return max(scored)[1]
+    best = None
+    for node_id in graph.order:
+        node = graph.node(node_id)
+        text = " ".join((node.get("text") or "").split())
+        if not text:
+            continue
+        if text == wanted:
+            return node_id
+        if best is None and (head in text or (len(text) >= 30 and text[:60] in wanted)) and (page is None or node["page"] == page):
+            best = node_id
+    return best
+
+
+def _reading_aid_turn(doc_id: str, decision, graph, state: dict, ui: str, session: str | None, base: dict, reply):
+    """
+    Repeat, speaking speed, spelling, and following up the last book answer (backlog items 13, 17, 18, 29, 30).
+    The last thing said and the paragraph of the last answer are kept in the reader's state by ask_question.
+    """
+    intent = decision.intent
+    if intent == "ui.repeat":
+        return reply(state.get("last_text") or dialogue_replies.pick(dialogue_replies.NOTHING_TO_REPEAT, ui), "repeat")
+    if intent == "ui.rate":
+        rate = decision.slots.get("rate", "normal")
+        return {**base, "answer": dialogue_replies.pick(dialogue_replies.RATE_SET[rate], ui), "mode": "playback_control",
+                "command": f"rate_{rate}", "audio_url": None}
+    if intent == "ui.spell":
+        word = decision.slots.get("word") or ""
+        from modules.dialogue import utility as dialogue_utility
+        letters = dialogue_utility.spell(word)
+        if not letters:
+            return reply(dialogue_replies.pick(dialogue_replies.NOTHING_TO_REPEAT, ui), "spell")
+        return reply(f"{dialogue_replies.pick(dialogue_replies.SPELLING, ui).format(word=word)}: {letters}", "spell")
+    evidence = state.get("last_evidence")
+    if not evidence:
+        return reply(dialogue_replies.pick(dialogue_replies.NO_ANSWER_YET, ui), "clarify")
+    if intent == "answer.more":
+        return reply(f"{dialogue_replies.pick(dialogue_replies.PASSAGE_SAYS, ui)}: “{' '.join(evidence['text'].split())}”", "passage")
+    # answer.where: put the finger on the paragraph the answer came from, so the student can explore around it
+    node_id = _evidence_node(graph, evidence)
+    if node_id is None:
+        if evidence.get("page") is not None:
+            return reply(dialogue_replies.pick(dialogue_replies.ANSWER_ON_PAGE, ui).format(page=evidence["page"] + 1), "passage")
+        return reply(dialogue_replies.pick(dialogue_replies.NO_ANSWER_YET, ui), "clarify")
+    result = ssg_cursor.apply(graph, state, {"op": "to_node", "node": node_id}, ui)
+    document_store.set_cursor(doc_id, result["state"], session)
+    return {**base, "answer": result["text"], "mode": "spatial", "op": "to_node", "node_id": result["node_id"], "moved": result["moved"],
+            "jump_to_index": result["audio_index"] if result["moved"] else None, "bbox": result["bbox"],
+            "audio_url": _render_answer_audio(result["text"], f"{doc_id}_ev_{uuid.uuid4().hex[:8]}", ui, "tier1", _channels_for(doc_id), bbox=result["bbox"])}
+
+
+def _remember_turn(doc_id: str, session: str | None, result: dict) -> None:
+    """Keeps what was just said (for "repeat that") and where a book answer came from (for "where is that in the book?",
+    "tell me more") in the reader's state. Never raises."""
+    try:
+        if result.get("mode") == "repeat" or not result.get("answer"):
+            return
+        state = document_store.get_cursor(doc_id, session)
+        state["last_text"] = result["answer"]
+        if result.get("evidence"):
+            state["last_evidence"] = result["evidence"]
+        document_store.set_cursor(doc_id, state, session)
+    except Exception as e:
+        logger.warning(f"Could not remember the last turn: {e}")
 
 
 @app.post("/api/v1/ui/language")
@@ -1680,6 +1767,14 @@ async def choose_language(utterance: str = Form(None), audio: UploadFile = File(
     answer = dialogue_replies.pick(dialogue_replies.LANGUAGE_CONFIRMED, chosen)
     return {"ok": True, "lang": chosen, "heard": text, "answer": answer,
             "audio_url": _render_answer_audio(answer, f"ui_lang_{uuid.uuid4().hex[:8]}", chosen, "tier1")}
+
+
+@app.get("/api/v1/health/ready")
+def health_ready():
+    """Is this laptop ready for a class: models on disk and in memory, graphics card, memory, disk, offline voices,
+    certificate, library, teacher key (modules/readiness.py). Reads only. "spoken" is a sentence to read aloud."""
+    from modules import readiness
+    return readiness.report()
 
 
 @app.get("/api/v1/ui/language-prompt")
@@ -1730,7 +1825,10 @@ async def ask_question(
         )
         if session:
             _log_student_turn(session, doc_id, result, round((time.monotonic() - started) * 1000))
-    return _command_not_question(result, ui_lang)
+    result = _command_not_question(result, ui_lang)
+    if isinstance(result, dict) and document_store.is_registered(doc_id):
+        _remember_turn(doc_id, session, result)
+    return result
 
 
 _MOTION = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|now\s+|ok(?:ay)?\s+)*(?:move|go|take me|jump|shift|slide|turn|step|bring)\b", re.IGNORECASE)
@@ -2055,12 +2153,14 @@ def _ask_question(
     # the book's own words, followed by the sentence it came from. Questions asking why or how, or to explain, go on to
     # the generative path below. Only when the reader is unsure does a factual question go there too.
     answered_extractively = False
+    evidence_block = None                     # the paragraph the answer came from: "where is that in the book?", "tell me more"
     if not abstained and doc_language == "en" and EXTRACTIVE_ANSWERS and (EXTRACT_ALL or _is_factual(question_text)):
         found = _extractive_answer(doc_id, question_text)
         if found and found["verdict"] == "answer":
             answered_extractively = True
             answer_text, confidence = _say_extractive(found, ui_lang if ui_lang in ("en", "si", "ta") else "en"), "tier1"
             matched_page = found["block"].get("page")
+            evidence_block = found["block"]
             document_store.set_current_focus(doc_id, {
                 "type": found["block"].get("type"), "text": found["block"]["text"], "context": found["block"]["text"],
                 "page": found["block"].get("page"), "region": found["block"].get("region"),
@@ -2074,6 +2174,7 @@ def _ask_question(
             abstained, abstain_reason = True, "low_confidence"
             answer_text = _say_doubtful(found, ui_lang if ui_lang in ("en", "si", "ta") else "en")
             confidence = "tier1"
+            evidence_block = found["block"]
 
     if abstained or answered_extractively:
         pass
@@ -2112,6 +2213,7 @@ def _ask_question(
                 abstained, abstain_reason = True, "model_or_verifier"
             elif block is not None:
                 matched_page = block["page"]
+                evidence_block = block
                 document_store.set_current_focus(doc_id, {
                     "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
                     "region": block.get("region"),
@@ -2133,11 +2235,15 @@ def _ask_question(
             abstained, abstain_reason = True, "model_or_verifier"
         else:
             matched_page = block["page"]
+            evidence_block = block
             document_store.set_current_focus(doc_id, {
                 "type": block["type"], "text": block["text"], "context": block["text"], "page": block["page"],
                 "region": block.get("region"),
             })
 
+    if not abstained and confidence == "tier2" and answer_text:
+        # written by the explaining model, not quoted from the book: the student should know which is which
+        answer_text = f"{dialogue_replies.pick(dialogue_replies.OWN_WORDS, ui_lang if ui_lang in ('en', 'si', 'ta') else 'en')} {answer_text}"
     if abstained and abstain_reason != "low_confidence":     # a doubtful answer keeps its "not sure" + closest sentence
         # A static, deterministic message -- not generated -- so "tier1". Nothing
         # new to focus on: whatever was focused before is left as-is.
@@ -2161,6 +2267,9 @@ def _ask_question(
         "abstain_reason": abstain_reason,
         "matched_page": matched_page,
         "audio_url": audio_url,
+        # where the answer came from, unless the question was declined outright
+        "evidence": ({"text": evidence_block["text"], "page": evidence_block.get("page"), "bbox": evidence_block.get("bbox")}
+                     if evidence_block is not None and (not abstained or abstain_reason == "low_confidence") else None),
     }
 
 

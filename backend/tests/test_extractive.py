@@ -67,7 +67,7 @@ def test_a_confident_no_answer_declines(ask, monkeypatch):
 def test_an_unsure_reader_hands_over_to_the_generative_path(ask):
     run, calls = ask
     body = run("What does Pasindu watch with his sister?", FakeReader(margin=-1.0))
-    assert body["answer"] == "A generated answer." and calls["generative"] == 1
+    assert body["answer"] == "In my own words: A generated answer." and calls["generative"] == 1
 
 
 def test_why_questions_use_the_reader_when_it_is_sure_and_the_generative_path_when_not(ask, monkeypatch):

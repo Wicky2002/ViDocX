@@ -230,6 +230,22 @@
 
   async function guarded(fn) { try { await fn(); } catch (err) { tell(err.message); } }
 
+  // Before class: models, voices, memory, disk, certificate (GET /api/v1/health/ready), spoken and listed.
+  $("checkReady").addEventListener("click", () => guarded(async () => {
+    tell("Checking…");
+    const r = await fetch("/api/v1/health/ready");
+    if (!r.ok) throw new Error("The check could not be run.");
+    const report = await r.json();
+    const list = $("readyList");
+    list.innerHTML = "";
+    report.checks.filter((c) => !c.ok || c.needed).forEach((c) => {
+      const li = document.createElement("li");
+      li.textContent = `${c.ok ? "Ready" : (c.needed ? "Problem" : "Note")}: ${c.name}: ${c.detail}`;
+      list.appendChild(li);
+    });
+    tell(report.spoken);
+  }));
+
   $("saveText").addEventListener("click", () => guarded(async () => {
     tell("Saving…");                 // the re-indexing behind a correction takes a few seconds: say something at once
     const el = current();

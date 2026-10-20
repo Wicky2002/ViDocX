@@ -135,3 +135,21 @@ def quote(text: str, limit: int = MAX_SPOKEN_WORDS) -> str:
     if len(words) > limit:
         return cut + " ..."
     return cut.rstrip(" .")          # the sentence it is spoken in supplies the full stop: never "sun.."
+
+
+# Going back, bookmarks, and saying where the finger is among the things on a page (backlog items 3, 6, 12, 13).
+BACK_TO = {"en": "Back to where you were.", "si": "ඔබ සිටි තැනට ආපසු.", "ta": "நீங்கள் இருந்த இடத்திற்குத் திரும்பி."}
+NOTHING_TO_GO_BACK = {"en": "There is nowhere to go back to yet.", "si": "ආපසු යාමට තවම තැනක් නැත.", "ta": "திரும்பிச் செல்ல இன்னும் இடம் இல்லை."}
+BOOKMARKED = {"en": "Bookmarked as {name}.", "si": "{name} ලෙස සලකුණු කළා.", "ta": "{name} என்று குறி இடப்பட்டது."}
+BOOKMARK_WORD = {"en": "bookmark", "si": "සලකුණ", "ta": "குறி"}
+NO_BOOKMARKS = {"en": "You have no bookmarks yet. Say bookmark this to add one.",
+                "si": "ඔබට තවම සලකුණු නැත. එකක් එක් කිරීමට මෙය සලකුණු කරන්න කියන්න.",
+                "ta": "உங்களுக்கு இன்னும் குறிகள் இல்லை. ஒன்றைச் சேர்க்க இதைக் குறி என்று சொல்லுங்கள்."}
+NO_SUCH_BOOKMARK = {"en": "I couldn't find a bookmark called {name}.", "si": "{name} නමින් සලකුණක් හමු නොවීය.", "ta": "{name} என்ற குறி கிடைக்கவில்லை."}
+BOOKMARK_LIST = {"en": "Your bookmarks:", "si": "ඔබේ සලකුණු:", "ta": "உங்கள் குறிகள்:"}
+ITEM_OF = {"en": "Item {i} of {n} on this page.", "si": "මෙම පිටුවේ {n} න් {i} වැන්න.", "ta": "இந்தப் பக்கத்தில் {n} இல் {i}."}
+# Why the finger landed where it did after following a link: the student should not have to guess.
+WHY_REFERS = {"en": "The part you were on mentions it.", "si": "ඔබ සිටි කොටසේ මෙය සඳහන් වේ.", "ta": "நீங்கள் இருந்த பகுதி இதைக் குறிப்பிடுகிறது."}
+WHY_MENTIONED_BY = {"en": "This part talks about what you were on.", "si": "මෙම කොටස ඔබ සිටි දේ ගැන කියයි.", "ta": "இந்தப் பகுதி நீங்கள் இருந்ததைப் பற்றிப் பேசுகிறது."}
+NO_MENTIONED_BY = {"en": "No part of the text points to this.", "si": "පාඨයේ කිසිම කොටසක් මෙයට යොමු නොකරයි.", "ta": "உரையின் எந்தப் பகுதியும் இதைக் குறிப்பிடவில்லை."}
+NONE_OF_KIND = {"en": "There is no {kind} on this page.", "si": "මෙම පිටුවේ {kind} නැත.", "ta": "இந்தப் பக்கத்தில் {kind} இல்லை."}

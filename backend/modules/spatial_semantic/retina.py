@@ -91,8 +91,9 @@ def _columns(graph, ids: list) -> int:
     return min(columns, 3)
 
 
-def page_gist(graph, page: int, lang: str = "en") -> str:
-    """The coarse view of a page: its main heading, its text columns, and where its figures, tables and equations are."""
+def page_gist(graph, page: int, lang: str = "en", where: bool = True) -> str:
+    """The coarse view of a page: its main heading, its text columns, and where its figures, tables and equations are
+    (where=False: only how many of each, for the short overview)."""
     ids = graph.page_ids(page)
     if not ids:
         return ph.pick(ph.EMPTY_PAGE, lang)
@@ -112,22 +113,22 @@ def page_gist(graph, page: int, lang: str = "en") -> str:
             continue
         # say how many first (a listener should not have to count while listening), then where each one is
         bare = ph.pick(ph.KIND_BARE[kind], lang)
-        where = "; ".join(f"{bare + ' ' + n['number'] + ': ' if n.get('number') else ''}{ph.pick(ph.REGION[region_of(n['bbox'])], lang)}"
+        places = "; ".join(f"{bare + ' ' + n['number'] + ': ' if n.get('number') else ''}{ph.pick(ph.REGION[region_of(n['bbox'])], lang)}"
                           for n in found)
-        items.append(f"{ph.pick(counts[kind], lang)(len(found))} ({where})")
+        items.append(f"{ph.pick(counts[kind], lang)(len(found))} ({places})" if where else ph.pick(counts[kind], lang)(len(found)))
     if items:
         parts.append(f"{ph.pick(ph.GIST_CONTAINS, lang)}: " + "; ".join(items) + ".")
     return " ".join(parts)
 
 
-def skim(graph, page: int, lang: str = "en", count: int = 5) -> str:
+def skim(graph, page: int, lang: str = "en", count: int = 5, page_label: bool = True) -> str:
     """The `count` most salient nodes on a page, spoken in reading order with where each is: a scanpath."""
     ids = graph.page_ids(page)
     if not ids:
         return ph.pick(ph.EMPTY_PAGE, lang)
     chosen = sorted(sorted(ids, key=lambda i: -graph.nodes[i]["salience"])[:count], key=lambda i: graph.nodes[i]["order"])
     lines = [f"{ph.pick(ph.REGION[region_of(graph.nodes[i]['bbox'])], lang)}: {short(graph, i, lang)}" for i in chosen]
-    return f"{ph.pick(ph.PAGE_WORD, lang)} {page + 1}. " + ". ".join(lines) + "."
+    return (f"{ph.pick(ph.PAGE_WORD, lang)} {page + 1}. " if page_label else "") + ". ".join(lines) + "."
 
 
 def periphery(graph, node_id: str, lang: str = "en") -> str:

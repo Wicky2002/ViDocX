@@ -78,5 +78,20 @@ NOT_SURE = {"en": "I'm not sure of the answer. The closest part of the book says
             "ta": "பதில் எனக்கு உறுதியாகத் தெரியவில்லை. புத்தகத்தில் மிக நெருக்கமான பகுதி:"}
 
 
+# Repeat, speed, and following up the last answer (backlog items 13, 18, 29, 30).
+NOTHING_TO_REPEAT = {"en": "I haven't said anything yet.", "si": "මම තවම කිසිවක් කීවේ නැහැ.", "ta": "நான் இன்னும் எதுவும் சொல்லவில்லை."}
+RATE_SET = {
+    "slower": {"en": "Speaking more slowly.", "si": "සෙමින් කියනවා.", "ta": "மெதுவாகப் பேசுகிறேன்."},
+    "faster": {"en": "Speaking faster.", "si": "ඉක්මනින් කියනවා.", "ta": "வேகமாகப் பேசுகிறேன்."},
+    "normal": {"en": "Speaking at normal speed.", "si": "සාමාන්‍ය වේගයෙන් කියනවා.", "ta": "சாதாரண வேகத்தில் பேசுகிறேன்."},
+}
+NO_ANSWER_YET = {"en": "Ask me a question about the book first.", "si": "පළමුව පොත ගැන ප්‍රශ්නයක් අසන්න.", "ta": "முதலில் புத்தகம் பற்றி ஒரு கேள்வி கேளுங்கள்."}
+PASSAGE_SAYS = {"en": "The whole passage says", "si": "සම්පූර්ණ කොටසේ සඳහන් වන්නේ", "ta": "முழுப் பகுதியில் உள்ளது"}
+ANSWER_ON_PAGE = {"en": "That was on page {page}.", "si": "එය පිටුව {page} හි විය.", "ta": "அது பக்கம் {page} இல் இருந்தது."}
+# Before an answer the explaining model wrote in its own words (not a sentence quoted from the book).
+OWN_WORDS = {"en": "In my own words:", "si": "මගේම වචනවලින්:", "ta": "என் சொந்த வார்த்தைகளில்:"}
+SPELLING = {"en": "{word} is spelt", "si": "{word} අකුරු", "ta": "{word} எழுத்துகள்"}
+
+
 def pick(table: dict, lang: str) -> str:
     return table.get(lang, table["en"])

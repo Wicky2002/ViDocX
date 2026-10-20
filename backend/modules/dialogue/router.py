@@ -26,13 +26,13 @@ from pathlib import Path
 
 import numpy as np
 
-from . import exemplars, slots as slot_mod
+from . import exemplars, slots as slot_mod, utility
 
 logger = logging.getLogger(__name__)
 
 CONFIDENT = float(os.getenv("ROUTER_CONFIDENT", "0.30"))      # below this a command is not trusted: the sentence is treated as a question
 CACHE = Path(os.getenv("ROUTER_CACHE", "data/dialogue_router.npz"))
-COMMAND_PREFIXES = ("playback.", "outline.", "ssg.", "help", "language.")
+COMMAND_PREFIXES = ("playback.", "outline.", "ssg.", "help", "language.", "ui.", "answer.")
 LANGUAGE_UTTERANCE_MAX_WORDS = 7
 
 
@@ -259,6 +259,11 @@ def route(text: str, context: dict | None = None) -> Decision:
     one" or "and to the right?" can borrow what the previous turn was about.
     """
     context = context or {}
+    fixed = utility.match(text, context)
+    if fixed is not None:
+        # a short fixed command (go back, repeat, bookmark, speed, spell, follow up the last answer): see utility.py
+        s = slot_mod.extract(text)
+        return Decision(intent=fixed["intent"], confidence=1.0, op=fixed["op"], slots={**s, **fixed.get("extra", {})})
     ranked = classify(text)
     intent, confidence = ranked[0]
     s = slot_mod.extract(text)

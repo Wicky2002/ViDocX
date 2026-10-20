@@ -191,7 +191,7 @@ def test_a_strong_match_is_not_gated(ctx):
     set_similarity(0.80)
     stub_engine(passages_result=("It was 0.001.", "tier2"))
     body = _ask(client, doc_id, "What learning rate was used?")
-    assert body["abstained"] is False and body["answer"] == "It was 0.001." and body["confidence"] == "tier2"
+    assert body["abstained"] is False and body["answer"] == "In my own words: It was 0.001." and body["confidence"] == "tier2"
 
 
 def test_the_floor_is_skipped_when_there_is_an_active_focus(ctx):
@@ -210,7 +210,7 @@ def test_the_floor_never_applies_to_who_when_where_questions(ctx):
     set_similarity(0.0)
     stub_engine(full_result=("Dinuka Wickramasinghe", "answer"))
     body = _ask(client, doc_id, "Who signed this letter?")
-    assert body["abstained"] is False and body["answer"] == "Dinuka Wickramasinghe"
+    assert body["abstained"] is False and body["answer"] == "In my own words: Dinuka Wickramasinghe"
     assert calls["full"] == 1
 
 

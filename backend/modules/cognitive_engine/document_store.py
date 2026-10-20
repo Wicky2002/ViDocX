@@ -12,8 +12,12 @@ In-memory and process-lifetime only -- acceptable for a live demo (a
 server restart just means re-processing the PDF again), not intended as
 a persistence layer.
 """
+import json
 import logging
+import os
+import re
 import threading
+from pathlib import Path
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -469,9 +473,76 @@ def get_graph(doc_id: str):
     return entry["_graph_obj"]
 
 
+# Fingers, bookmarks and the trail for "go back" are saved per book, so a restart, a crash or a flat battery does not
+# send twenty students back to the start (backlog items 6 and 49). One small JSON file per book, written whole and
+# swapped in, so a crash mid-write leaves the previous file. POSITIONS_SAVE=false keeps them in memory only.
+_POSITIONS_LOCK = threading.Lock()
+_SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
+
+
+def _positions_file(doc_id: str):
+    if os.getenv("POSITIONS_SAVE", "true").strip().lower() == "false":
+        return None
+    folder = Path(os.getenv("POSITIONS_DIR") or Path(os.getenv("LIBRARY_DIR", "data/library")) / "positions")
+    return folder / f"{_SAFE_NAME.sub('_', doc_id)}.json"
+
+
+def _load_positions(doc_id: str, entry: dict) -> None:
+    """Reads the saved fingers of a book once, keeping only those on nodes the book still has."""
+    if entry.get("_positions_loaded"):
+        return
+    entry["_positions_loaded"] = True
+    path = _positions_file(doc_id)
+    if path is None or not path.exists():
+        return
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        logger.warning(f"Saved reading positions for {doc_id} could not be read: {e}")
+        return
+    nodes = (entry.get("graph") or {}).get("nodes")
+    keep = (lambda s: isinstance(s, dict) and (nodes is None or s.get("node") in nodes or s.get("node") is None))
+    cursors = entry.setdefault("cursors", {})
+    for session, state in (saved.get("cursors") or {}).items():
+        if session not in cursors and keep(state):
+            cursors[session] = state
+    if (entry.get("cursor") or {}).get("node") is None and keep(saved.get("cursor")):
+        entry["cursor"] = saved["cursor"]
+
+
+def _save_positions(doc_id: str, entry: dict) -> None:
+    path = _positions_file(doc_id)
+    if path is None:
+        return
+    try:
+        with _POSITIONS_LOCK:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
+            tmp.write_text(json.dumps({"cursor": entry.get("cursor"), "cursors": entry.get("cursors", {})}, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, path)
+    except OSError as e:
+        logger.warning(f"Reading positions for {doc_id} could not be saved: {e}")
+
+
+def forget_positions(doc_id: str, session: str | None = None) -> None:
+    """Removes one student's saved place in a book (or every place in it), in memory and on disk."""
+    entry = _STORE.get(doc_id)
+    if entry is None:
+        return
+    _load_positions(doc_id, entry)
+    if session:
+        entry.get("cursors", {}).pop(session, None)
+    else:
+        entry["cursors"] = {}
+        entry["cursor"] = {"node": None}
+    _save_positions(doc_id, entry)
+
+
 def get_cursor(doc_id: str, session: str | None = None) -> dict:
     """Where a reader's finger is. Each student session has its own; without a session there is one shared cursor."""
     entry = _STORE.get(doc_id, {})
+    if entry:
+        _load_positions(doc_id, entry)
     if session:
         return dict(entry.get("cursors", {}).get(session) or {"node": None})
     return dict(entry.get("cursor") or {"node": None})
@@ -480,7 +551,10 @@ def get_cursor(doc_id: str, session: str | None = None) -> dict:
 def set_cursor(doc_id: str, state: dict, session: str | None = None) -> None:
     if doc_id not in _STORE:
         return
+    entry = _STORE[doc_id]
+    _load_positions(doc_id, entry)
     if session:
-        _STORE[doc_id].setdefault("cursors", {})[session] = dict(state)
+        entry.setdefault("cursors", {})[session] = dict(state)
     else:
-        _STORE[doc_id]["cursor"] = dict(state)
+        entry["cursor"] = dict(state)
+    _save_positions(doc_id, entry)

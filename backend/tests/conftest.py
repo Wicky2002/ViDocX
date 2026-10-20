@@ -13,6 +13,7 @@ os.environ.setdefault("SCENE_DETECTOR", "false")      # tests/test_detector.py c
 os.environ.setdefault("EXTRACTIVE_ANSWERS", "false")  # tests/test_extractive.py covers it with fake models
 os.environ.setdefault("ASK_RATE", "0")               # the per-device limit has its own test; TestClient is one "device"
 os.environ.setdefault("ROUTER_ENABLED", "false")      # tests of the older handlers run without the sentence model; the router tests turn it on
+os.environ.setdefault("POSITIONS_SAVE", "false")     # reading positions stay in memory; tests/test_navigation_memory.py saves them to a temp folder
 import fitz  # noqa: E402
 import pytest  # noqa: E402
 

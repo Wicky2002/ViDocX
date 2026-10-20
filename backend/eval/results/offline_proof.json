@@ -1,0 +1,94 @@
+{
+ "ok": true,
+ "blocked_connections": [],
+ "steps": [
+  {
+   "step": "process a new book",
+   "ok": true,
+   "detail": "water"
+  },
+  {
+   "step": "choose a language by voice",
+   "ok": true,
+   "detail": "English selected. You can say help to hear what you can ask."
+  },
+  {
+   "step": "ask: where am I",
+   "ok": true,
+   "detail": "Page 1. Top left: a heading: “The Water Cycle”."
+  },
+  {
+   "step": "ask: go to the next heading",
+   "ok": true,
+   "detail": "Page 1. Left: a heading: “Rain and Rivers”."
+  },
+  {
+   "step": "ask: bookmark this as rain",
+   "ok": true,
+   "detail": "Bookmarked as rain."
+  },
+  {
+   "step": "ask: next page",
+   "ok": true,
+   "detail": "Page 2. Heading: “Saving Water”. It has: one column of text."
+  },
+  {
+   "step": "ask: go back to where I was",
+   "ok": true,
+   "detail": "Back to where you were. Page 1. Left: a heading: “Rain and Rivers”."
+  },
+  {
+   "step": "ask: What is the longest river in Sri Lanka?",
+   "ok": true,
+   "detail": "Mahaweli. The book says: “The longest river in Sri Lanka is the Mahaweli, which is 335 kilometres long.”"
+  },
+  {
+   "step": "ask: where is that in the book",
+   "ok": true,
+   "detail": "Page 1. Middle: a paragraph: “The passage explains the water cycle, starting with clouds forming raindrops that fall as rain, which rivers then carry back to the sea. It also mentions that the Mahaweli is the longest river in Sri ...”. under “Rain and Rivers”."
+  },
+  {
+   "step": "ask: What is this process called when vapour forms clouds?",
+   "ok": true,
+   "detail": "condensation. The book says: “This process is called condensation.”"
+  },
+  {
+   "step": "ask: Who discovered Australia?",
+   "ok": true,
+   "detail": "I couldn't find anything in the document related to that question."
+  },
+  {
+   "step": "ask: repeat that",
+   "ok": true,
+   "detail": "I couldn't find anything in the document related to that question."
+  },
+  {
+   "step": "ask: ආයෙත් කියන්න",
+   "ok": true,
+   "detail": "I couldn't find anything in the document related to that question."
+  },
+  {
+   "step": "a reply in Sinhala with the offline Sinhala voice",
+   "ok": true,
+   "detail": "පිටුව 1. මැද: ඡේදයක්: “The passage explains the water cycle, starting with clouds forming raindrops that fall as rain, which rivers then carry back to the sea. It also mentions that the Mahaweli is the longest river in Sri ...”. මාතෘකාව: “Rain and Rivers”. මෙම පිටුවේ 4 න් 4 වැන්න."
+  },
+  {
+   "step": "a reply in Tamil with the offline Tamil voice",
+   "ok": true,
+   "detail": "பக்கம் 1. நடுவில்: ஒரு பத்தி: “The passage explains the water cycle, starting with clouds forming raindrops that fall as rain, which rivers then carry back to the sea. It also mentions that the Mahaweli is the longest river in Sri ...”. தலைப்பு: “Rain and Rivers”. இந்தப் பக்கத்தில் 4 இல் 4."
+  },
+  {
+   "step": "readiness check",
+   "ok": true,
+   "detail": "Ready, with notes. teacher key: not set: anyone on the network could create a class."
+  }
+ ],
+ "seconds": 117.9,
+ "environment": {
+  "HF_HUB_OFFLINE": "1",
+  "TRANSFORMERS_OFFLINE": "1",
+  "HF_DATASETS_OFFLINE": "1",
+  "TTS_BACKEND": "offline",
+  "ASK_RATE": "0"
+ }
+}
