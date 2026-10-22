@@ -55,6 +55,18 @@
     }
   });
 
+  // The teacher's announcements: asked for every few seconds while signed in, spoken as soon as they arrive.
+  async function pollAnnouncements() {
+    if (!student.session) return;
+    try {
+      const r = await fetch(`/api/v1/student/announcements?session=${encodeURIComponent(student.session)}`);
+      if (!r.ok) return;
+      const { announcements } = await r.json();
+      announcements.forEach((a) => say(`Message from your teacher: ${a.text}`));
+    } catch (e) { /* the next poll will try again */ }
+  }
+  setInterval(pollAnnouncements, 8000);
+
   student.documentOpened = async function (docId) {
     student.docId = docId;
     student.tasks = [];

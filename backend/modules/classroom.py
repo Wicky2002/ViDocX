@@ -32,6 +32,7 @@ import time
 from pathlib import Path
 
 from modules import library
+from modules.library import ClosingConnection
 
 _LOCK = threading.Lock()
 TOKEN_HOURS = 12
@@ -44,7 +45,7 @@ _tokens: dict = {}                  # teacher token -> (class_id, expiry)
 
 
 def _db() -> sqlite3.Connection:
-    con = sqlite3.connect(library.root() / "classroom.db", timeout=30)
+    con = sqlite3.connect(library.root() / "classroom.db", timeout=30, factory=ClosingConnection)
     con.row_factory = sqlite3.Row
     con.executescript(
         """
@@ -62,9 +63,26 @@ def _db() -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS activity (session_id TEXT, code TEXT, doc_id TEXT, ts REAL, intent TEXT, mode TEXT, op TEXT,
                                              node_id TEXT, page INTEGER, moved INTEGER, abstained INTEGER, latency_ms INTEGER);
         CREATE INDEX IF NOT EXISTS activity_doc ON activity (doc_id);
+        CREATE TABLE IF NOT EXISTS correction_log (doc_id TEXT, node_id TEXT, field TEXT, value TEXT, action TEXT, who TEXT, ts REAL);
+        CREATE TABLE IF NOT EXISTS announcements (ann_id TEXT PRIMARY KEY, class_id TEXT, text TEXT, created_at REAL, expires_at REAL);
+        CREATE TABLE IF NOT EXISTS class_sessions (cs_id TEXT PRIMARY KEY, class_id TEXT, started REAL, ended REAL);
+        CREATE TABLE IF NOT EXISTS settings (class_id TEXT, key TEXT, value TEXT, PRIMARY KEY (class_id, key));
         """
     )
+    _migrate(con)
     return con
+
+
+def _migrate(con) -> None:
+    """Columns added after the first classroom.db files were made: added in place, so old databases keep working."""
+    have = {r[1] for r in con.execute("PRAGMA table_info(corrections)").fetchall()}
+    for column, kind in (("status", "TEXT DEFAULT 'approved'"), ("approved_by", "TEXT"), ("approved_at", "REAL")):
+        if column not in have:
+            con.execute(f"ALTER TABLE corrections ADD COLUMN {column} {kind}")
+    have = {r[1] for r in con.execute("PRAGMA table_info(sessions)").fetchall()}
+    for column, kind in (("ended", "REAL"), ("last_announcement", "REAL DEFAULT 0")):
+        if column not in have:
+            con.execute(f"ALTER TABLE sessions ADD COLUMN {column} {kind}")
 
 
 def _write(sql: str, args: tuple = ()) -> None:
@@ -152,6 +170,16 @@ def normalise_code(code: str | None) -> str:
     return "".join(ch for ch in (code or "") if ch.isdigit())
 
 
+def reader_key(session_id: str | None):
+    """
+    Where a signed-in student's place in a book is kept: under their access code, not the browser session, so a
+    student who reconnects (a dropped connection, another device, the next day) finds their finger, bookmarks and
+    trail where they left them. Unknown sessions are used as they are.
+    """
+    row = session(session_id)
+    return f"student:{row['code']}" if row and row.get("code") else session_id
+
+
 def join(code: str):
     """A student session for an access code, or None if the code is unknown."""
     code = normalise_code(code)
@@ -160,10 +188,11 @@ def join(code: str):
         return None
     session_id = secrets.token_urlsafe(16)
     now = time.time()
-    _write("INSERT INTO sessions VALUES (?,?,?,?,?)", (session_id, code, rows[0]["class_id"], now, now))
+    _write("INSERT INTO sessions (session_id, code, class_id, started, last_seen) VALUES (?,?,?,?,?)", (session_id, code, rows[0]["class_id"], now, now))
     cls = get_class(rows[0]["class_id"])
+    returning = len(_rows("SELECT session_id FROM sessions WHERE code = ?", (code,))) > 1
     return {"session": session_id, "code": code, "class_id": rows[0]["class_id"], "class_name": cls["name"] if cls else "",
-            "assignments": assignments(rows[0]["class_id"])}
+            "assignments": assignments(rows[0]["class_id"]), "returning": returning}
 
 
 def session(session_id: str | None):
@@ -175,6 +204,118 @@ def session(session_id: str | None):
 
 def touch(session_id: str) -> None:
     _write("UPDATE sessions SET last_seen = ? WHERE session_id = ?", (time.time(), session_id))
+
+
+def start_class_session(class_id: str) -> dict:
+    """A lesson: started by the teacher, ended by the teacher (or by starting the next one)."""
+    # a lesson left running is closed, but students already signed in stay signed in
+    _write("UPDATE class_sessions SET ended = ? WHERE class_id = ? AND ended IS NULL", (time.time(), class_id))
+    cs = {"cs_id": _new_id(), "class_id": class_id, "started": time.time(), "ended": None}
+    _write("INSERT INTO class_sessions VALUES (?,?,?,?)", tuple(cs.values()))
+    return cs
+
+
+def end_class_session(class_id: str) -> int:
+    """Ends the running lesson and signs every student out of it (their places are kept). Returns how many were signed out."""
+    now = time.time()
+    _write("UPDATE class_sessions SET ended = ? WHERE class_id = ? AND ended IS NULL", (now, class_id))
+    open_ = _rows("SELECT session_id FROM sessions WHERE class_id = ? AND ended IS NULL", (class_id,))
+    _write("UPDATE sessions SET ended = ? WHERE class_id = ? AND ended IS NULL", (now, class_id))
+    return len(open_)
+
+
+def current_class_session(class_id: str):
+    rows = _rows("SELECT * FROM class_sessions WHERE class_id = ? AND ended IS NULL ORDER BY started DESC", (class_id,))
+    return rows[0] if rows else None
+
+
+def connected(class_id: str, within_seconds: int = 120) -> list:
+    """Students seen in the last couple of minutes: who is in the room, for the teacher (codes only)."""
+    since = time.time() - within_seconds
+    return _rows("SELECT code, MAX(last_seen) AS last_seen FROM sessions WHERE class_id = ? AND ended IS NULL AND last_seen >= ? "
+                 "GROUP BY code ORDER BY code", (class_id, since))
+
+
+# ---------- announcements ----------
+
+def announce(class_id: str, text: str, minutes: int = 60) -> dict:
+    if not text.strip():
+        raise ValueError("An announcement needs some text.")
+    now = time.time()
+    ann = {"ann_id": _new_id(), "class_id": class_id, "text": text.strip()[:500], "created_at": now, "expires_at": now + minutes * 60}
+    _write("INSERT INTO announcements VALUES (?,?,?,?,?)", tuple(ann.values()))
+    return ann
+
+
+def announcements_for(session_id: str) -> list:
+    """The announcements this student has not heard yet (and marks them heard)."""
+    row = session(session_id)
+    if not row:
+        return []
+    now = time.time()
+    rows = _rows("SELECT ann_id, text, created_at FROM announcements WHERE class_id = ? AND created_at > ? AND expires_at > ? ORDER BY created_at",
+                 (row["class_id"], row.get("last_announcement") or 0, now))
+    if rows:
+        _write("UPDATE sessions SET last_announcement = ? WHERE session_id = ?", (rows[-1]["created_at"], session_id))
+    return rows
+
+
+def recent_announcements(class_id: str) -> list:
+    return _rows("SELECT * FROM announcements WHERE class_id = ? ORDER BY created_at DESC LIMIT 20", (class_id,))
+
+
+# ---------- what is kept about students, and for how long ----------
+
+DEFAULT_RETENTION_DAYS = 180
+
+
+def setting(class_id: str, key: str, default=None):
+    rows = _rows("SELECT value FROM settings WHERE class_id = ? AND key = ?", (class_id, key))
+    return rows[0]["value"] if rows else default
+
+
+def set_setting(class_id: str, key: str, value) -> None:
+    _write("INSERT OR REPLACE INTO settings VALUES (?,?,?)", (class_id, key, str(value)))
+
+
+def retention_days(class_id: str) -> int:
+    return int(setting(class_id, "retention_days", DEFAULT_RETENTION_DAYS))
+
+
+def delete_student_data(class_id: str, code: str, forget_place=None) -> dict:
+    """
+    Removes everything kept about one student (their turns, task attempts, sessions and saved places in every book)
+    without touching the books, the teacher's corrections or notes. `forget_place(key)` removes saved places.
+    """
+    if not _rows("SELECT code FROM students WHERE class_id = ? AND code = ?", (class_id, code)):
+        return {"deleted": False}
+    counts = {"turns": len(_rows("SELECT 1 FROM activity WHERE code = ?", (code,))),
+              "attempts": len(_rows("SELECT 1 FROM attempts WHERE code = ?", (code,)))}
+    _write("DELETE FROM activity WHERE code = ?", (code,))
+    _write("DELETE FROM attempts WHERE code = ?", (code,))
+    _write("DELETE FROM sessions WHERE code = ?", (code,))
+    if forget_place:
+        forget_place(f"student:{code}")
+    return {"deleted": True, **counts}
+
+
+def purge_expired(class_id: str | None = None, now: float | None = None) -> dict:
+    """Deletes student turns, attempts and sessions older than each class's retention period. Books are never touched."""
+    now = now or time.time()
+    removed = {"turns": 0, "attempts": 0, "sessions": 0}
+    for cls in ([get_class(class_id)] if class_id else list_classes()):
+        if not cls:
+            continue
+        cutoff = now - retention_days(cls["class_id"]) * 86400
+        codes = [s["code"] for s in students(cls["class_id"])]
+        for code in codes:
+            removed["turns"] += len(_rows("SELECT 1 FROM activity WHERE code = ? AND ts < ?", (code, cutoff)))
+            removed["attempts"] += len(_rows("SELECT 1 FROM attempts WHERE code = ? AND created_at < ?", (code, cutoff)))
+            _write("DELETE FROM activity WHERE code = ? AND ts < ?", (code, cutoff))
+            _write("DELETE FROM attempts WHERE code = ? AND created_at < ?", (code, cutoff))
+        removed["sessions"] += len(_rows("SELECT 1 FROM sessions WHERE class_id = ? AND last_seen < ?", (cls["class_id"], cutoff)))
+        _write("DELETE FROM sessions WHERE class_id = ? AND last_seen < ?", (cls["class_id"], cutoff))
+    return removed
 
 
 def assign(class_id: str, doc_id: str, title: str = "") -> None:
@@ -211,25 +352,66 @@ def delete_note(note_id: str) -> None:
 
 # ---------- corrections ----------
 
-def set_correction(doc_id: str, node_id: str, field: str, value: str, author: str = "teacher") -> None:
+# A correction is either made by the teacher (approved at once, by them) or proposed (by a helper, a second teacher or
+# a student reporting a misread passage) and applied only when the teacher approves it. Every step is logged with who
+# did it and when (correction_log), so the history of what students heard stays answerable.
+
+def _log_correction(doc_id, node_id, field, value, action, who) -> None:
+    _write("INSERT INTO correction_log VALUES (?,?,?,?,?,?,?)", (doc_id, node_id, field, value, action, who, time.time()))
+
+
+def set_correction(doc_id: str, node_id: str, field: str, value: str, author: str = "teacher", propose: bool = False) -> None:
     if field not in CORRECTABLE_FIELDS:
         raise ValueError(f"Only {', '.join(CORRECTABLE_FIELDS)} can be corrected.")
     if field == "type" and value not in ELEMENT_TYPES:
         raise ValueError(f"The type must be one of {', '.join(ELEMENT_TYPES)}.")
     if field == "text" and not value.strip():
         raise ValueError("A correction needs some text.")
-    _write("INSERT OR REPLACE INTO corrections VALUES (?,?,?,?,?,?)", (doc_id, node_id, field, value.strip(), author, time.time()))
+    now = time.time()
+    if propose:
+        # a proposal never replaces an approved correction until it is approved itself
+        _write("INSERT OR REPLACE INTO corrections (doc_id, node_id, field, value, author, created_at, status, approved_by, approved_at) "
+               "VALUES (?,?,?,?,?,?,?,?,?)", (doc_id, f"{node_id}#proposed", field, value.strip(), author, now, "proposed", None, None))
+        _log_correction(doc_id, node_id, field, value.strip(), "proposed", author)
+        return
+    _write("INSERT OR REPLACE INTO corrections (doc_id, node_id, field, value, author, created_at, status, approved_by, approved_at) "
+           "VALUES (?,?,?,?,?,?,?,?,?)", (doc_id, node_id, field, value.strip(), author, now, "approved", author, now))
+    _log_correction(doc_id, node_id, field, value.strip(), "approved", author)
 
 
-def clear_correction(doc_id: str, node_id: str, field: str | None = None) -> None:
+def review_proposal(doc_id: str, node_id: str, field: str, approve: bool, who: str) -> bool:
+    """Approves (it becomes the correction students hear) or rejects a proposed correction. False if there is none."""
+    rows = _rows("SELECT * FROM corrections WHERE doc_id = ? AND node_id = ? AND field = ? AND status = 'proposed'",
+                 (doc_id, f"{node_id}#proposed", field))
+    if not rows:
+        return False
+    _write("DELETE FROM corrections WHERE doc_id = ? AND node_id = ? AND field = ?", (doc_id, f"{node_id}#proposed", field))
+    if approve:
+        now = time.time()
+        _write("INSERT OR REPLACE INTO corrections (doc_id, node_id, field, value, author, created_at, status, approved_by, approved_at) "
+               "VALUES (?,?,?,?,?,?,?,?,?)", (doc_id, node_id, field, rows[0]["value"], rows[0]["author"], rows[0]["created_at"], "approved", who, now))
+    _log_correction(doc_id, node_id, field, rows[0]["value"], "approved" if approve else "rejected", who)
+    return True
+
+
+def clear_correction(doc_id: str, node_id: str, field: str | None = None, who: str = "teacher") -> None:
     if field:
         _write("DELETE FROM corrections WHERE doc_id = ? AND node_id = ? AND field = ?", (doc_id, node_id, field))
     else:
         _write("DELETE FROM corrections WHERE doc_id = ? AND node_id = ?", (doc_id, node_id))
+    _log_correction(doc_id, node_id, field or "*", None, "restored", who)
 
 
-def corrections(doc_id: str) -> list:
-    return _rows("SELECT * FROM corrections WHERE doc_id = ? ORDER BY created_at", (doc_id,))
+def corrections(doc_id: str, status: str = "approved") -> list:
+    """The corrections in force (status "approved"), or the proposals waiting for the teacher ("proposed")."""
+    rows = _rows("SELECT * FROM corrections WHERE doc_id = ? AND COALESCE(status, 'approved') = ? ORDER BY created_at", (doc_id, status))
+    for r in rows:
+        r["node_id"] = r["node_id"].split("#")[0]
+    return rows
+
+
+def correction_history(doc_id: str) -> list:
+    return _rows("SELECT * FROM correction_log WHERE doc_id = ? ORDER BY ts", (doc_id,))
 
 
 def node_index(node_id: str):
@@ -511,7 +693,31 @@ def analytics(doc_id: str, graph=None, class_id: str | None = None) -> dict:
                          "label": node["label"]})
             if count == 0 and node["kind"] in ("heading", "figure", "table") and per:
                 unreached.append({"node_id": node_id, "page": node["page"] + 1, "kind": node["kind"], "label": node["label"]})
-    return {"doc_id": doc_id, "students": students_out, "turns": len(rows), "heat": heat, "never_reached": unreached}
+    return {"doc_id": doc_id, "students": students_out, "turns": len(rows), "heat": heat, "never_reached": unreached,
+            "by_week": _by_week(rows, doc_id)}
+
+
+def _by_week(rows: list, doc_id: str) -> dict:
+    """
+    Each student's progress week by week (places reached, turns, times lost, tasks done), so a teacher sees whether a
+    student is finding their way over time. Kept per student and never ranked against the others.
+    """
+    weeks = {}
+    for r in rows:
+        who = r["code"] or "anonymous"
+        week = time.strftime("%G-W%V", time.localtime(r["ts"]))
+        w = weeks.setdefault(who, {}).setdefault(week, {"turns": 0, "places": set(), "lost": 0, "tasks_done": 0})
+        w["turns"] += 1
+        if r["node_id"]:
+            w["places"].add(r["node_id"].split("_o")[0])
+        if r["intent"] in LOST_INTENTS or r["mode"] == "clarify":
+            w["lost"] += 1
+    for a in _rows("SELECT a.* FROM attempts a JOIN tasks t ON a.task_id = t.task_id WHERE t.doc_id = ? AND a.success = 1", (doc_id,)):
+        week = time.strftime("%G-W%V", time.localtime(a["created_at"]))
+        w = weeks.setdefault(a["code"] or "anonymous", {}).setdefault(week, {"turns": 0, "places": set(), "lost": 0, "tasks_done": 0})
+        w["tasks_done"] += 1
+    return {who: [{"week": wk, "turns": v["turns"], "places": len(v["places"]), "lost": v["lost"], "tasks_done": v["tasks_done"]}
+                  for wk, v in sorted(by.items())] for who, by in sorted(weeks.items())}
 
 
 def analytics_spoken(report: dict, limit: int = 3) -> str:
@@ -568,5 +774,49 @@ def export_html(title: str, pages: list, note_rows: list, language: str = "en") 
             for n in by_node.get(node_id, []):
                 out.append(f"<aside><strong>Teacher's note:</strong> {esc(n['text'])}</aside>")
         out.append("</section>")
+    out.append("</body></html>")
+    return "\n".join(out)
+
+
+# ---------- the learning report ----------
+
+def report_html(class_name: str, docs: list) -> str:
+    """
+    An accessible HTML report for a class: for each assigned book, each student's coverage, tasks, places they got
+    lost, unanswered questions and progress by week, plus what nobody reached and the teacher's corrections and notes.
+    `docs` is [{"title", "analytics", "corrections", "notes"}]. Students appear by code, in code order, never ranked.
+    """
+    esc = html.escape
+    out = [f"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>{esc(class_name)}: learning report</title>",
+           "<style>body{font:17px/1.5 system-ui,sans-serif;max-width:60em;margin:2em auto;padding:0 1em}table{border-collapse:collapse}"
+           "th,td{border:1px solid #999;padding:.3em .6em;text-align:left}caption{text-align:left;font-weight:bold;margin:.5em 0}</style>"
+           f"</head><body><h1>{esc(class_name)}: learning report</h1>",
+           f"<p>Made {esc(time.strftime('%d %B %Y'))}. Students are listed by their code, not ranked.</p>"]
+    for d in docs:
+        a = d["analytics"]
+        out.append(f"<section><h2>{esc(d['title'])}</h2>")
+        if not a["students"]:
+            out.append("<p>No student has opened this book yet.</p></section>")
+            continue
+        out.append("<table><caption>Each student</caption><tr><th scope=col>Student</th><th scope=col>Share of the book reached</th>"
+                   "<th scope=col>Tasks done</th><th scope=col>Times lost or asking for help</th><th scope=col>Questions not answered</th>"
+                   "<th scope=col>Active minutes</th></tr>")
+        for s in a["students"]:
+            cov = f"{round(100 * s['coverage'])}%" if s["coverage"] is not None else "-"
+            out.append(f"<tr><th scope=row>{esc(s['code'])}</th><td>{cov}</td><td>{s['tasks_done']} of {s['tasks_tried']}</td>"
+                       f"<td>{s['lost_signals']}</td><td>{s['unanswered_questions']}</td><td>{s['active_minutes']}</td></tr>")
+        out.append("</table>")
+        for who, weeks in a.get("by_week", {}).items():
+            if len(weeks) < 2:
+                continue
+            out.append(f"<table><caption>Student {esc(who)}, week by week</caption><tr><th scope=col>Week</th><th scope=col>Places reached</th>"
+                       "<th scope=col>Turns</th><th scope=col>Times lost</th><th scope=col>Tasks done</th></tr>")
+            out += [f"<tr><th scope=row>{esc(w['week'])}</th><td>{w['places']}</td><td>{w['turns']}</td><td>{w['lost']}</td><td>{w['tasks_done']}</td></tr>"
+                    for w in weeks]
+            out.append("</table>")
+        if a["never_reached"]:
+            out.append("<h3>Nobody reached</h3><ul>" + "".join(f"<li>the {esc(n['kind'])} &ldquo;{esc(_quote(n['label'], 8))}&rdquo; on page {n['page']}</li>"
+                                                              for n in a["never_reached"]) + "</ul>")
+        out.append(f"<p>Teacher's corrections in force: {len(d['corrections'])}. Notes pinned to the book: {len(d['notes'])}.</p></section>")
     out.append("</body></html>")
     return "\n".join(out)

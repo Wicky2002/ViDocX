@@ -9,13 +9,27 @@ as a short paragraph, which the console reads aloud.
 import os
 import secrets
 
-from fastapi import APIRouter, Form, Header, HTTPException
+from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from modules import classroom, library
 from modules.cognitive_engine import document_store
 
-router = APIRouter()
+PUBLIC_TEACHER_PATHS = ("/api/v1/teacher/login",)
+
+
+def _teacher_gate(request: Request):
+    """
+    Every /api/v1/teacher/ route needs a valid teacher token, checked before anything else about the request (so a
+    student or a stranger is refused with 401 whatever they send). Each route still checks the token's class itself.
+    """
+    path = request.url.path
+    if path.startswith("/api/v1/teacher/") and path not in PUBLIC_TEACHER_PATHS:
+        if not classroom.class_for_token(request.headers.get("x-teacher-token")):
+            raise HTTPException(status_code=401, detail={"error": "Sign in as the class teacher first."})
+
+
+router = APIRouter(dependencies=[Depends(_teacher_gate)])
 
 
 def _core():
@@ -78,7 +92,7 @@ def student_join(code: str = Form(...)):
     if not joined:
         raise HTTPException(status_code=404, detail={"error": "That code was not found.", "spoken": "That code was not found. Please try again."})
     titles = [a["title"] or a["doc_id"] for a in joined["assignments"]]
-    joined["spoken"] = (f"Welcome to {joined['class_name']}. " +
+    joined["spoken"] = (f"Welcome {'back ' if joined.get('returning') else ''}to {joined['class_name']}. " +
                         (f"You have {len(titles)} book{'s' if len(titles) != 1 else ''}: {', '.join(titles)}." if titles else "No books are assigned yet."))
     return joined
 
@@ -156,19 +170,68 @@ def readiness(doc_id: str, x_teacher_token: str = Header(None)):
 
 
 @router.post("/api/v1/teacher/document/{doc_id}/corrections")
-def correct(doc_id: str, node_id: str = Form(...), field: str = Form("text"), value: str = Form(...), x_teacher_token: str = Header(None)):
-    """Replaces what the student hears for one element (its text or its type) and re-records its narration."""
+def correct(doc_id: str, node_id: str = Form(...), field: str = Form("text"), value: str = Form(...), propose: bool = Form(False),
+            x_teacher_token: str = Header(None)):
+    """
+    Replaces what the student hears for one element (its text or its type) and re-records its narration. With
+    propose=true (a helper or a second teacher) it is stored as a proposal and changes nothing until approved.
+    """
     class_id = _teacher(x_teacher_token)
     _known_document(doc_id)
     if not classroom.node_index(node_id):
         raise HTTPException(status_code=422, detail={"error": "Corrections apply to page elements (ids like p0_e3)."})
     _known_node(doc_id, node_id)
     try:
-        classroom.set_correction(doc_id, node_id, field, value, author=class_id)
+        classroom.set_correction(doc_id, node_id, field, value, author=class_id, propose=propose)
     except ValueError as e:
         _bad(e)
+    if propose:
+        return {"proposed": node_id, "field": field, "spoken": "Saved as a proposal. Students hear it once it is approved."}
     _core()._apply_teacher_corrections(doc_id, rerecord=[node_id] if field == "text" else [])
     return {"corrected": node_id, "field": field, "spoken": "Saved. Students will now hear your version."}
+
+
+@router.get("/api/v1/teacher/document/{doc_id}/corrections")
+def list_corrections(doc_id: str, x_teacher_token: str = Header(None)):
+    """The corrections in force, the proposals waiting for approval, and the full history (who did what, when)."""
+    _teacher(x_teacher_token)
+    _known_document(doc_id)
+    proposed = classroom.corrections(doc_id, "proposed")
+    spoken = (f"{len(proposed)} proposed correction{'s' if len(proposed) != 1 else ''} waiting for you." if proposed
+              else "No corrections are waiting for approval.")
+    return {"in_force": classroom.corrections(doc_id), "proposed": proposed, "history": classroom.correction_history(doc_id), "spoken": spoken}
+
+
+@router.post("/api/v1/teacher/document/{doc_id}/corrections/{node_id}/review")
+def review_correction(doc_id: str, node_id: str, field: str = Form("text"), approve: bool = Form(...), x_teacher_token: str = Header(None)):
+    class_id = _teacher(x_teacher_token)
+    _known_document(doc_id)
+    if not classroom.review_proposal(doc_id, node_id, field, approve, who=class_id):
+        raise HTTPException(status_code=404, detail={"error": "No proposal for that element."})
+    if approve:
+        _core()._apply_teacher_corrections(doc_id, rerecord=[node_id] if field == "text" else [])
+    return {"node_id": node_id, "approved": approve, "spoken": "Approved. Students will now hear it." if approve else "Rejected."}
+
+
+@router.post("/api/v1/document/{doc_id}/report")
+def report_problem(doc_id: str, session: str = Form(...), text: str = Form(...)):
+    """
+    A student says something sounds wrong where their finger is ("this is wrong, it says 1990 not 1909"): stored as a
+    proposed correction of that element for the teacher to approve or reject. Nothing a student says changes the book.
+    """
+    who = classroom.session(session)
+    if not who:
+        raise HTTPException(status_code=401, detail={"error": "Sign in with your code first."})
+    _known_document(doc_id)
+    node = document_store.get_cursor(doc_id, classroom.reader_key(session)).get("node")
+    node = (node or "").split("_o")[0]
+    if not classroom.node_index(node):
+        raise HTTPException(status_code=422, detail={"error": "Move your finger to the part that is wrong first.", "spoken": "Move to the part that is wrong first."})
+    try:
+        classroom.set_correction(doc_id, node, "text", text, author=f"student:{who['code']}", propose=True)
+    except ValueError as e:
+        _bad(e)
+    return {"reported": node, "spoken": "Thank you. Your teacher will check it."}
 
 
 @router.post("/api/v1/teacher/document/{doc_id}/checked")
@@ -265,11 +328,91 @@ def check_task(doc_id: str, task_id: str, session: str = Form(...), turns: int =
     task = classroom.get_task(task_id)
     if not who or not task or task["doc_id"] != doc_id:
         raise HTTPException(status_code=404, detail={"error": "No such task for this student."})
-    here = document_store.get_cursor(doc_id, session).get("node")
+    here = document_store.get_cursor(doc_id, classroom.reader_key(session)).get("node")
     done = classroom.check_task(task, here)
     classroom.record_attempt(task_id, session, who["code"], done, turns, seconds)
     lang = ui_lang if ui_lang in ("en", "si", "ta") else "en"
     return {"task_id": task_id, "done": done, "answer": replies.pick(replies.TASK_DONE if done else replies.TASK_NOT_YET, lang)}
+
+
+# ---------- lessons, who is connected, announcements ----------
+
+@router.post("/api/v1/teacher/session/start")
+def start_session(x_teacher_token: str = Header(None)):
+    cs = classroom.start_class_session(_teacher(x_teacher_token))
+    return {**cs, "spoken": "The lesson has started."}
+
+
+@router.post("/api/v1/teacher/session/end")
+def end_session(x_teacher_token: str = Header(None)):
+    n = classroom.end_class_session(_teacher(x_teacher_token))
+    return {"signed_out": n, "spoken": f"The lesson has ended. {n} student{'s' if n != 1 else ''} signed out; their places are kept."}
+
+
+@router.get("/api/v1/teacher/session")
+def session_status(x_teacher_token: str = Header(None)):
+    class_id = _teacher(x_teacher_token)
+    here = classroom.connected(class_id)
+    return {"lesson": classroom.current_class_session(class_id), "connected": here,
+            "spoken": f"{len(here)} student{'s' if len(here) != 1 else ''} connected." if here else "No students are connected."}
+
+
+@router.post("/api/v1/teacher/announcements")
+def announce(text: str = Form(...), minutes: int = Form(60), x_teacher_token: str = Header(None)):
+    """A spoken message to every student in the class: each hears it within a few seconds (their page asks every few seconds)."""
+    try:
+        ann = classroom.announce(_teacher(x_teacher_token), text, minutes)
+    except ValueError as e:
+        _bad(e)
+    return {**ann, "spoken": "Sent to the class."}
+
+
+@router.get("/api/v1/teacher/announcements")
+def list_announcements(x_teacher_token: str = Header(None)):
+    return {"announcements": classroom.recent_announcements(_teacher(x_teacher_token))}
+
+
+@router.get("/api/v1/student/announcements")
+def student_announcements(session: str):
+    if not classroom.session(session):
+        raise HTTPException(status_code=401, detail={"error": "Sign in with your code first."})
+    classroom.touch(session)
+    return {"announcements": classroom.announcements_for(session)}
+
+
+# ---------- student data: what is kept and for how long ----------
+
+@router.delete("/api/v1/teacher/students/{code}/data")
+def delete_student_data(code: str, x_teacher_token: str = Header(None)):
+    """Deletes a student's turns, task attempts, sessions and saved places. Books, corrections and notes are untouched."""
+    out = classroom.delete_student_data(_teacher(x_teacher_token), code, forget_place=document_store.forget_reader)
+    if not out["deleted"]:
+        raise HTTPException(status_code=404, detail={"error": "No such student in this class."})
+    return {**out, "spoken": "That student's records have been deleted."}
+
+
+@router.post("/api/v1/teacher/settings/retention")
+def set_retention(days: int = Form(...), x_teacher_token: str = Header(None)):
+    if not 1 <= days <= 3650:
+        raise HTTPException(status_code=422, detail={"error": "Choose between 1 and 3650 days."})
+    class_id = _teacher(x_teacher_token)
+    classroom.set_setting(class_id, "retention_days", days)
+    removed = classroom.purge_expired(class_id)
+    return {"retention_days": days, "removed": removed, "spoken": f"Student records will be kept for {days} days."}
+
+
+@router.get("/api/v1/teacher/report.html", response_class=HTMLResponse)
+def learning_report(x_teacher_token: str = Header(None)):
+    """The class's learning report as accessible HTML (tasks, coverage, difficulties, progress by week, corrections)."""
+    class_id = _teacher(x_teacher_token)
+    docs = []
+    for a in classroom.assignments(class_id):
+        if not document_store.is_registered(a["doc_id"]):
+            continue
+        docs.append({"title": a["title"] or a["doc_id"], "corrections": classroom.corrections(a["doc_id"]), "notes": classroom.notes(a["doc_id"]),
+                     "analytics": classroom.analytics(a["doc_id"], document_store.get_graph(a["doc_id"]), class_id)})
+    cls = classroom.get_class(class_id) or {"name": class_id}
+    return HTMLResponse(classroom.report_html(cls["name"], docs))
 
 
 # ---------- connecting devices ----------

@@ -4,6 +4,8 @@ Classroom mode: this laptop as the server for a room of students, with no intern
   python tools/classroom.py setup     once: make a local certificate authority and a certificate for this laptop
   python tools/classroom.py start     start ViDocX for the class (HTTPS on port 8443, offline models and voices)
   python tools/classroom.py check     say what is and is not ready, without starting anything
+  python tools/classroom.py backup [file.zip] [--audio]   everything the class has built up, in one checked file
+  python tools/classroom.py restore file.zip              restore it here (the current library is moved aside, not deleted)
 
 Why HTTPS: phone and tablet browsers only let a page use the microphone over HTTPS (or on the device's own
 localhost), so voice commands from students' devices need it. With no internet there is no public certificate
@@ -130,6 +132,27 @@ def _env_file_value(name: str):
     return None
 
 
+def backup_command() -> None:
+    """python tools/classroom.py backup [file.zip] [--audio]: the library, classes, progress, notes and settings in one file."""
+    os.chdir(BACKEND)
+    from modules import backup
+    args = [a for a in sys.argv[2:] if not a.startswith("--")]
+    dest = Path(args[0]) if args else BACKEND / "backups" / f"vidocx-{__import__('time').strftime('%Y%m%d-%H%M')}.zip"
+    out = backup.backup(dest, include_audio="--audio" in sys.argv)
+    check = backup.verify(dest)
+    print(f"Backup written: {out['path']} ({out['files']} files, {out['bytes'] / 1e6:.1f} MB); verified: {'yes' if check['ok'] else check['problems']}")
+
+
+def restore_command() -> None:
+    """python tools/classroom.py restore file.zip: checks the backup, moves the current library aside, restores."""
+    os.chdir(BACKEND)
+    from modules import backup
+    if len(sys.argv) < 3:
+        sys.exit("Usage: python tools/classroom.py restore <backup.zip>")
+    out = backup.restore(Path(sys.argv[2]))
+    print(f"Restored {out['restored']} files from a backup made {out['made']}. The previous library is kept at: {out['previous_library']}")
+
+
 def start() -> None:
     if not (CERTS / "server.crt").exists():
         setup()
@@ -147,4 +170,5 @@ def start() -> None:
 if __name__ == "__main__":
     sys.path.insert(0, str(BACKEND))
     command = sys.argv[1] if len(sys.argv) > 1 else "check"
-    {"setup": setup, "start": start, "check": lambda: sys.exit(0 if check() else 1)}.get(command, lambda: sys.exit(__doc__))()
+    {"setup": setup, "start": start, "check": lambda: sys.exit(0 if check() else 1),
+     "backup": backup_command, "restore": restore_command}.get(command, lambda: sys.exit(__doc__))()

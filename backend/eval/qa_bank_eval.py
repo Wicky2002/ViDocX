@@ -132,6 +132,8 @@ def main() -> int:
     if args.split == "dev":
         summary["calibration"] = calibrate([r for r in rows if "margin" in r])
     out = RESULTS / (args.out or f"qa_bank_eval_{args.split}.json")
+    from modules import versions
+    summary["produced_by"] = versions.snapshot()
     out.write_text(json.dumps({"summary": summary, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary, indent=1))
     return 0

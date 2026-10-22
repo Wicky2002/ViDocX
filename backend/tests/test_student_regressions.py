@@ -5,6 +5,7 @@ quotes was not found, "next heading" was taken for playback, and "go to Activity
 """
 import pytest
 
+from modules import classroom
 from modules.cognitive_engine import document_store, outline_nav
 from modules.dialogue import router, slots
 
@@ -16,7 +17,7 @@ def test_a_chain_of_moves_is_done_in_order(client):
     _, s = _student(client, headers)
     reply = _ask(client, "go to the heading, then move down", s)
     assert reply["mode"] == "spatial" and reply["op"] == "chain"
-    assert document_store.get_cursor(DOC, s)["node"] != "p0_e0"          # it moved on from the heading
+    assert document_store.get_cursor(DOC, classroom.reader_key(s))["node"] != "p0_e0"          # it moved on from the heading
     assert reply["answer"].count("Page 1") >= 1 and "Below" in reply["answer"]
 
 
@@ -29,7 +30,7 @@ def test_a_name_in_quotes_is_found(client):
     _, headers = _teacher(client)
     _, s = _student(client, headers)
     reply = _ask(client, "please move to “Parts of a flower”", s)
-    assert reply["mode"] == "spatial" and document_store.get_cursor(DOC, s)["node"] == "p0_e0"
+    assert reply["mode"] == "spatial" and document_store.get_cursor(DOC, classroom.reader_key(s))["node"] == "p0_e0"
 
 
 def test_next_and_previous_by_kind(client):
@@ -37,7 +38,7 @@ def test_next_and_previous_by_kind(client):
     _, s = _student(client, headers)
     _ask(client, "go to the heading", s)
     assert "table" in _ask(client, "next table", s)["answer"].lower()
-    assert document_store.get_cursor(DOC, s)["node"] == "p0_e4"
+    assert document_store.get_cursor(DOC, classroom.reader_key(s))["node"] == "p0_e4"
 
 
 @pytest.mark.parametrize("text,parts", [

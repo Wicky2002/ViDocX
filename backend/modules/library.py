@@ -25,6 +25,17 @@ _WRITE_LOCK = threading.Lock()
 _SAFE_ID = re.compile(r"[^A-Za-z0-9._-]")
 
 
+class ClosingConnection(sqlite3.Connection):
+    """A connection that closes when its `with` block ends (sqlite3's own only commits), so no file handle is left
+    open: on Windows an open handle stops a backup restore from moving the library folder."""
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            return super().__exit__(exc_type, exc, tb)
+        finally:
+            self.close()
+
+
 def root() -> Path:
     path = Path(os.getenv("LIBRARY_DIR", "data/library"))
     path.mkdir(parents=True, exist_ok=True)
@@ -32,7 +43,7 @@ def root() -> Path:
 
 
 def _connect() -> sqlite3.Connection:
-    con = sqlite3.connect(root() / "library.db", timeout=30)
+    con = sqlite3.connect(root() / "library.db", timeout=30, factory=ClosingConnection)
     con.row_factory = sqlite3.Row
     con.executescript(
         """

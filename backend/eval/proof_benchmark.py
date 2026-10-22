@@ -377,6 +377,8 @@ def main() -> int:
     summary_out["chance_accuracy"] = 0.25
 
     summary_out["page_seed"] = args.seed
+    from modules import versions
+    summary_out["produced_by"] = versions.snapshot()
     (RESULTS / args.out).write_text(json.dumps({"summary": summary_out, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary_out, indent=1, ensure_ascii=False))
     return 0

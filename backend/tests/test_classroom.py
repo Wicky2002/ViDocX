@@ -101,12 +101,13 @@ def test_assigning_an_unknown_document_is_refused(client):
 
 def test_two_students_move_independently(client):
     _, headers = _teacher(client)
-    _, a = _student(client, headers)
-    _, b = _student(client, headers)
+    code_a, a = _student(client, headers)
+    code_b, b = _student(client, headers)
     _ask(client, "go to the table", a)
     _ask(client, "go to the picture", b)
-    assert document_store.get_cursor(DOC, a)["node"] == "p0_e4"
-    assert document_store.get_cursor(DOC, b)["node"] == "p0_e2"
+    # each student's place is kept under their own code (so it survives reconnecting)
+    assert document_store.get_cursor(DOC, f"student:{code_a}")["node"] == "p0_e4"
+    assert document_store.get_cursor(DOC, f"student:{code_b}")["node"] == "p0_e2"
     assert "table" in _ask(client, "where am I", a)["answer"].lower()
 
 

@@ -538,6 +538,29 @@ def forget_positions(doc_id: str, session: str | None = None) -> None:
     _save_positions(doc_id, entry)
 
 
+def forget_reader(reader: str) -> int:
+    """Removes one reader's saved place from every book, loaded or only on disk. Returns how many books held one."""
+    removed = 0
+    for doc_id, entry in list(_STORE.items()):
+        _load_positions(doc_id, entry)
+        if entry.get("cursors", {}).pop(reader, None) is not None:
+            removed += 1
+            _save_positions(doc_id, entry)
+    sample = _positions_file("x")
+    if sample is not None and sample.parent.exists():
+        for path in sample.parent.glob("*.json"):
+            try:
+                saved = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if reader in (saved.get("cursors") or {}):
+                saved["cursors"].pop(reader)
+                with _POSITIONS_LOCK:
+                    path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+                removed += 1
+    return removed
+
+
 def get_cursor(doc_id: str, session: str | None = None) -> dict:
     """Where a reader's finger is. Each student session has its own; without a session there is one shared cursor."""
     entry = _STORE.get(doc_id, {})

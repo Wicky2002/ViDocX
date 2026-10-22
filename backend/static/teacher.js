@@ -104,9 +104,38 @@
   $("studentRows").addEventListener("click", async (e) => {
     const code = e.target.dataset.remove;
     if (!code || !confirm("Remove this code? The student will not be able to join with it.")) return;
+    if (confirm("Also delete everything recorded about this student (their progress and saved places)? Books are not affected.")) {
+      await api("DELETE", `/api/v1/teacher/students/${code}/data`);
+    }
     await api("DELETE", `/api/v1/teacher/students/${code}`);
     tell("Code removed."); loadStudents();
   });
+
+  // ---------- the lesson: start and end, who is here, messages, the report, how long records are kept ----------
+  $("startLesson").addEventListener("click", () => guarded(async () => tell((await api("POST", "/api/v1/teacher/session/start")).spoken)));
+  $("endLesson").addEventListener("click", () => guarded(async () => tell((await api("POST", "/api/v1/teacher/session/end")).spoken)));
+  $("whoIsHere").addEventListener("click", () => guarded(async () => {
+    const data = await api("GET", "/api/v1/teacher/session");
+    tell(data.spoken + (data.connected.length ? " Codes: " + data.connected.map((c) => c.code).join(", ") + "." : ""));
+  }));
+  $("announceForm").addEventListener("submit", (e) => guarded(async () => {
+    e.preventDefault();
+    if (!$("announceText").value.trim()) return;
+    tell((await api("POST", "/api/v1/teacher/announcements", { text: $("announceText").value })).spoken);
+    $("announceText").value = "";
+  }));
+  $("reportLink").addEventListener("click", (e) => guarded(async () => {
+    e.preventDefault();
+    const r = await fetch("/api/v1/teacher/report.html", { headers: { "X-Teacher-Token": token } });
+    if (!r.ok) throw new Error("The report could not be made.");
+    const url = URL.createObjectURL(new Blob([await r.text()], { type: "text/html" }));
+    window.open(url, "_blank");
+    tell("The report has opened in a new tab.");
+  }));
+  $("retentionForm").addEventListener("submit", (e) => guarded(async () => {
+    e.preventDefault();
+    tell((await api("POST", "/api/v1/teacher/settings/retention", { days: $("retentionDays").value })).spoken);
+  }));
 
   $("addStudents").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -141,9 +170,28 @@
 
   // ---------- review ----------
 
+  let proposals = [];                 // corrections proposed by helpers or reported by students, waiting for approval
+  async function loadProposals() {
+    try {
+      const data = await api("GET", `/api/v1/teacher/document/${encodeURIComponent(docId)}/corrections`);
+      proposals = data.proposed;
+      if (proposals.length) tell(data.spoken);
+    } catch (e) { proposals = []; }
+  }
+  async function reviewProposal(approve) {
+    const el = current();
+    if (!el) return;
+    const data = await api("POST", `/api/v1/teacher/document/${encodeURIComponent(docId)}/corrections/${el.node_id}/review`, { field: "text", approve });
+    tell(data.spoken);
+    await openReview(docId);
+  }
+  $("approveProposal").addEventListener("click", () => guarded(() => reviewProposal(true)));
+  $("rejectProposal").addEventListener("click", () => guarded(() => reviewProposal(false)));
+
   async function openReview(id) {
     docId = id;
     selected = null;
+    await loadProposals();
     review = await api("GET", `/api/v1/teacher/document/${encodeURIComponent(id)}/review`);
     ["review", "worksheet", "insights"].forEach((s) => $(s).classList.remove("hidden"));
     $("reviewHeading").textContent = `Review: ${review.filename || id}`;
@@ -217,6 +265,12 @@
     $("elType").value = el.type;
     $("elText").value = el.text || "";
     $("elMachine").textContent = el.machine_text && el.machine_text !== el.text ? `The computer's version: ${el.machine_text}` : "";
+    const prop = proposals.find((p) => p.node_id === el.node_id && p.field === "text");
+    $("elProposal").classList.toggle("hidden", !prop);
+    if (prop) {
+      $("elProposalText").textContent = prop.value;
+      $("elProposalWho").textContent = `(from ${String(prop.author).startsWith("student:") ? "student " + prop.author.slice(8) : "a teacher"})`;
+    }
     $("elNotes").innerHTML = el.notes.map((n) => `<li>${esc(n.text)} <button type="button" class="danger" data-note="${esc(n.note_id)}">Delete</button></li>`).join("");
   }
 

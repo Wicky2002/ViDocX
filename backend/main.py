@@ -119,6 +119,13 @@ async def lifespan(app: FastAPI):
     logger.info("Initializing Neo4j Graph Database connection...")
     graph_db.connect()
     _restore_library()
+    try:                             # student records older than each class's retention period are removed at start-up
+        from modules import classroom
+        purged = classroom.purge_expired()
+        if any(purged.values()):
+            logger.info(f"Removed expired student records: {purged}")
+    except Exception as e:
+        logger.warning(f"Could not apply the retention period: {e}")
     if ROUTER_ENABLED:
         try:                         # train the dialogue router now, not on the first student's question
             from modules.dialogue import router as dialogue_router
@@ -806,6 +813,9 @@ def _persist(doc_id: str, title: str, response: dict) -> None:
     try:
         payload = document_store.export_document(doc_id)
         if payload is not None:
+            from modules import versions
+            # what produced this book (models, settings, code version), so its narration can be traced and reproduced
+            response = {**response, "produced_by": versions.snapshot()}
             library.save_document(doc_id, title, response, payload)
     except Exception as e:
         logger.warning(f"Could not save {doc_id} to the library (it still works until the server restarts): {e}")
@@ -1769,6 +1779,13 @@ async def choose_language(utterance: str = Form(None), audio: UploadFile = File(
             "audio_url": _render_answer_audio(answer, f"ui_lang_{uuid.uuid4().hex[:8]}", chosen, "tier1")}
 
 
+@app.get("/api/v1/versions")
+def versions_now():
+    """The models, settings and code version this server is running (modules/versions.py)."""
+    from modules import versions
+    return versions.snapshot()
+
+
 @app.get("/api/v1/health/ready")
 def health_ready():
     """Is this laptop ready for a class: models on disk and in memory, graphics card, memory, disk, offline voices,
@@ -1806,7 +1823,8 @@ async def ask_question(
         # student's slow question does not hold up the whole class's quick spatial commands (the load test found
         # a median of 8.7 s for 20 students when it ran on the event loop).
         from starlette.concurrency import run_in_threadpool
-        result = await run_in_threadpool(_ask_question, doc_id, question, audio, context_text, ui_lang, session)
+        reader = _reader_key(session)       # a signed-in student's place is kept under their code, so it survives reconnecting
+        result = await run_in_threadpool(_ask_question, doc_id, question, audio, context_text, ui_lang, reader)
     except HTTPException as e:
         interaction_log.log_event(
             doc_id, "ask_error", input=input_kind, status=e.status_code,
@@ -1827,7 +1845,7 @@ async def ask_question(
             _log_student_turn(session, doc_id, result, round((time.monotonic() - started) * 1000))
     result = _command_not_question(result, ui_lang)
     if isinstance(result, dict) and document_store.is_registered(doc_id):
-        _remember_turn(doc_id, session, result)
+        _remember_turn(doc_id, reader, result)
     return result
 
 
@@ -1846,6 +1864,17 @@ def _command_not_question(result, ui_lang: str | None):
     text = dialogue_replies.pick(dialogue_replies.NAVIGATION_HINT, lang)
     return {**result, "answer": text, "mode": "help", "abstained": False, "confidence": "tier1",
             "audio_url": _render_answer_audio(text, f"{result.get('doc_id')}_hint_{uuid.uuid4().hex[:8]}", lang, "tier1")}
+
+
+def _reader_key(session: str | None):
+    """The key a reader's place is kept under: "student:<code>" for a signed-in student, else the session as given."""
+    if not session:
+        return session
+    try:
+        from modules import classroom
+        return classroom.reader_key(session)
+    except Exception:
+        return session
 
 
 def _log_student_turn(session: str, doc_id: str, result: dict, latency_ms: int) -> None:

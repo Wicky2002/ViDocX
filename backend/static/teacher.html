@@ -112,6 +112,21 @@
       </div>
     </section>
 
+    <section class="card" aria-labelledby="lessonHeading">
+      <h2 id="lessonHeading">Lesson</h2>
+      <p><button type="button" id="startLesson">Start the lesson</button> <button type="button" class="secondary" id="endLesson">End the lesson</button>
+        <button type="button" class="secondary" id="whoIsHere">Who is connected?</button></p>
+      <form id="announceForm" class="row">
+        <div class="grow"><label for="announceText">Message to every student (spoken on their device)</label><input id="announceText" placeholder="Please go to page 3."></div>
+        <div><button type="submit" style="margin-top:2.1rem">Send</button></div>
+      </form>
+      <p><a id="reportLink" href="#" target="_blank" rel="noopener">Open the learning report</a> (accessible HTML; save or print it)</p>
+      <form id="retentionForm" class="row">
+        <div><label for="retentionDays">Keep student records for (days)</label><input id="retentionDays" type="number" min="1" max="3650" value="180" style="width:8rem"></div>
+        <div><button type="submit" class="secondary" style="margin-top:2.1rem">Save</button></div>
+      </form>
+    </section>
+
     <section class="card" aria-labelledby="studentsHeading">
       <h2 id="studentsHeading">Students</h2>
       <p class="muted">Each student gets a six-digit code: no names or accounts are stored. Keep the list of who has which code yourself (print it).</p>
@@ -144,6 +159,10 @@
           <p id="elInfo" class="muted">Choose an element on the page map or from the list of issues.</p>
           <div id="elForm" class="hidden">
             <p id="elMachine" class="muted"></p>
+            <div id="elProposal" class="hidden" role="group" aria-label="Proposed correction">
+              <p><strong>Proposed correction:</strong> <span id="elProposalText"></span> <span class="muted" id="elProposalWho"></span></p>
+              <button type="button" id="approveProposal">Approve</button> <button type="button" class="secondary" id="rejectProposal">Reject</button>
+            </div>
             <label for="elType">Type</label>
             <select id="elType"><option value="header">Heading</option><option value="body">Paragraph</option><option value="figure">Picture</option>
               <option value="table">Table</option><option value="equation">Equation</option></select>
