@@ -49,6 +49,10 @@
       try { sessionStorage.setItem("vidocx_session", data.session); } catch (e) { /* best effort */ }
       codeInput.value = "";
       showAssignments(data.assignments);
+      try {                                            // the student's own display and speed settings, from any device
+        const pr = await fetch(`/api/v1/student/prefs?session=${encodeURIComponent(data.session)}`);
+        if (pr.ok && window.vidocxApplyPrefs) window.vidocxApplyPrefs((await pr.json()).prefs);
+      } catch (e) { /* settings are optional */ }
       say(data.spoken + (data.assignments.length ? " Press Tab to reach the first book." : ""));
     } catch (e) {
       say("Sorry, joining did not work. Please try again.");

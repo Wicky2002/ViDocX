@@ -140,7 +140,7 @@ def test_moving_by_voice_returns_what_is_there_and_where_to_resume(routed, monke
     main, client, body = routed
     fake(monkeypatch, "ssg.where")
     first = ask(client, body, "where am I")
-    assert first["mode"] == "spatial" and first["answer"].startswith("Page 1.") and first["audio_url"]
+    assert first["mode"] == "spatial" and "Page 1." in first["answer"] and first["answer"].startswith("In ") and first["audio_url"]   # the book is named first
     fake(monkeypatch, "ssg.goto")
     r = ask(client, body, "take me to the second heading", ui_lang="si")
     assert r["mode"] == "spatial" and any("඀" <= c <= "෿" for c in r["answer"]) and r["bbox"]

@@ -650,6 +650,14 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                             "type": "figure",
                         })
 
+                if block_type == "figure" and (el.get("flow") or el.get("chart")):
+                    # read exactly from the PDF's drawing commands: says what is there, not what a model thinks is there
+                    from modules.artificial_retina import vector_reader
+                    narration_text = vector_reader.flow_summary(el["flow"]) if el.get("flow") else vector_reader.chart_summary(el["chart"])
+                    original_text, description_source = narration_text, "drawing"
+                    steps = [n["text"] for n in el["flow"]["nodes"]] if el.get("flow") else [f"{b['label']} {b['value']}" for b in el["chart"]["bars"]]
+                    retrievable_blocks.append({"text": f"{narration_text} {'. '.join(steps)}", "bbox": bbox_norm, "region": region,
+                                               "page": page_idx, "type": "figure"})     # so questions about the chart find it
                 if not narration_text.strip():
                     continue
 
@@ -718,6 +726,8 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                         + sum(1 for e in page_elements_out if e["audio_url"])
                     )
                 page_elements_out.append({
+                    "flow": el.get("flow") if block_type == "figure" else None,
+                    "chart": el.get("chart") if block_type == "figure" else None,
                     "type": block_type,
                     "text": narration_text,
                     "original_text": original_text,
@@ -725,6 +735,11 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                     "description_source": description_source,
                     "objects": (vision_result or {}).get("objects") if block_type == "figure" else None,
                     "scene": (vision_result or {}).get("scene") if block_type == "figure" else None,
+                    "cells": el.get("cells") if block_type == "table" else None,
+                    "math_text": el.get("text") if block_type == "equation" else None,     # the expression itself, read term by term
+                    "boxed": bool(el.get("boxed")) or None,
+                    "ocr_confidence": el.get("ocr_confidence"),
+                    "uncertain_words": el.get("uncertain_words") or None,
                     "cross_document_note": cross_document_callout_text,
                     "bbox": bbox_norm,
                     "region": region,
@@ -735,6 +750,8 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
             rendered_pages.append({
                 "page_number": page_idx,
                 "elements": page_elements_out,
+                "links": [{"bbox": normalize_bbox(ln["bbox"], page["page_width"], page["page_height"]), "to_page": ln["to_page"]}
+                          for ln in page.get("links") or []],
             })
 
         report("indexing")
@@ -1470,7 +1487,11 @@ def _is_factual(question: str) -> bool:
     return bool(_FACTUAL.search(question)) and not _NOT_FACTUAL.search(question)
 
 
-def _extractive_answer(doc_id: str, question: str):
+LOCAL_EXTRACTIVE = os.getenv("LOCAL_EXTRACTIVE", "true").strip().lower() != "false"     # Sinhala and Tamil books too
+LOCAL_ANSWER_MARGIN = float(os.getenv("LOCAL_ANSWER_MARGIN", "1.0"))     # set on the Sinhala/Tamil development set (eval/qa_local.py)
+
+
+def _extractive_answer(doc_id: str, question: str, lang: str = "en"):
     """
     The span reader over the best paragraphs of the whole book. None if nothing could be read; never raises.
 
@@ -1491,8 +1512,15 @@ def _extractive_answer(doc_id: str, question: str):
         blocks = [b for b in blocks if (b.get("text") or "").strip()]
         if not blocks:
             return None
-        ranked = reranker.rerank(question, blocks)[:READER_PASSAGES]
-        reader = span_reader.get("en")
+        if READER_WINDOW:
+            blocks = _with_neighbours(doc_id, blocks)
+        if lang == "en":
+            ranked = reranker.rerank(question, blocks)[:READER_PASSAGES]
+        else:
+            # The re-ranker is English-only: Sinhala and Tamil candidates keep the multilingual embedding order
+            # (keyword matches after them), and the multilingual reader reads each in the book's own language.
+            ranked = [(None, b) for b in blocks[:READER_PASSAGES]]
+        reader = span_reader.get(lang)
         candidates = []
         for rerank_score, block in ranked:
             r = reader.best(question, [block["text"]])
@@ -1505,6 +1533,12 @@ def _extractive_answer(doc_id: str, question: str):
         top_rerank = ranked[0][0]
         best_margin = max(c[1]["margin"] for c in candidates)
         relevant = rerank_score is None or rerank_score >= RERANK_ANSWER_MIN
+        if lang != "en":
+            # no re-ranker and no confidence gate (both trained on English): a stricter margin, set on the
+            # Sinhala/Tamil development documents, decides between answering, "not sure" and declining
+            verdict = "answer" if r["margin"] >= LOCAL_ANSWER_MARGIN else ("no_answer" if best_margin <= SPAN_NO_ANSWER_MARGIN else "doubtful")
+            return {"verdict": verdict, "answer": r["answer"], "sentence": r["sentence"], "margin": round(r["margin"], 2),
+                    "rerank": None, "block": block, "features": {}}
         if r["margin"] >= SPAN_ANSWER_MARGIN and relevant:
             verdict = "answer"
         elif not relevant or (best_margin <= SPAN_NO_ANSWER_MARGIN and (top_rerank is None or top_rerank < RERANK_NO_ANSWER)):
@@ -1522,6 +1556,47 @@ def _extractive_answer(doc_id: str, question: str):
     except Exception as e:
         logger.warning(f"Extractive answering unavailable, using the generative path: {type(e).__name__}: {e}")
         return None
+
+
+READER_WINDOW = int(os.getenv("READER_WINDOW", "0"))   # blocks either side read with each candidate (0: the block alone; see STATUS)
+WINDOW_MAX_WORDS = int(os.getenv("WINDOW_MAX_WORDS", "260"))
+
+
+def _with_neighbours(doc_id: str, blocks: list) -> list:
+    """
+    Each candidate block together with the blocks just before and after it on the same page. A PDF's text blocks are
+    often pieces of one paragraph (a line, a sentence, a caption beside it), so the answer to a question can sit in the
+    block next to the one that matched it best (eval/qa_breakdown.py: 54 of 65 wrong test-book answers quoted a
+    sentence from a different block than the question's own paragraph). The window keeps the centre block's page and
+    box, so "where is that in the book?" still goes to the right place.
+    """
+    entry = document_store._STORE.get(doc_id) or {}
+    all_blocks = entry.get("blocks") or []
+    index = {id(b): i for i, b in enumerate(all_blocks)}
+    by_text = {}
+    for i, b in enumerate(all_blocks):
+        by_text.setdefault(b.get("text"), i)
+    out, seen = [], set()
+    for b in blocks:
+        i = index.get(id(b), by_text.get(b.get("text")))
+        if i is None:
+            out.append(b)
+            continue
+        parts = [all_blocks[i]["text"]]
+        words = len(parts[0].split())
+        for step in range(1, READER_WINDOW + 1):
+            for j, front in ((i - step, True), (i + step, False)):
+                if 0 <= j < len(all_blocks) and all_blocks[j].get("page") == b.get("page"):
+                    extra = (all_blocks[j].get("text") or "").strip()
+                    if extra and words + len(extra.split()) <= WINDOW_MAX_WORDS:
+                        parts = [extra] + parts if front else parts + [extra]
+                        words += len(extra.split())
+        text = " ".join(parts)
+        if text in seen:
+            continue
+        seen.add(text)
+        out.append({**b, "text": text, "centre_text": b.get("text")})
+    return out
 
 
 def _norm_words(text: str) -> list:
@@ -1566,6 +1641,14 @@ def _say_extractive(found: dict, lang: str) -> str:
     if not sentence or sentence.lower().strip(" .") == answer.lower():
         return f"{answer}."
     return f"{answer}. {dialogue_replies.pick(dialogue_replies.BOOK_SAYS, lang)}: “{sentence}”"
+
+
+def _gpu_busy() -> bool:
+    try:
+        from modules.cognitive_engine import local_llm
+        return local_llm.gpu_busy()
+    except Exception:
+        return False
 
 
 def _is_follow_up(question: str) -> bool:
@@ -1642,6 +1725,8 @@ def _route_utterance(doc_id: str, question_text: str, context_text: str | None, 
         document_store.set_cursor(doc_id, new_state, session)
         # what the teacher added here is said on arrival (compared with where this reader's finger WAS: a new reader's
         # finger starts nowhere, so the first place they reach counts as an arrival), and whenever they ask about it
+        if result["op"] == "where" and _book_title(doc_id):
+            result["text"] = f"{dialogue_replies.pick(dialogue_replies.IN_BOOK, ui).format(title=_book_title(doc_id))} {result['text']}"
         if (result["node_id"] and result["node_id"] != state.get("node")) or result["op"] in ("where", "describe", "goto"):
             extra_words = _teacher_layer(doc_id, result["node_id"], ui)
             if extra_words:
@@ -1687,6 +1772,21 @@ def _evidence_node(graph, evidence: dict):
     return best
 
 
+_TITLES: dict = {}
+
+
+def _book_title(doc_id: str):
+    """The book's title as stored in the library, for "where am I" (cached; None when it has none)."""
+    if doc_id not in _TITLES:
+        try:
+            row = next((d for d in library.list_documents() if d["doc_id"] == doc_id), None)
+            title = (row or {}).get("title") or ""
+            _TITLES[doc_id] = title.rsplit(".", 1)[0].replace("_", " ").strip() or None
+        except Exception:
+            return None
+    return _TITLES[doc_id]
+
+
 def _reading_aid_turn(doc_id: str, decision, graph, state: dict, ui: str, session: str | None, base: dict, reply):
     """
     Repeat, speaking speed, spelling, and following up the last book answer (backlog items 13, 17, 18, 29, 30).
@@ -1695,6 +1795,14 @@ def _reading_aid_turn(doc_id: str, decision, graph, state: dict, ui: str, sessio
     intent = decision.intent
     if intent == "ui.repeat":
         return reply(state.get("last_text") or dialogue_replies.pick(dialogue_replies.NOTHING_TO_REPEAT, ui), "repeat")
+    if intent == "ui.objectives":
+        from modules import classroom
+        rows = classroom.objectives_here(doc_id, graph, state.get("node"))
+        if not rows:
+            return reply(dialogue_replies.pick(dialogue_replies.NO_OBJECTIVES, ui), "objectives")
+        return reply(f"{dialogue_replies.pick(dialogue_replies.OBJECTIVES, ui)} " + " ".join(f"{i + 1}. {o['text']}" for i, o in enumerate(rows[:6])), "objectives")
+    if intent == "ui.replay":
+        return {**base, "answer": dialogue_replies.pick(dialogue_replies.REPLAYING, ui), "mode": "playback_control", "command": "replay", "audio_url": None}
     if intent == "ui.rate":
         rate = decision.slots.get("rate", "normal")
         return {**base, "answer": dialogue_replies.pick(dialogue_replies.RATE_SET[rate], ui), "mode": "playback_control",
@@ -1779,6 +1887,51 @@ async def choose_language(utterance: str = Form(None), audio: UploadFile = File(
             "audio_url": _render_answer_audio(answer, f"ui_lang_{uuid.uuid4().hex[:8]}", chosen, "tier1")}
 
 
+# Live numbers for the teacher during a lesson (backlog item 54): kept in memory, never written anywhere.
+_LATENCIES = __import__("collections").deque(maxlen=2000)       # (time, mode, seconds) of recent answered turns
+_METRICS = {"requests": 0, "errors": 0, "started": time.time()}
+
+
+@app.get("/api/v1/health/metrics")
+def health_metrics(minutes: int = 10):
+    """Reply times by kind of turn (median and 90th percentile), errors, the GPU queue, memory: the last `minutes`."""
+    since = time.time() - minutes * 60
+    recent = [x for x in list(_LATENCIES) if x[0] >= since]
+
+    def pct(values, q):
+        values = sorted(values)
+        return round(values[min(len(values) - 1, int(q * len(values)))], 3) if values else None
+    by_mode = {}
+    for _, mode, s in recent:
+        by_mode.setdefault(mode or "other", []).append(s)
+    out = {"minutes": minutes, "turns": len(recent), "median_seconds": pct([s for _, _, s in recent], 0.5),
+           "p90_seconds": pct([s for _, _, s in recent], 0.9),
+           "by_kind": {k: {"turns": len(v), "median": pct(v, 0.5), "p90": pct(v, 0.9)} for k, v in by_mode.items()},
+           "requests_since_start": _METRICS["requests"], "errors_since_start": _METRICS["errors"]}
+    try:
+        from modules.cognitive_engine import local_llm
+        out["gpu_queue"] = local_llm.queue_status()
+    except Exception:
+        pass
+    try:
+        import psutil
+        out["memory_free_gb"] = round(psutil.virtual_memory().available / 1e9, 1)
+        out["server_memory_gb"] = round(psutil.Process().memory_info().rss / 1e9, 2)
+    except Exception:
+        pass
+    try:
+        import torch
+        if torch.cuda.is_available():
+            free, total = torch.cuda.mem_get_info()
+            out["gpu_free_gb"] = round(free / 1e9, 1)
+    except Exception:
+        pass
+    slow = out["p90_seconds"] or 0
+    out["spoken"] = (f"In the last {minutes} minutes: {len(recent)} turns, a typical reply in {out['median_seconds'] or 0} seconds"
+                     f"{', some slow replies' if slow > 3 else ''}. {_METRICS['errors']} errors since the start.")
+    return out
+
+
 @app.get("/api/v1/versions")
 def versions_now():
     """The models, settings and code version this server is running (modules/versions.py)."""
@@ -1818,6 +1971,7 @@ async def ask_question(
     """Study-logging wrapper around _ask_question: records what happened (mode, confidence, latency) without changing the response."""
     started = time.monotonic()
     input_kind = "audio" if audio is not None else "text"
+    _METRICS["requests"] += 1
     try:
         # The answer is blocking work (speech recognition, retrieval, models): run it on a worker thread, so one
         # student's slow question does not hold up the whole class's quick spatial commands (the load test found
@@ -1826,6 +1980,7 @@ async def ask_question(
         reader = _reader_key(session)       # a signed-in student's place is kept under their code, so it survives reconnecting
         result = await run_in_threadpool(_ask_question, doc_id, question, audio, context_text, ui_lang, reader)
     except HTTPException as e:
+        _METRICS["errors"] += 1
         interaction_log.log_event(
             doc_id, "ask_error", input=input_kind, status=e.status_code,
             latency_ms=round((time.monotonic() - started) * 1000),
@@ -1843,6 +1998,7 @@ async def ask_question(
         )
         if session:
             _log_student_turn(session, doc_id, result, round((time.monotonic() - started) * 1000))
+        _LATENCIES.append((time.time(), result.get("mode"), round(time.monotonic() - started, 3)))
     result = _command_not_question(result, ui_lang)
     if isinstance(result, dict) and document_store.is_registered(doc_id):
         _remember_turn(doc_id, reader, result)
@@ -2182,9 +2338,10 @@ def _ask_question(
     # the book's own words, followed by the sentence it came from. Questions asking why or how, or to explain, go on to
     # the generative path below. Only when the reader is unsure does a factual question go there too.
     answered_extractively = False
+    found_unsure = None                       # an extractive reading the reader was unsure of (used when the GPU is busy)
     evidence_block = None                     # the paragraph the answer came from: "where is that in the book?", "tell me more"
-    if not abstained and doc_language == "en" and EXTRACTIVE_ANSWERS and (EXTRACT_ALL or _is_factual(question_text)):
-        found = _extractive_answer(doc_id, question_text)
+    if not abstained and EXTRACTIVE_ANSWERS and (doc_language == "en" or (LOCAL_EXTRACTIVE and doc_language in ("si", "ta")))             and (EXTRACT_ALL or _is_factual(question_text)):
+        found = _extractive_answer(doc_id, question_text, doc_language)
         if found and found["verdict"] == "answer":
             answered_extractively = True
             answer_text, confidence = _say_extractive(found, ui_lang if ui_lang in ("en", "si", "ta") else "en"), "tier1"
@@ -2194,6 +2351,8 @@ def _ask_question(
                 "type": found["block"].get("type"), "text": found["block"]["text"], "context": found["block"]["text"],
                 "page": found["block"].get("page"), "region": found["block"].get("region"),
             })
+        elif found and found["verdict"] == "unsure":
+            found_unsure = found
         elif found and found["verdict"] == "no_answer" and current_focus is None:
             abstained, abstain_reason = True, "reader_no_answer"
         elif found and found["verdict"] == "doubtful":
@@ -2204,6 +2363,14 @@ def _ask_question(
             answer_text = _say_doubtful(found, ui_lang if ui_lang in ("en", "si", "ta") else "en")
             confidence = "tier1"
             evidence_block = found["block"]
+
+    if not (abstained or answered_extractively) and found_unsure is not None and _gpu_busy():
+        # many students are already waiting for the explaining model (backlog 46): rather than join the queue, give the
+        # closest sentence of the book as a "not sure" answer, which needs no generation and is never a guess
+        answered_extractively = True
+        abstained, abstain_reason = True, "low_confidence_busy"
+        answer_text, confidence = _say_doubtful(found_unsure, ui_lang if ui_lang in ("en", "si", "ta") else "en"), "tier1"
+        evidence_block = found_unsure["block"]
 
     if abstained or answered_extractively:
         pass
@@ -2273,7 +2440,7 @@ def _ask_question(
     if not abstained and confidence == "tier2" and answer_text:
         # written by the explaining model, not quoted from the book: the student should know which is which
         answer_text = f"{dialogue_replies.pick(dialogue_replies.OWN_WORDS, ui_lang if ui_lang in ('en', 'si', 'ta') else 'en')} {answer_text}"
-    if abstained and abstain_reason != "low_confidence":     # a doubtful answer keeps its "not sure" + closest sentence
+    if abstained and abstain_reason not in ("low_confidence", "low_confidence_busy"):     # a doubtful answer keeps its "not sure" + closest sentence
         # A static, deterministic message -- not generated -- so "tier1". Nothing
         # new to focus on: whatever was focused before is left as-is.
         answer_text, confidence = NO_MATCH_ANSWER.get(doc_language, NO_MATCH_ANSWER["en"]), "tier1"
@@ -2298,7 +2465,7 @@ def _ask_question(
         "audio_url": audio_url,
         # where the answer came from, unless the question was declined outright
         "evidence": ({"text": evidence_block["text"], "page": evidence_block.get("page"), "bbox": evidence_block.get("bbox")}
-                     if evidence_block is not None and (not abstained or abstain_reason == "low_confidence") else None),
+                     if evidence_block is not None and (not abstained or abstain_reason in ("low_confidence", "low_confidence_busy")) else None),
     }
 
 

@@ -210,10 +210,50 @@ import threading as _threading
 # Requests are answered on worker threads (main.ask_question); one model on one GPU generates one answer at a time.
 _GENERATE_LOCK = _threading.Lock()
 
+# The GPU queue (backlog items 45 and 46). A request waits for the model at most GPU_WAIT_SECONDS and then gives up
+# (GpuBusy), so a student is never left waiting indefinitely behind twenty others; callers fall back to an answer
+# that needs no generation. How many are waiting is counted, so the server can report it and choose a lighter path
+# when the queue is long instead of joining it.
+GPU_WAIT_SECONDS = float(os.getenv("GPU_WAIT_SECONDS", "20"))
+GPU_BUSY_QUEUE = int(os.getenv("GPU_BUSY_QUEUE", "3"))       # at or above this many waiting, answers avoid the model
+_queue = {"waiting": 0, "running": 0, "timeouts": 0, "served": 0}
+_queue_lock = _threading.Lock()
+
+
+class GpuBusy(RuntimeError):
+    """The model was busy for longer than GPU_WAIT_SECONDS."""
+
+
+def queue_status() -> dict:
+    with _queue_lock:
+        return dict(_queue)
+
+
+def gpu_busy() -> bool:
+    """True when enough requests are already waiting for the model that a new one should not join them."""
+    with _queue_lock:
+        return _queue["waiting"] + _queue["running"] >= GPU_BUSY_QUEUE
+
 
 def _generate_qwen(prompt: str, max_new_tokens: int) -> str:
-    with _GENERATE_LOCK:
+    with _queue_lock:
+        _queue["waiting"] += 1
+    acquired = _GENERATE_LOCK.acquire(timeout=GPU_WAIT_SECONDS)
+    with _queue_lock:
+        _queue["waiting"] -= 1
+        if acquired:
+            _queue["running"] += 1
+        else:
+            _queue["timeouts"] += 1
+    if not acquired:
+        raise GpuBusy(f"the model was busy for {GPU_WAIT_SECONDS:.0f} s")
+    try:
         return _generate_qwen_unlocked(prompt, max_new_tokens)
+    finally:
+        with _queue_lock:
+            _queue["running"] -= 1
+            _queue["served"] += 1
+        _GENERATE_LOCK.release()
 
 
 def _generate_qwen_unlocked(prompt: str, max_new_tokens: int) -> str:

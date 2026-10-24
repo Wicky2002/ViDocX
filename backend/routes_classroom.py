@@ -9,7 +9,7 @@ as a short paragraph, which the console reads aloud.
 import os
 import secrets
 
-from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 
 from modules import classroom, library
@@ -153,6 +153,7 @@ def review(doc_id: str, x_teacher_token: str = Header(None)):
             elements.append({
                 "node_id": node_id, "page": page["page_number"] + 1, "type": el.get("type"), "region": el.get("region"),
                 "bbox": el.get("bbox"), "text": el.get("text"), "machine_text": el.get("machine_text"), "machine_type": el.get("machine_type"),
+                "uncertain_words": el.get("uncertain_words") or [], "ocr_confidence": el.get("ocr_confidence"),
                 "source": el.get("description_source") or "native", "teacher_checked": bool(el.get("teacher_checked")),
                 "audio_url": el.get("audio_url"), "notes": [n for n in note_rows if n["node_id"] == node_id],
             })
@@ -317,7 +318,69 @@ def student_tasks(doc_id: str, session: str):
     who = classroom.session(session)
     if not who:
         raise HTTPException(status_code=401, detail={"error": "Sign in with your code first."})
-    return {"tasks": [{"task_id": t["task_id"], "prompt": t["prompt"], "kind": t["kind"]} for t in classroom.tasks(doc_id, who["class_id"])]}
+    return {"tasks": [{"task_id": t["task_id"], "prompt": t["prompt"], "kind": t["kind"]}
+                      for t in classroom.tasks_for_student(doc_id, who["class_id"], who["code"])]}
+
+
+@router.post("/api/v1/teacher/settings/adaptive")
+def set_adaptive(on: bool = Form(...), x_teacher_token: str = Header(None)):
+    """Adaptive task order for the class: each student meets first the kinds of task they have found hardest."""
+    classroom.set_setting(_teacher(x_teacher_token), "adaptive_tasks", "true" if on else "false")
+    return {"adaptive_tasks": on, "spoken": "Tasks will adapt to each student." if on else "Tasks keep the order you set."}
+
+
+@router.get("/api/v1/teacher/document/{doc_id}/objectives")
+def list_objectives(doc_id: str, x_teacher_token: str = Header(None)):
+    _teacher(x_teacher_token)
+    _known_document(doc_id)
+    return {"objectives": classroom.objectives(doc_id)}
+
+
+@router.post("/api/v1/teacher/document/{doc_id}/objectives")
+def add_objective(doc_id: str, node_id: str = Form(...), text: str = Form(...), x_teacher_token: str = Header(None)):
+    """A learning objective for the section a heading starts; students hear it when they ask what they should learn."""
+    _teacher(x_teacher_token)
+    _known_document(doc_id)
+    _known_node(doc_id, node_id)
+    try:
+        obj = classroom.add_objective(doc_id, node_id, text)
+    except ValueError as e:
+        _bad(e)
+    return {**obj, "spoken": "Objective saved."}
+
+
+@router.delete("/api/v1/teacher/document/{doc_id}/objectives/{obj_id}")
+def delete_objective(doc_id: str, obj_id: str, x_teacher_token: str = Header(None)):
+    _teacher(x_teacher_token)
+    classroom.delete_objective(obj_id)
+    return {"deleted": obj_id}
+
+
+@router.get("/api/v1/teacher/document/{doc_id}/package")
+def export_package(doc_id: str, x_teacher_token: str = Header(None)):
+    """The book as one checked file (processed pages, search index, narration audio, corrections, notes, tasks,
+    objectives), to copy to another laptop without processing it again."""
+    from fastapi.responses import FileResponse
+    from modules import package
+    _teacher(x_teacher_token)
+    _known_document(doc_id)
+    out = package.export_book(doc_id)
+    return FileResponse(out["path"], media_type="application/zip", filename=f"{doc_id}.vidocx.zip")
+
+
+@router.post("/api/v1/teacher/package")
+async def import_package(file: UploadFile = File(...), x_teacher_token: str = Header(None)):
+    from modules import package
+    import tempfile
+    from pathlib import Path as _P
+    _teacher(x_teacher_token)
+    tmp = _P(tempfile.mkdtemp()) / "book.zip"
+    tmp.write_bytes(await file.read())
+    try:
+        out = package.import_book(tmp)
+    except ValueError as e:
+        _bad(e)
+    return {**out, "spoken": f"Added {out['title']} to the library."}
 
 
 @router.post("/api/v1/document/{doc_id}/tasks/{task_id}/check")
@@ -378,6 +441,28 @@ def student_announcements(session: str):
         raise HTTPException(status_code=401, detail={"error": "Sign in with your code first."})
     classroom.touch(session)
     return {"announcements": classroom.announcements_for(session)}
+
+
+# ---------- a student's own settings (speech rate, contrast, text size), kept with their code ----------
+
+@router.get("/api/v1/student/prefs")
+def get_prefs(session: str):
+    who = classroom.session(session)
+    if not who:
+        raise HTTPException(status_code=401, detail={"error": "Sign in with your code first."})
+    return {"prefs": classroom.student_prefs(who["class_id"], who["code"])}
+
+
+@router.post("/api/v1/student/prefs")
+def set_prefs(session: str = Form(...), prefs: str = Form(...)):
+    who = classroom.session(session)
+    if not who:
+        raise HTTPException(status_code=401, detail={"error": "Sign in with your code first."})
+    try:
+        saved = classroom.set_student_prefs(who["class_id"], who["code"], prefs)
+    except ValueError as e:
+        _bad(e)
+    return {"prefs": saved}
 
 
 # ---------- student data: what is kept and for how long ----------

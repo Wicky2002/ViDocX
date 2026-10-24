@@ -247,6 +247,28 @@ def vidocx_views(structure: dict):
     return g, gist_and_skim
 
 
+# The retina weighting experiment (backlog item 64): the same overview-and-skim under other salience weights. The
+# stated weights favour kind (headings, then figures, then tables); "equal" gives every kind the same prior, keeping
+# size and position; "size" ranks by area alone.
+WEIGHTINGS = {"equal": ({k: 0.5 for k in retina.KIND_PRIOR}, (retina.W_KIND, retina.W_SIZE, retina.W_POSITION)),
+              "size": (dict(retina.KIND_PRIOR), (0.0, 1.0, 0.0))}
+
+
+def retina_view_with(structure: dict, name: str) -> str:
+    prior, weights = WEIGHTINGS[name]
+    saved = (dict(retina.KIND_PRIOR), retina.W_KIND, retina.W_SIZE, retina.W_POSITION)
+    try:
+        retina.KIND_PRIOR.clear()
+        retina.KIND_PRIOR.update(prior)
+        retina.W_KIND, retina.W_SIZE, retina.W_POSITION = weights
+        g = build_graph([structure])
+        return retina.page_gist(g, 0) + " " + retina.skim(g, 0, count=5)
+    finally:
+        retina.KIND_PRIOR.clear()
+        retina.KIND_PRIOR.update(saved[0])
+        retina.W_KIND, retina.W_SIZE, retina.W_POSITION = saved[1:]
+
+
 def vidocx_answer(g, question: dict) -> str:
     """What the student hears when they put the question's own exploration command to the cursor."""
     if not question.get("op"):
@@ -317,7 +339,8 @@ def mcnemar_exact(a: list, b: list) -> dict:
 
 # ---------- run ----------
 
-CONDITIONS = ("linear", "summary", "retina", "vidocx")
+# "graph" is the ablation of the retina (the finger's answer alone, no page overview); "retina" the ablation of the graph
+CONDITIONS = ("linear", "summary", "retina", "retina_equal", "retina_size", "graph", "vidocx")
 
 
 def main() -> int:
@@ -333,7 +356,8 @@ def main() -> int:
     t0 = time.time()
     exclude = set()
     if args.exclude:
-        exclude = {(r["doc"], r["page"]) for r in json.loads((RESULTS / args.exclude).read_text(encoding="utf-8"))["rows"]}
+        for name in args.exclude.split(","):           # several earlier runs: none of their pages are used again
+            exclude |= {(r["doc"], r["page"]) for r in json.loads((RESULTS / name.strip()).read_text(encoding="utf-8"))["rows"]}
     pages = choose_pages(args.pages, args.per_doc, seed=args.seed, exclude=exclude)
     print(f"{len(pages)} pages from {len({p['doc'] for p in pages})} unseen textbooks ({time.time() - t0:.0f}s)", flush=True)
 
@@ -346,9 +370,11 @@ def main() -> int:
         transcript = linear_transcript(p["structure"])
         summary = reader.summarise(transcript)
         g, gist = vidocx_views(p["structure"])
+        gist_equal, gist_size = retina_view_with(p["structure"], "equal"), retina_view_with(p["structure"], "size")
         for q in make_questions(p["structure"], rng):
             extra = vidocx_answer(g, q)
-            contexts = {"linear": transcript, "summary": summary, "retina": gist, "vidocx": (gist + " " + extra).strip()}
+            contexts = {"linear": transcript, "summary": summary, "retina": gist, "retina_equal": gist_equal, "retina_size": gist_size,
+                        "graph": extra, "vidocx": (gist + " " + extra).strip()}
             row = {"doc": p["doc"], "page": p["page"], "type": q["type"], "q": q["q"], "options": q["options"], "answer": q["answer"],
                    "vidocx_cursor_answer": extra}
             for c in CONDITIONS:

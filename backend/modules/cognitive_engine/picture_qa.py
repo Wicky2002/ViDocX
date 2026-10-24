@@ -54,7 +54,7 @@ CATEGORY_WORDS = {
 # ---------- what is being asked (English, Sinhala, Tamil) ----------
 
 _ASKS = [
-    ("colour", r"\b(colou?r|red|blue|green|yellow|pink|purple|orange|black|white|brown)\b|පාට|வண்ண|நிற"),
+    ("colour", r"\b(colou?rs?|red|blue|green|yellow|pink|purple|orange|black|white|brown)\b|පාට|வண்ண|நிற"),
     ("count", r"\bhow many\b|\bhow much\b|\bcount\b|\bnumber of\b|කී(?:ය|දෙනා|දෙනෙක්|යක්)|ගණන|எத்தனை|எவ்வளவு"),
     ("doing", r"\bdoing\b|\bwhat (?:is|are|s) (?:the |a |that |this )?\w+ do(?:ing)?\b|\bwhat do(?:es)? (?:the |a )?\w+ do\b|කරන්නේ|කරනවා|කරමින්|செய்கிற|செய்கிறா|செய்கிறது|செய்கின்ற"),
     ("setting", r"\bwhere (?:is|are) (?:this|they|it|we|these)\b|\bwhat place\b|\bwhere did this\b|\bwhere is it happening\b|මේ කොහෙද|මෙය කොහෙද|ඔවුන් කොහෙද|இது எங்கே|அவர்கள் எங்கே|என்ன இடம்"),
@@ -172,7 +172,23 @@ def parse(question: str):
                 if not PICTURE_WORDS.search(text) and len(text.split()) > 4:
                     return None                               # "how many legs does an insect have": a question about the world
                 target = "all"
-            return {"ask": name, "target": target, "mentions_picture": bool(PICTURE_WORDS.search(text))}
+            return {"ask": name, "target": target, "mentions_picture": bool(PICTURE_WORDS.search(text)),
+                    "colour": _colour_word(text) if name == "colour" else None}
+    return None
+
+
+_COLOUR_WORDS = {"red": "red", "blue": "blue", "green": "green", "yellow": "yellow", "pink": "pink", "purple": "purple", "orange": "orange",
+                 "black": "black", "white": "white", "brown": "brown", "grey": "grey", "gray": "grey",
+                 "රතු": "red", "නිල්": "blue", "කොළ": "green", "කහ": "yellow", "රෝස": "pink", "දම්": "purple", "තැඹිලි": "orange", "කළු": "black",
+                 "සුදු": "white", "දුඹුරු": "brown", "අළු": "grey", "சிவப்பு": "red", "நீல": "blue", "பச்சை": "green", "மஞ்சள்": "yellow",
+                 "இளஞ்சிவப்பு": "pink", "ஊதா": "purple", "ஆரஞ்சு": "orange", "கருப்பு": "black", "வெள்ளை": "white", "பழுப்பு": "brown", "சாம்பல்": "grey"}
+
+
+def _colour_word(text: str):
+    """The colour named in a question ("which one is red?"), if any (pink before red: "இளஞ்சிவப்பு" contains "சிவப்பு")."""
+    for w in sorted(_COLOUR_WORDS, key=len, reverse=True):
+        if (w.isascii() and re.search(rf"\b{w}\b", text)) or (not w.isascii() and w in text):
+            return _COLOUR_WORDS[w]
     return None
 
 
@@ -195,6 +211,9 @@ PHRASES = {
     "no_people": {"en": "I didn't find any people in this picture.", "si": "මෙම පින්තූරයේ මිනිසුන් මට හමු වුණේ නැහැ.", "ta": "இந்தப் படத்தில் மனிதர்கள் யாரும் தெரியவில்லை."},
     "no_setting": {"en": "I could not tell where this is.", "si": "මෙය කොහෙද කියා මට කිව නොහැක.", "ta": "இது எங்கே என்று சொல்ல முடியவில்லை."},
     "no_colour": {"en": "I can't tell colours in pictures yet.", "si": "පින්තූරවල පාට කියන්න මට තවම බැහැ.", "ta": "படங்களில் உள்ள நிறங்களை இன்னும் என்னால் சொல்ல முடியாது."},
+    "colour_is": {"en": "{np} looks {c}.", "si": "{np} {c} පාටින් පේනවා.", "ta": "{np} {c} நிறத்தில் தெரிகிறது."},
+    "colour_unsure": {"en": "I can't tell the colour of {np} for sure.", "si": "{np} පාට මට හරියටම කියන්න බැහැ.", "ta": "{np} நிறத்தை என்னால் உறுதியாகச் சொல்ல முடியாது."},
+    "colour_none": {"en": "I can't see anything that is clearly {c}.", "si": "පැහැදිලිව {c} පාට දෙයක් මට පේන්නේ නැහැ.", "ta": "தெளிவாக {c} நிறத்தில் எதுவும் எனக்குத் தெரியவில்லை."},
     "nothing": {"en": "I don't have a description of this picture.", "si": "මෙම පින්තූරයේ විස්තරයක් මා සතුව නැත.", "ta": "இந்தப் படத்தின் விவரம் என்னிடம் இல்லை."},
     "kind_is": {"en": "It is {k}.", "si": "{k}", "ta": "{k}"},
 }
@@ -243,6 +262,35 @@ def _np(sub: dict, lang: str) -> str:
     return sc._subject_parts(sub, lang)["np"]
 
 
+def _colour_answer(subjects: list, found: list, target, colour, lang: str) -> str:
+    """
+    Colours measured from the picture's pixels (colour.py): "The bird looks red.", or "which one is red?" answered with
+    the things of that colour. A thing whose colour is not clear says so; no colour is ever guessed.
+    """
+    from modules.cognitive_engine import colour as colour_mod
+
+    def the(s):
+        return re.sub(r"^(?:a|an) ", "the ", s) if lang == "en" else s      # "the bird looks red", not "a bird"
+
+    def cap(s):
+        s = the(s)
+        return s[0].upper() + s[1:] if lang == "en" and s else s
+    if target is None and colour:
+        hits = [s for s in subjects if s.get("colour") == colour]
+        if not hits:
+            return _p("colour_none", lang, c=colour_mod.word(colour, lang))
+        return " ".join(_p("colour_is", lang, np=cap(_np(s, lang)), c=colour_mod.word(colour, lang)) for s in hits)
+    if target is None:
+        if not any(s.get("colour") for s in subjects):
+            return _p("no_colour", lang)
+        return " ".join(_p("colour_is", lang, np=cap(_np(s, lang)), c=colour_mod.word(s["colour"], lang)) if s.get("colour")
+                        else _p("colour_unsure", lang, np=the(_np(s, lang))) for s in subjects)
+    if not found:
+        return _p("not_found", lang, x=_name(target, lang))
+    return " ".join(_p("colour_is", lang, np=cap(_np(s, lang)), c=colour_mod.word(s["colour"], lang)) if s.get("colour")
+                    else _p("colour_unsure", lang, np=the(_np(s, lang))) for s in found)
+
+
 def answer(scene: dict | None, parsed: dict, lang: str = "en") -> str:
     if lang not in ("en", "si", "ta"):
         lang = "en"
@@ -253,7 +301,7 @@ def answer(scene: dict | None, parsed: dict, lang: str = "en") -> str:
     found = [s for s in subjects if _matches(s, target)]
 
     if ask == "colour":
-        return _p("no_colour", lang)
+        return _colour_answer(subjects, found, target, parsed.get("colour"), lang)
     if ask == "kind":
         return _p("kind_is", lang, k=KIND_NAME.get(scene.get("kind"), "a picture") if lang == "en" else lex.KINDS.get(scene.get("kind"), lex.KINDS["other"])[1 if lang == "si" else 2])
     if ask == "what_in":

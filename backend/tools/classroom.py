@@ -6,6 +6,8 @@ Classroom mode: this laptop as the server for a room of students, with no intern
   python tools/classroom.py check     say what is and is not ready, without starting anything
   python tools/classroom.py backup [file.zip] [--audio]   everything the class has built up, in one checked file
   python tools/classroom.py restore file.zip              restore it here (the current library is moved aside, not deleted)
+  python tools/classroom.py export-book <doc_id> [file]   one prepared book (audio, corrections, notes, tasks) for another laptop
+  python tools/classroom.py import-book file.zip          add such a book here without processing it again
 
 Why HTTPS: phone and tablet browsers only let a page use the microphone over HTTPS (or on the device's own
 localhost), so voice commands from students' devices need it. With no internet there is no public certificate
@@ -153,6 +155,30 @@ def restore_command() -> None:
     print(f"Restored {out['restored']} files from a backup made {out['made']}. The previous library is kept at: {out['previous_library']}")
 
 
+def export_book_command() -> None:
+    """python tools/classroom.py export-book <doc_id> [file.zip]: one book with its audio and the teacher's work, checked."""
+    os.chdir(BACKEND)
+    import shutil as _sh
+    from modules import package
+    if len(sys.argv) < 3:
+        sys.exit("Usage: python tools/classroom.py export-book <doc_id> [file.zip]")
+    out = package.export_book(sys.argv[2])
+    dest = Path(sys.argv[3]) if len(sys.argv) > 3 else BACKEND / "backups" / f"{sys.argv[2]}.vidocx.zip"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    _sh.move(out["path"], dest)
+    print(f"Book package written: {dest} ({out['files']} files, {out['audio']} narration clips)")
+
+
+def import_book_command() -> None:
+    """python tools/classroom.py import-book file.zip: adds the book to this laptop's library, ready to use."""
+    os.chdir(BACKEND)
+    from modules import package
+    if len(sys.argv) < 3:
+        sys.exit("Usage: python tools/classroom.py import-book <file.zip>")
+    out = package.import_book(Path(sys.argv[2]))
+    print(f"Added {out['title']} ({out['doc_id']}), packaged {out['made']}.")
+
+
 def start() -> None:
     if not (CERTS / "server.crt").exists():
         setup()
@@ -171,4 +197,5 @@ if __name__ == "__main__":
     sys.path.insert(0, str(BACKEND))
     command = sys.argv[1] if len(sys.argv) > 1 else "check"
     {"setup": setup, "start": start, "check": lambda: sys.exit(0 if check() else 1),
-     "backup": backup_command, "restore": restore_command}.get(command, lambda: sys.exit(__doc__))()
+     "backup": backup_command, "restore": restore_command, "export-book": export_book_command,
+     "import-book": import_book_command}.get(command, lambda: sys.exit(__doc__))()

@@ -442,10 +442,13 @@ def _scene_result(figure: dict, lang: str, ocr_lang: str, t0: float):
     if not scene["subjects"] and not scene["setting"]:
         return result(False, "nothing in the picture could be confirmed", scene=scene)
     words = [" ".join(figure["_reading"].split()[:40])] if figure.get("_reading") else None     # the words printed beside the drawing
+    from modules.cognitive_engine import colour
+    objects = colour.add_colours(figure["crop_path"], _locate_objects(figure["crop_path"], scene_mod.objects_from_scene(scene)))
+    scene = colour.into_scene(scene, objects)          # colours measured from the pixels, for "what colour is the bird?"
     return result(
         True, "structured scene", description=scene_mod.narrate(scene, lang, "gist", labels=words),
         detail=scene_mod.narrate(scene, lang, "walkthrough", labels=words), scene=scene, lexicon_gaps=scene_mod.lexicon_gaps(scene),
-        objects=_locate_objects(figure["crop_path"], scene_mod.objects_from_scene(scene)),
+        objects=objects,
     )
 
 

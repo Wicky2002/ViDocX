@@ -322,6 +322,22 @@
     font-size: 0.85rem;
     text-align: center;
   }
+  /* Low-vision mode (backlog item 15): high contrast, larger text, and the part under the finger outlined */
+  body.high-contrast { --color-bg: #000; --color-surface: #000; --color-text: #fff; --color-text-muted: #ffe14d; --color-border: #ffe14d;
+                       --color-primary: #ffe14d; background: #000; color: #fff; }
+  body.high-contrast .card, body.high-contrast .element { background: #000; color: #fff; border-color: #ffe14d; }
+  body.high-contrast .hero { background: #000; color: #ffe14d; }
+  body.high-contrast a { color: #9cf; }
+  body.high-contrast h1, body.high-contrast h2, body.high-contrast h3, body.high-contrast label, body.high-contrast strong { color: #ffe14d !important; }
+  body.high-contrast button { background: #ffe14d !important; color: #000 !important; border: 2px solid #fff !important; }
+  body.high-contrast button[aria-pressed="true"] { background: #fff !important; }
+  body.high-contrast input, body.high-contrast textarea, body.high-contrast select { background: #000; color: #fff; border: 2px solid #ffe14d; }
+  body.high-contrast .step-badge, body.high-contrast .badge { background: #ffe14d !important; color: #000 !important; }
+  body.text-large { font-size: 22px; }
+  body.text-huge { font-size: 28px; }
+  .element.at-finger { outline: 5px solid #f6ad55; outline-offset: 3px; box-shadow: 0 0 0 9px rgba(246, 173, 85, .35); }
+  body.high-contrast .element.at-finger { outline-color: #ffe14d; }
+  .view-controls button { margin: .2rem .3rem .2rem 0; }
 </style>
 </head>
 <body>
@@ -333,6 +349,11 @@
 </div>
 
 <main>
+  <div class="view-controls" role="group" aria-label="Display">
+    <button type="button" id="toggleContrast" aria-pressed="false">High contrast (C)</button>
+    <button type="button" id="textSmaller">Smaller text ([)</button>
+    <button type="button" id="textBigger">Bigger text (])</button>
+  </div>
   <section class="card" aria-labelledby="joinHeading">
     <h2 id="joinHeading">Join your class</h2>
     <form id="joinForm">
@@ -341,6 +362,7 @@
       <button type="submit">Join</button>
     </form>
     <p id="joinStatus" role="status" aria-live="polite"></p>
+    <p><a href="help.html">Help with joining, the microphone or sound</a></p>
     <ul id="assignmentList"></ul>
     <p class="hint">Once a book is open: press <kbd>T</kbd> to hear your task, <kbd>D</kbd> when you think you are there, <kbd>N</kbd> for the next task.</p>
   </section>
@@ -431,7 +453,8 @@
     <p>
       <strong>Keys</strong> (once a book is open): arrows move the finger; Enter: what is around; Backspace: go back;
       Page Up / Page Down: pages; W: where am I; R: repeat; H: help; O / M: short or detailed overview;
-      B: bookmark; G: go to bookmark; L: list bookmarks; E: where the last answer is; minus / plus / 0: speed.
+      B: bookmark; G: go to bookmark; L: list bookmarks; E: where the last answer is; minus / plus / 0: speed;
+      C: high contrast; [ and ]: text size; P: play the current part again.
     </p>
     <p style="margin-bottom:0">
       Body text narrates as a meaning-focused gist by default, with a short cue before each

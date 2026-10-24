@@ -105,6 +105,7 @@
           <p class="muted">First time on a device: open <a id="caLink" href="/classroom/ca.crt">the classroom certificate</a> and install it, so the
             microphone works over the classroom network. Start the server with <code>python tools/classroom.py start</code>.</p>
           <p id="voices" class="muted"></p>
+          <p><a href="help.html" target="_blank" rel="noopener">Printable help for students joining from phones</a></p>
           <p><button type="button" class="secondary" id="checkReady">Is this laptop ready for the class?</button></p>
           <ul id="readyList" class="muted"></ul>
         </div>
@@ -115,12 +116,20 @@
     <section class="card" aria-labelledby="lessonHeading">
       <h2 id="lessonHeading">Lesson</h2>
       <p><button type="button" id="startLesson">Start the lesson</button> <button type="button" class="secondary" id="endLesson">End the lesson</button>
-        <button type="button" class="secondary" id="whoIsHere">Who is connected?</button></p>
+        <button type="button" class="secondary" id="whoIsHere">Who is connected?</button>
+        <button type="button" class="secondary" id="howIsItRunning">How is the system running?</button></p>
+      <p id="metricsLine" class="muted" aria-live="polite"></p>
       <form id="announceForm" class="row">
         <div class="grow"><label for="announceText">Message to every student (spoken on their device)</label><input id="announceText" placeholder="Please go to page 3."></div>
         <div><button type="submit" style="margin-top:2.1rem">Send</button></div>
       </form>
       <p><a id="reportLink" href="#" target="_blank" rel="noopener">Open the learning report</a> (accessible HTML; save or print it)</p>
+      <p><label style="font-weight:400"><input type="checkbox" id="adaptiveTasks" style="width:auto"> Adapt task order to each student
+        (the kinds of task they find hardest come first)</label></p>
+      <form id="packageForm" class="row">
+        <div class="grow"><label for="packageFile">Add a book package from another laptop (.vidocx.zip)</label><input id="packageFile" type="file" accept=".zip"></div>
+        <div><button type="submit" class="secondary" style="margin-top:2.1rem">Import</button></div>
+      </form>
       <form id="retentionForm" class="row">
         <div><label for="retentionDays">Keep student records for (days)</label><input id="retentionDays" type="number" min="1" max="3650" value="180" style="width:8rem"></div>
         <div><button type="submit" class="secondary" style="margin-top:2.1rem">Save</button></div>
@@ -179,6 +188,9 @@
             <button type="button" id="addNote">Pin note</button>
             <ul id="elNotes"></ul>
             <button type="button" class="secondary" id="useAsTarget">Make a task with this as the target</button>
+            <label for="objectiveText">Learning objective for this section (students hear it when they ask what to learn)</label>
+            <input id="objectiveText" placeholder="Name the parts of a flower.">
+            <button type="button" class="secondary" id="addObjective">Save objective</button>
           </div>
         </div>
       </div>

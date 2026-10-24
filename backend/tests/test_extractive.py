@@ -144,3 +144,47 @@ def test_the_gate_reads_the_signals_it_was_trained_on():
     sure = answer_gate.probability({"margin": 5, "rerank": 5, "top_rerank": 5, "gap": 8, "agree": 3, "answer_words": 2, "echo": 0, "factual": 1})
     shaky = answer_gate.probability({"margin": 0.1, "rerank": -5, "top_rerank": -5, "gap": 0.05, "agree": 1, "answer_words": 2, "echo": 0, "factual": 1})
     assert sure > shaky
+
+
+# ---------- Sinhala and Tamil books (backlog item 2) ----------
+
+SI_DOC = "si_book"
+SI_BLOCKS = [{"text": "ශ්‍රී ලංකාවේ දිගම ගඟ මහවැලි ගඟයි. එය කිලෝමීටර 335 ක් දිගයි.", "page": 0, "type": "body", "bbox": [0, 0, 1, 1]},
+             {"text": "වැසි ජලය ගංගා මගින් මුහුදට ගලා යයි.", "page": 0, "type": "body", "bbox": [0, 0, 1, 1]}]
+
+
+@pytest.fixture
+def si_ask(monkeypatch):
+    import main
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(main, "EXTRACTIVE_ANSWERS", True)
+    monkeypatch.setattr(main, "ROUTER_ENABLED", False)
+    document_store.register_document(SI_DOC, SI_BLOCKS, doc_language="si")
+    monkeypatch.setattr(document_store, "find_relevant_blocks_semantic", lambda d, q, top_k=5: [{"block": b, "similarity": 0.8} for b in SI_BLOCKS])
+
+    def no_reranker(q, blocks):
+        raise AssertionError("the English re-ranker must not be used for a Sinhala book")
+    monkeypatch.setattr(reranker, "rerank", no_reranker)
+    langs = []
+
+    def run(question, margin=4.0):
+        def get(lang="en"):
+            langs.append(lang)
+            return FakeReader(answer="මහවැලි", margin=margin)
+        monkeypatch.setattr(span_reader, "get", get)
+        r = TestClient(main.app).post(f"/api/v1/document/{SI_DOC}/ask", data={"question": question, "ui_lang": "si"})
+        assert r.status_code == 200, r.text
+        return r.json(), langs
+    yield run
+    document_store._STORE.pop(SI_DOC, None)
+
+
+def test_a_sinhala_book_is_answered_in_its_own_words_by_the_multilingual_reader(si_ask):
+    body, langs = si_ask("ශ්‍රී ලංකාවේ දිගම ගඟ කුමක්ද?")
+    assert langs and set(langs) == {"si"}
+    assert body["answer"].startswith("මහවැලි. පොතේ සඳහන් වන්නේ") and body["abstained"] is False and body["evidence"]
+
+
+def test_a_doubtful_sinhala_answer_gives_the_closest_sentence(si_ask):
+    body, _ = si_ask("ශ්‍රී ලංකාවේ දිගම ගඟ කුමක්ද?", margin=0.2)
+    assert body["abstain_reason"] == "low_confidence" and "මහවැලි" in body["answer"]

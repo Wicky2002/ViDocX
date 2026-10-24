@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joining the class: help</title>
+<style>
+  body { font: 18px/1.6 system-ui, sans-serif; max-width: 44em; margin: 1.5em auto; padding: 0 1em; color: #17202e; background: #fff; }
+  h1 { font-size: 1.6em; } h2 { font-size: 1.25em; margin-top: 1.6em; }
+  li { margin: .4em 0; } code { background: #eef2f9; padding: 0 .3em; }
+  .note { background: #fff9ee; border-left: 5px solid #a56a00; padding: .5em 1em; }
+  @media print { body { font-size: 14px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Joining the class from a phone, tablet or laptop</h1>
+<p>Read by a teacher, a helper or a screen reader. Each step is short; do them in order. Nothing here needs the internet.</p>
+
+<h2>1. Connect to the classroom network</h2>
+<ol>
+  <li>Open the device's Wi-Fi settings and join the classroom hotspot your teacher names.</li>
+  <li>It will say "no internet". That is expected: ViDocX runs on the teacher's laptop.</li>
+</ol>
+
+<h2>2. Open the page</h2>
+<ol>
+  <li>Scan the QR code on the teacher's screen, or type the address your teacher reads out. It starts with <code>https://</code> and ends with <code>:8443/demo/</code>.</li>
+  <li>The first time on a device the browser may warn that the connection is not private. Do step 3 once, and the warning goes away.</li>
+</ol>
+
+<h2>3. Trust the classroom certificate (first time on each device only)</h2>
+<p>Phones only let a page use the microphone over a trusted connection, so each device trusts the classroom once.</p>
+<ul>
+  <li><strong>Android:</strong> open <code>https://&lt;laptop address&gt;:8443/classroom/ca.crt</code>, then Settings, Security, Encryption and credentials, Install a certificate, CA certificate, and choose the downloaded file.</li>
+  <li><strong>iPhone or iPad:</strong> open the same address in Safari and allow the download. Then Settings, Profile Downloaded, Install. Then Settings, General, About, Certificate Trust Settings, and switch on "ViDocX Classroom CA".</li>
+  <li><strong>Windows laptop:</strong> open the file, Install Certificate, Local Machine, "Place all certificates in the following store", Trusted Root Certification Authorities.</li>
+</ul>
+
+<h2>4. Sign in</h2>
+<ol>
+  <li>Type the six-digit code your teacher gave you and press Enter. The page says "Welcome to" your class.</li>
+  <li>If it says the code was not found, check the digits with your teacher. Codes have no letters.</li>
+</ol>
+
+<h2>5. If the microphone does not work</h2>
+<ul>
+  <li>When the browser asks to use the microphone, choose Allow. If you chose Block by mistake, open the site settings (the lock or settings icon next to the address) and allow the microphone, then reload the page.</li>
+  <li>Check that the address starts with <code>https://</code>. The microphone never works on <code>http://</code> pages on a phone.</li>
+  <li>Close other apps that may be using the microphone (a call, a voice recorder).</li>
+  <li>Everything can also be done without the microphone: type into the question box, or use the keys (arrows to move, Enter for what is around, Backspace to go back, W for where am I, R to repeat, H for help).</li>
+</ul>
+
+<h2>6. If there is no sound</h2>
+<ul>
+  <li>Plug in the headphones before opening the page, and turn the device's volume up.</li>
+  <li>Press Space or say "start" once: some browsers stay silent until the page has been touched.</li>
+  <li>Sound should come from the left or the right depending on where things are on the page; if it is the wrong way round, the headphones are on backwards.</li>
+</ul>
+
+<p class="note">Teachers: the console at <code>/demo/teacher.html</code> has "Is this laptop ready for the class?" and "Who is connected?" buttons, which check the certificate, voices and connections for you.</p>
+</main>
+</body>
+</html>

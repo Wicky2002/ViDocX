@@ -8,6 +8,7 @@ import fitz  # PyMuPDF
 import pytesseract
 from PIL import Image
 
+from modules.artificial_retina import script_order
 from modules.artificial_retina.language_detection import legacy_font_language, legacy_font_languages
 from modules.artificial_retina.figures import crop_figure, detect_vector_figures, is_describable, link_captions
 from modules.artificial_retina.page_furniture import strip_furniture
@@ -85,6 +86,7 @@ def ocr_lang_for(language: str | None) -> str:
 # Sinhala Grade 1-5 pages: that noise has a mean word confidence of 0-51, real text 90-96. Blocks below this
 # are dropped wherever the page also has a text layer to fall back on (a pure scan keeps everything).
 MIN_OCR_BLOCK_CONFIDENCE = 60.0
+UNCERTAIN_WORD_CONFIDENCE = 70           # a word read with less than this is listed for the teacher to check
 
 
 def _confident(elements: list, minimum: float) -> list:
@@ -168,8 +170,23 @@ def _ocr_page(pix, zoom_x: float, zoom_y: float, language: str | None = None) ->
             "avg_font_size": sorted(block["word_heights"])[len(block["word_heights"]) // 2] / zoom_y,
             "bold_ratio": 0.0,
             "ocr_confidence": round(sum(block["confs"]) / len(block["confs"]), 1),
+            # the words OCR was least sure of, so a teacher's check can go straight to them (backlog item 20)
+            "uncertain_words": [w for w, c in zip(block["words"], block["confs"]) if c < UNCERTAIN_WORD_CONFIDENCE][:12],
         })
     return elements
+
+
+# Code points in the Sinhala block that are not letters: a PDF whose text is full of them uses a font that maps its own
+# glyphs onto arbitrary code points (a legacy font that only looks like Unicode), and must be read with OCR.
+_SINHALA_UNASSIGNED = set(range(0x0D80, 0x0D82)) | {0x0D97, 0x0D98, 0x0D99, 0x0DB2, 0x0DBC, 0x0DBE, 0x0DBF, 0x0DC7, 0x0DC8, 0x0DC9,
+                       0x0DCB, 0x0DCC, 0x0DCD, 0x0DCE, 0x0DD5, 0x0DD7} | set(range(0x0DE0, 0x0DE6)) | set(range(0x0DF0, 0x0DF2)) |                       set(range(0x0DF5, 0x0E00))
+
+
+def broken_sinhala(text: str, share: float = 0.02) -> bool:
+    sinhala = [c for c in text if 0x0D80 <= ord(c) <= 0x0DFF]
+    if len(sinhala) < 10:
+        return False
+    return sum(ord(c) in _SINHALA_UNASSIGNED for c in sinhala) / len(sinhala) >= share
 
 
 def _block_legacy_language(block: dict) -> str | None:
@@ -203,12 +220,16 @@ def _reread_legacy_blocks(page, elements: list) -> tuple[list, int, int, str | N
         x0, y0, x1, y1 = el["bbox"]
         pad = 2.0
         clip = fitz.Rect(max(0, x0 - pad), max(0, y0 - pad), min(page.rect.width, x1 + pad), min(page.rect.height, y1 + pad))
-        text = ""
+        text, parts = "", []
         try:
             pix = page.get_pixmap(matrix=fitz.Matrix(LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM), clip=clip)
-            text = " ".join(e["text"] for e in _ocr_page(pix, LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM, lang)).strip()
+            parts = _ocr_page(pix, LEGACY_OCR_ZOOM, LEGACY_OCR_ZOOM, lang)
+            text = " ".join(e["text"] for e in parts).strip()
         except Exception as e:
             logger.warning(f"Legacy block re-read failed: {e}")
+        if parts:
+            el = {**el, "ocr_confidence": round(sum(e.get("ocr_confidence", 100.0) for e in parts) / len(parts), 1),
+                  "uncertain_words": [w for e in parts for w in e.get("uncertain_words", [])][:12]}
         results.append((el, text))
 
     read_any = any(text for _, text in results if text is not None)
@@ -337,8 +358,88 @@ BORDERLESS_MIN_NUMERIC = 0.3               # share of cells that hold a number -
                                            # textbooks: every false candidate (prose, reference lists) was ~0%
 
 
-def _table_element(table, text: str, bbox: list | None = None) -> dict:
+MAX_TABLE_ROWS, MAX_TABLE_COLS = 60, 15
+
+
+def _clean_cells(rows) -> list | None:
+    """The table as rows of cell strings (empty rows dropped), kept so a student can move through it by row and column."""
+    try:
+        out = [[" ".join(str(c).split()) if c is not None else "" for c in row][:MAX_TABLE_COLS] for row in rows][:MAX_TABLE_ROWS]
+    except Exception:
+        return None
+    out = [r for r in out if any(r)]
+    return _merge_headers(_fill_merged(out)) if out else None
+
+
+MIN_BOX_W, MIN_BOX_H = 80.0, 30.0       # points: a frame smaller than this is a cell, a bullet or a button
+
+
+def _mark_boxed(page, elements: list) -> None:
+    """
+    Text set inside a drawn frame (an "Activity" or "Remember" box, a sidebar) is marked "boxed" (backlog item 24), so
+    the student hears that it stands apart from the running text. Frames that hold a table or a picture are left alone.
+    """
+    try:
+        frames = []
+        for d in page.get_drawings():
+            r = d.get("rect")
+            if r is None or r.width < MIN_BOX_W or r.height < MIN_BOX_H:
+                continue
+            if r.width * r.height > 0.85 * page.rect.width * page.rect.height:
+                continue                                   # the page border
+            if {i[0] for i in d.get("items", [])} <= {"re", "qu", "l", "c"}:
+                frames.append([r.x0, r.y0, r.x1, r.y1])
+    except Exception:
+        return
+    for el in elements:
+        if el.get("kind") != "text":
+            continue
+        b = el["bbox"]
+        for f in frames:
+            inside = b[0] >= f[0] - 2 and b[1] >= f[1] - 2 and b[2] <= f[2] + 2 and b[3] <= f[3] + 2
+            if inside and (f[2] - f[0]) * (f[3] - f[1]) < 0.6 * page.rect.width * page.rect.height:
+                el["boxed"] = True
+                break
+
+
+def _is_number(cell: str) -> bool:
+    return bool(re.fullmatch(r"[-+]?[\d.,%/ ]+", cell or "")) and any(ch.isdigit() for ch in cell)
+
+
+def _fill_merged(rows: list) -> list:
+    """
+    Merged cells come out of the table finder as one value and empty neighbours (backlog item 27). In header rows a
+    value spanning several columns ("Rainfall" over "Jan | Feb") is copied to the right; in the first column a
+    label spanning several rows ("Grade 6" beside three rows) is copied down. Other empty cells stay empty.
+    """
+    rows = [list(r) + [""] * (max(len(x) for x in rows) - len(r)) for r in rows]
+    header_rows = 0
+    for r in rows:
+        if any(c for c in r) and not any(_is_number(c) for c in r):
+            header_rows += 1
+        else:
+            break
+    for i in range(min(header_rows, 2)):
+        for j in range(1, len(rows[i])):
+            if not rows[i][j] and rows[i][j - 1] and i + 1 < len(rows) and rows[i + 1][j]:
+                rows[i][j] = rows[i][j - 1]
+    for i in range(header_rows + 1, len(rows)):
+        if not rows[i][0] and rows[i - 1][0] and any(rows[i][1:]):
+            rows[i][0] = rows[i - 1][0]
+    return rows
+
+
+def _merge_headers(rows: list) -> list:
+    """Two header rows ("Rainfall" / "mm") become one ("Rainfall mm"), so each column has one name to be spoken."""
+    if len(rows) >= 3 and not any(_is_number(c) for c in rows[0]) and not any(_is_number(c) for c in rows[1])             and any(_is_number(c) for c in rows[2]) and sum(1 for a, b in zip(rows[0], rows[1]) if a and b and a != b) >= 1:
+        merged = [(f"{a} {b}".strip() if a and b and a != b else (a or b)) for a, b in zip(rows[0], rows[1])]
+        return [merged] + rows[2:]
+    return rows
+
+
+def _table_element(table, text: str, bbox: list | None = None, cells: list | None = None) -> dict:
     return {
+        "cells": cells,
         "kind": "table",
         "text": text,
         "bbox": list(bbox) if bbox is not None else list(table.bbox),
@@ -397,10 +498,11 @@ def _detect_tables(page) -> list:
         found = page.find_tables()
         for table in found.tables:
             try:
-                text = _format_table_text(table.extract())
+                rows = table.extract()
+                text, cells = _format_table_text(rows), _clean_cells(rows)
             except Exception:
-                text = ""  # cell extraction is best-effort too -- row/col counts below still work either way
-            tables.append(_table_element(table, text))
+                text, cells = "", None  # cell extraction is best-effort too -- row/col counts below still work either way
+            tables.append(_table_element(table, text, cells=cells))
     except Exception:
         pass
 
@@ -423,7 +525,7 @@ def _detect_tables(page) -> list:
                 bbox = list(table.bbox)
             if any(_mostly_inside(bbox, e, 0.5) or _mostly_inside(e, bbox, 0.5) for e in existing):
                 continue
-            element = _table_element(table, _format_table_text(dense_rows), bbox)
+            element = _table_element(table, _format_table_text(dense_rows), bbox, cells=_clean_cells(dense_rows))
             element["row_count"], element["col_count"] = len(dense_rows), max(len(r) for r in dense_rows)
             tables.append(element)
             existing.append(bbox)
@@ -485,7 +587,7 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
                 continue  # absorbed into a detected table, narrated once as that table
 
             if block.get("type") == 0:
-                text = _block_text(block)
+                text = script_order.fix(_block_text(block))      # Sinhala/Tamil vowel signs stored in visual order
                 if not text:
                     continue
                 elements.append({
@@ -495,7 +597,8 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
                     "avg_font_size": _block_avg_font_size(block),
                     "bold_ratio": _block_bold_ratio(block),
                     "fonts": _block_font_names(block),
-                    "legacy_language": _block_legacy_language(block),
+                    # a font that maps its glyphs onto code points that are not letters is a legacy font in disguise
+                    "legacy_language": _block_legacy_language(block) or ("si" if broken_sinhala(text) else None),
                 })
             elif block.get("type") == 1:
                 elements.append({
@@ -582,13 +685,24 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
                 el["crop_path"] = crop_figure(page, el["bbox"], TEMP_DIR)
         link_captions(elements)
 
+        _mark_boxed(page, elements)
+
         # Human reading order: columns read column by column, full-width blocks splitting
         # the page into bands (see reading_order.py) -- not a bare top-edge sort, which
         # interleaves the two columns of a paper line by line.
         elements = order_reading(elements, page_width)
 
+        links = []                     # the PDF's own links: a contents entry to its page, "see page 12" (backlog item 23)
+        try:
+            for ln in page.get_links():
+                if ln.get("kind") == fitz.LINK_GOTO and ln.get("page", -1) >= 0 and ln.get("from") is not None:
+                    links.append({"bbox": list(ln["from"]), "to_page": int(ln["page"])})
+        except Exception:
+            pass
+
         extracted_data["pages"].append({
             "page_number": page_num,
+            "links": links,
             "image_path": str(image_path),
             "page_width": page_width,
             "page_height": page_height,

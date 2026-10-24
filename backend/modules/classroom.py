@@ -67,6 +67,7 @@ def _db() -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS announcements (ann_id TEXT PRIMARY KEY, class_id TEXT, text TEXT, created_at REAL, expires_at REAL);
         CREATE TABLE IF NOT EXISTS class_sessions (cs_id TEXT PRIMARY KEY, class_id TEXT, started REAL, ended REAL);
         CREATE TABLE IF NOT EXISTS settings (class_id TEXT, key TEXT, value TEXT, PRIMARY KEY (class_id, key));
+        CREATE TABLE IF NOT EXISTS objectives (obj_id TEXT PRIMARY KEY, doc_id TEXT, node_id TEXT, text TEXT, created_at REAL);
         """
     )
     _migrate(con)
@@ -278,6 +279,31 @@ def set_setting(class_id: str, key: str, value) -> None:
     _write("INSERT OR REPLACE INTO settings VALUES (?,?,?)", (class_id, key, str(value)))
 
 
+PREF_KEYS = {"rate": float, "contrast": bool, "size": int}
+
+
+def student_prefs(class_id: str, code: str) -> dict:
+    """A student's own speech rate, contrast and text size (so they follow the student to any device)."""
+    try:
+        return json.loads(setting(class_id, f"prefs:{code}", "{}"))
+    except ValueError:
+        return {}
+
+
+def set_student_prefs(class_id: str, code: str, raw: str) -> dict:
+    try:
+        given = json.loads(raw)
+    except ValueError:
+        raise ValueError("Settings must be JSON.")
+    clean = {k: PREF_KEYS[k](given[k]) for k in PREF_KEYS if k in given}
+    if "rate" in clean:
+        clean["rate"] = min(1.8, max(0.6, clean["rate"]))
+    if "size" in clean:
+        clean["size"] = min(2, max(0, clean["size"]))
+    set_setting(class_id, f"prefs:{code}", json.dumps(clean))
+    return clean
+
+
 def retention_days(class_id: str) -> int:
     return int(setting(class_id, "retention_days", DEFAULT_RETENTION_DAYS))
 
@@ -452,6 +478,7 @@ def apply_corrections(pages: list, fixes: list) -> list:
 # ---------- the readiness check ----------
 
 _SEVERITY_WEIGHT = {"blocker": 12, "major": 5, "minor": 1}
+LOW_OCR_CONFIDENCE = 75                  # mean word confidence (0-100) below which OCR text is flagged for checking
 
 
 def readiness(response: dict, fixes: list | None = None) -> dict:
@@ -503,6 +530,22 @@ def readiness(response: dict, fixes: list | None = None) -> dict:
             if kind in ("header", "body") and text and sum(ch.isalpha() for ch in text) < 0.4 * len(text) and len(text) > 8:
                 issue("major", p, i, el, "This text looks garbled (more symbols than letters): it may be misread.",
                       "Correct the text, or remove it if it is page decoration.")
+            elif not checked and (el.get("uncertain_words") or (el.get("ocr_confidence") or 100) < LOW_OCR_CONFIDENCE):
+                words = ", ".join(el.get("uncertain_words") or [])
+                issue("minor", p, i, el, "This text was read from an image, and some words may be wrong" + (f": {words}." if words else "."),
+                      "Listen to it and correct any misread words.")
+    # the same page scanned twice (or a repeated page in a compilation) confuses search and the student's sense of place
+    seen = {}
+    for page in pages:
+        words = " ".join((e.get("text") or "") for e in page["elements"] if e.get("type") in ("header", "body")).split()
+        if len(words) < 25:
+            continue
+        key = hashlib.sha1(" ".join(w.lower() for w in words).encode("utf-8")).hexdigest()
+        if key in seen:
+            issue("minor", page["page_number"], None, None, f"This page repeats page {seen[key] + 1} word for word.",
+                  "Check whether a page was scanned twice; students will hear the same text again.")
+        else:
+            seen[key] = page["page_number"]
     if pages and headings == 0:
         issue("major", 0, None, None, "No headings were found, so students cannot jump between sections.",
               "Mark the section titles as headings (correct their type).")
@@ -544,6 +587,58 @@ def tasks(doc_id: str, class_id: str | None = None) -> list:
     if class_id:
         return _rows("SELECT * FROM tasks WHERE doc_id = ? AND (class_id = ? OR class_id IS NULL) ORDER BY created_at", (doc_id, class_id))
     return _rows("SELECT * FROM tasks WHERE doc_id = ? ORDER BY created_at", (doc_id,))
+
+
+def tasks_for_student(doc_id: str, class_id: str, code: str) -> list:
+    """
+    The class's tasks in the order this student should meet them (backlog item 34). With adaptive order switched on
+    for the class, tasks not yet done come first, and among them the kinds this student has found hardest (lowest
+    share of attempts that succeeded, untried kinds counted as hard), so practice goes where it is needed. Off, the
+    teacher's own order is kept. Done tasks are kept at the end so a student can repeat them.
+    """
+    rows = tasks(doc_id, class_id)
+    if setting(class_id, "adaptive_tasks", "false") != "true":
+        return rows
+    attempts = _rows("SELECT a.task_id, a.success, t.kind FROM attempts a JOIN tasks t ON a.task_id = t.task_id "
+                     "WHERE a.code = ? AND t.doc_id = ?", (code, doc_id))
+    done = {a["task_id"] for a in attempts if a["success"]}
+    by_kind = {}
+    for a in attempts:
+        k = by_kind.setdefault(a["kind"], [0, 0])
+        k[0] += a["success"]
+        k[1] += 1
+    difficulty = lambda kind: (by_kind[kind][0] / by_kind[kind][1]) if kind in by_kind else 0.0   # noqa: E731
+    return sorted(rows, key=lambda t: (t["task_id"] in done, difficulty(t["kind"]), t["created_at"]))
+
+
+# ---------- learning objectives pinned to sections ----------
+
+def add_objective(doc_id: str, node_id: str, text: str) -> dict:
+    """A learning objective for the section a heading starts (or for one element): "Name the parts of a flower"."""
+    if not text.strip():
+        raise ValueError("An objective needs some text.")
+    obj = {"obj_id": _new_id(), "doc_id": doc_id, "node_id": node_id, "text": text.strip()[:300], "created_at": time.time()}
+    _write("INSERT INTO objectives VALUES (?,?,?,?,?)", tuple(obj.values()))
+    return obj
+
+
+def objectives(doc_id: str) -> list:
+    return _rows("SELECT * FROM objectives WHERE doc_id = ? ORDER BY created_at", (doc_id,))
+
+
+def delete_objective(obj_id: str) -> None:
+    _write("DELETE FROM objectives WHERE obj_id = ?", (obj_id,))
+
+
+def objectives_here(doc_id: str, graph, node_id: str | None) -> list:
+    """The objectives for where the student is: their section's (from its heading), else every objective of the book."""
+    rows = objectives(doc_id)
+    if not rows or graph is None or not node_id or graph.node(node_id) is None:
+        return rows
+    node = graph.node(node_id)
+    section = node_id if node["kind"] == "heading" else node.get("section")
+    here = [r for r in rows if r["node_id"] in (section, node_id)]
+    return here or rows
 
 
 def get_task(task_id: str):

@@ -43,7 +43,8 @@ def test_answers_come_from_the_scene_and_never_invent():
     assert pq.answer(SCENE, pq.parse("how many dogs"), "en") == "There are 3 dogs."
     assert pq.answer(SCENE, pq.parse("how many trees"), "en") == "Many trees."
     assert pq.answer(SCENE, pq.parse("is there an elephant"), "en") == "I didn't find an elephant in this picture."
-    assert pq.answer(SCENE, pq.parse("what colour is the ball"), "en") == "I can't tell colours in pictures yet."
+    # no colour was measured for the ball (scenes made before colours were kept): said to be unclear, never guessed
+    assert pq.answer(SCENE, pq.parse("what colour is the ball"), "en") == "I can't tell the colour of the ball for sure."
     assert pq.answer(SCENE, pq.parse("where are they"), "en") == "The place looks like a park."
     assert "kicking a ball" in pq.answer(SCENE, pq.parse("what is the boy doing"), "en")
     assert pq.answer({"subjects": [], "setting": None}, pq.parse("is there a dog"), "en") == "I don't have a description of this picture."

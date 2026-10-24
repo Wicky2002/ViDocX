@@ -188,6 +188,10 @@ def detect_vector_figures(page, elements: list, table_bboxes: list) -> list:
             "kind": "image", "text": "", "bbox": bbox, "avg_font_size": 0.0, "bold_ratio": 0.0,
             "vector": True, "inner_text": " ".join(t["text"].strip() for t in inner),
         }
+        # a flowchart or a bar chart drawn with vector paths is read exactly from the drawing (vector_reader.py)
+        from modules.artificial_retina import vector_reader
+        figure["flow"] = vector_reader.read_flowchart(page, bbox)
+        figure["chart"] = None if figure["flow"] else vector_reader.read_bar_chart(page, bbox)
         found.append((figure, inner))
     return found
 

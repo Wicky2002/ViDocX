@@ -232,6 +232,10 @@ def build_graph(pages: list) -> Graph:
                 "source": el.get("description_source") or "native", "region": el.get("region"),
                 "audio_index": None, "number": None, "section": None, "salience": 0.0,
             }
+            if el.get("math_text"):
+                node["math"] = el["math_text"]
+            if el.get("boxed"):
+                node["boxed"] = True                          # set apart in a frame (an activity box, a sidebar)
             if el.get("audio_url"):
                 node["audio_index"] = playable
                 playable += 1
@@ -242,12 +246,18 @@ def build_graph(pages: list) -> Graph:
             if kind == "figure":
                 if el.get("scene"):
                     node["scene"] = el["scene"]               # what the picture shows, for children's questions (picture_qa.py)
+                if el.get("flow"):
+                    node["flow"] = el["flow"]                 # a flowchart read from the drawing: steps and arrows
+                if el.get("chart"):
+                    node["chart"] = el["chart"]               # a bar chart read from the drawing: bars and values
                 for k, obj in enumerate(el.get("objects") or []):
                     g.nodes[f"{node_id}_o{k}"] = _object_node(node, f"{node_id}_o{k}", obj)
                     node["children"].append(f"{node_id}_o{k}")
     _link_sections(g)
     _link_captions(g)
     _link_mentions(g)
+    _link_pdf_links(g, pages)
+    _link_footnotes(g)
     _link_objects(g)
     from .retina import annotate_salience
     annotate_salience(g)
@@ -329,8 +339,115 @@ def _link_mentions(g: Graph) -> None:
                     g.edges.append((target, node_id, "mentioned_by"))
 
 
+def _link_pdf_links(g: Graph, pages: list) -> None:
+    """The PDF's own links (a contents entry, "see page 12"): from the node the link sits on to the first node of its page."""
+    for page in pages:
+        for ln in page.get("links") or []:
+            x0, y0, x1, y1 = ln["bbox"]
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            holders = [i for i in g.pages.get(page["page_number"], []) if _holds(g.nodes[i]["bbox"], cx, cy)]
+            targets = g.pages.get(ln.get("to_page"), [])
+            if not holders or not targets:
+                continue
+            src = min(holders, key=lambda i: (g.nodes[i]["bbox"][2] - g.nodes[i]["bbox"][0]) * (g.nodes[i]["bbox"][3] - g.nodes[i]["bbox"][1]))
+            if src != targets[0] and (src, targets[0], "links_to") not in g.edges:
+                g.edges.append((src, targets[0], "links_to"))
+                g.edges.append((targets[0], src, "linked_from"))
+
+
+_FOOT_MARK = re.compile(r"^\s*(\d{1,2}|[*†‡]|[¹²³⁴⁵⁶⁷⁸⁹])[\.\)]?\s+\S")
+_SUPERSCRIPT = {"1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹"}
+
+
+def _link_footnotes(g: Graph) -> None:
+    """
+    A note at the foot of a page ("1 Chlorophyll is ...") and the paragraph above it that carries its mark (a superscript
+    or a number stuck to a word, "chlorophyll1", or "*"): linked both ways, so a student can hear the note and go back.
+    """
+    for page_no, ids in g.pages.items():
+        notes = [i for i in ids if g.nodes[i]["kind"] == "paragraph" and g.nodes[i]["bbox"][1] >= 780
+                 and _FOOT_MARK.match(g.nodes[i]["text"] or "") and len((g.nodes[i]["text"] or "").split()) <= 80]
+        for note in notes:
+            mark = _FOOT_MARK.match(g.nodes[note]["text"]).group(1)
+            if mark.isdigit():
+                pattern = re.compile(rf"(?:[A-Za-z\)][{re.escape(mark)}]|{re.escape(_SUPERSCRIPT.get(mark, mark))})(?=[\s.,;:)]|$)")
+            else:
+                pattern = re.compile(re.escape(mark))
+            for i in ids:
+                if i == note or g.nodes[i]["kind"] not in ("paragraph", "heading", "table") or g.nodes[i]["bbox"][1] >= g.nodes[note]["bbox"][1]:
+                    continue
+                if pattern.search(g.nodes[i]["text"] or "") and (i, note, "footnote") not in g.edges:
+                    g.edges.append((i, note, "footnote"))
+                    g.edges.append((note, i, "footnote_of"))
+
+
 def _link_objects(g: Graph) -> None:
     for node_id, node in list(g.nodes.items()):
         for child in node.get("children", []):
             g.edges.append((node_id, child, "contains"))
             g.edges.append((child, node_id, "part_of"))
+
+
+# ---------- tables and lists, worked out when asked (so books processed earlier get them too) ----------
+
+def table_cells(node: dict) -> list | None:
+    """
+    A table node's cells as rows of strings: the grid kept at extraction ("cells"), or, for a book processed before
+    that was kept, rebuilt from the table's text ("a | b | c. d | e | f" or "key: value. key: value").
+    """
+    if node.get("cells"):
+        return node["cells"]
+    text = (node.get("text") or "").strip()
+    rows = [r.strip() for r in re.split(r"(?<=\S)\.\s+(?=\S)", text.rstrip(".")) if r.strip()]
+    if len(rows) >= 2 and all(" | " in r for r in rows):
+        return [[c.strip() for c in r.split(" | ")] for r in rows]
+    if len(rows) >= 2 and all(": " in r for r in rows):
+        return [r.split(": ", 1) for r in rows]
+    return None
+
+
+# "1." "2)" "(a)" "iv." "•" "-" at the start of a paragraph or line: an item of a list or a numbered step
+_ITEM_MARK = re.compile(r"^\s*(?:\(?(?:\d{1,2}|[a-hA-H]|[ivxIVX]{1,4})[\.\)]|[•▪●◦\-–*])\s+\S")
+_INLINE_ITEMS = re.compile(r"(?:^|\s)(\(?\d{1,2}[\.\)])\s+")
+
+
+def _inline_items(text: str) -> list:
+    """ "1. Mix the water. 2. Heat it. 3. Watch." inside one paragraph: the items, if they are numbered 1, 2, 3 ..."""
+    marks = list(_INLINE_ITEMS.finditer(text))
+    if len(marks) < 2:
+        return []
+    numbers = [int(re.sub(r"\D", "", m.group(1))) for m in marks]
+    if numbers != list(range(numbers[0], numbers[0] + len(numbers))):
+        return []
+    items = []
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+        items.append(text[m.end():end].strip())
+    return [it for it in items if it]
+
+
+def list_items(graph: "Graph", node_id: str):
+    """
+    (items, position) for the list or numbered steps the node belongs to: consecutive paragraphs on one page that each
+    start with a list mark, or numbered items inside one paragraph. items is [(node_id, text)]; position is the
+    0-based index of the node's own item (0 for items inside one paragraph). None when the node is in no list.
+    """
+    node = graph.node(node_id)
+    if not node or node["kind"] not in ("paragraph", "heading"):
+        return None
+    if not _ITEM_MARK.match(node.get("text") or ""):
+        inline = _inline_items(node.get("text") or "")
+        return ([(node_id, t) for t in inline], 0) if inline else None
+    ids = [i for i in graph.page_ids(node["page"]) if graph.node(i)["kind"] in ("paragraph", "heading")]
+    k = ids.index(node_id)
+    start = k
+    while start > 0 and _ITEM_MARK.match(graph.node(ids[start - 1]).get("text") or ""):
+        start -= 1
+    end = k
+    while end + 1 < len(ids) and _ITEM_MARK.match(graph.node(ids[end + 1]).get("text") or ""):
+        end += 1
+    run = ids[start:end + 1]
+    if len(run) < 2:
+        inline = _inline_items(node.get("text") or "")
+        return ([(node_id, t) for t in inline], 0) if inline else None
+    return [(i, graph.node(i)["text"]) for i in run], k - start

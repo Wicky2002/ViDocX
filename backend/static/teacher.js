@@ -118,6 +118,14 @@
     const data = await api("GET", "/api/v1/teacher/session");
     tell(data.spoken + (data.connected.length ? " Codes: " + data.connected.map((c) => c.code).join(", ") + "." : ""));
   }));
+  $("howIsItRunning").addEventListener("click", () => guarded(async () => {
+    const r = await fetch("/api/v1/health/metrics");
+    const m = await r.json();
+    const q = m.gpu_queue ? ` Waiting for the answer model: ${m.gpu_queue.waiting}.` : "";
+    $("metricsLine").textContent = `Turns: ${m.turns}; median ${m.median_seconds ?? "-"} s; 90% under ${m.p90_seconds ?? "-"} s; errors: ${m.errors_since_start}.` +
+      (m.gpu_free_gb !== undefined ? ` Graphics memory free: ${m.gpu_free_gb} GB.` : "") + q;
+    tell(m.spoken + q);
+  }));
   $("announceForm").addEventListener("submit", (e) => guarded(async () => {
     e.preventDefault();
     if (!$("announceText").value.trim()) return;
@@ -131,6 +139,21 @@
     const url = URL.createObjectURL(new Blob([await r.text()], { type: "text/html" }));
     window.open(url, "_blank");
     tell("The report has opened in a new tab.");
+  }));
+  $("adaptiveTasks").addEventListener("change", () => guarded(async () =>
+    tell((await api("POST", "/api/v1/teacher/settings/adaptive", { on: $("adaptiveTasks").checked })).spoken)));
+  $("packageForm").addEventListener("submit", (e) => guarded(async () => {
+    e.preventDefault();
+    const f = $("packageFile").files[0];
+    if (!f) { tell("Choose a package file first."); return; }
+    tell((await api("POST", "/api/v1/teacher/package", { file: f })).spoken);
+    loadBooks();
+  }));
+  $("addObjective").addEventListener("click", () => guarded(async () => {
+    const el = current();
+    if (!el || !$("objectiveText").value.trim()) return;
+    tell((await api("POST", `/api/v1/teacher/document/${encodeURIComponent(docId)}/objectives`, { node_id: el.node_id, text: $("objectiveText").value })).spoken);
+    $("objectiveText").value = "";
   }));
   $("retentionForm").addEventListener("submit", (e) => guarded(async () => {
     e.preventDefault();
@@ -155,7 +178,8 @@
     $("bookRows").innerHTML = library.map((d) => `<tr><td>${esc(d.title)}</td><td>${d.pages}</td><td>${assigned.has(d.doc_id) ? "Yes" : "No"}</td><td>
         <button type="button" data-review="${esc(d.doc_id)}">Review</button>
         <button type="button" class="secondary" data-${assigned.has(d.doc_id) ? "unassign" : "assign"}="${esc(d.doc_id)}" data-title="${esc(d.title)}">${assigned.has(d.doc_id) ? "Unassign" : "Assign to class"}</button>
-        <a href="/api/v1/document/${encodeURIComponent(d.doc_id)}/export.html" target="_blank" rel="noopener">Accessible copy</a></td></tr>`).join("")
+        <a href="/api/v1/document/${encodeURIComponent(d.doc_id)}/export.html" target="_blank" rel="noopener">Accessible copy</a>
+        <button type="button" class="secondary" data-package="${esc(d.doc_id)}">Save as package</button></td></tr>`).join("")
       || `<tr><td colspan="4" class="muted">No books processed yet.</td></tr>`;
   }
 
@@ -163,6 +187,16 @@
     const t = e.target;
     try {
       if (t.dataset.review) await openReview(t.dataset.review);
+      if (t.dataset.package) {
+        tell("Making the package…");
+        const r = await fetch(`/api/v1/teacher/document/${encodeURIComponent(t.dataset.package)}/package`, { headers: { "X-Teacher-Token": token } });
+        if (!r.ok) throw new Error("The package could not be made.");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(await r.blob());
+        a.download = `${t.dataset.package}.vidocx.zip`;
+        a.click();
+        tell("The package has been saved to your downloads.");
+      }
       if (t.dataset.assign) { const d = await api("POST", "/api/v1/teacher/assignments", { doc_id: t.dataset.assign, title: t.dataset.title }); tell(d.spoken); loadBooks(); }
       if (t.dataset.unassign) { await api("DELETE", `/api/v1/teacher/assignments/${encodeURIComponent(t.dataset.unassign)}`); tell("Unassigned."); loadBooks(); }
     } catch (err) { tell(err.message); }
@@ -264,7 +298,8 @@
     $("elInfo").textContent = `${el.node_id} · page ${el.page} · ${el.region || ""} · written by: ${el.teacher_checked ? "you" : el.source === "native" ? "the book itself" : "the computer (" + el.source + ")"}`;
     $("elType").value = el.type;
     $("elText").value = el.text || "";
-    $("elMachine").textContent = el.machine_text && el.machine_text !== el.text ? `The computer's version: ${el.machine_text}` : "";
+    $("elMachine").textContent = (el.machine_text && el.machine_text !== el.text ? `The computer's version: ${el.machine_text} ` : "") +
+      (el.uncertain_words && el.uncertain_words.length ? `Words the reader was unsure of: ${el.uncertain_words.join(", ")}.` : "");
     const prop = proposals.find((p) => p.node_id === el.node_id && p.field === "text");
     $("elProposal").classList.toggle("hidden", !prop);
     if (prop) {

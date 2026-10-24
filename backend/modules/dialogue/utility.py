@@ -44,8 +44,34 @@ _EN = [
     ("ssg.skim.kind", re.compile(r"^(?:(?:just|only) (?:the )?(?P<kind>figures|pictures|images|diagrams|tables|headings|equations)(?: on (?:this|the) page)?|"
                                  r"(?:(?:list|read|what are|what|which) )?(?:the |all )?(?:the )?(?P<kind2>figures|pictures|images|diagrams|tables|headings|equations)"
                                  r"(?: are)? on (?:this|the) page)$")),
+    ("ui.objectives", re.compile(r"^(?:what (?:should|do|must) (?:i|we) (?:learn|know)(?: here| in this (?:part|section|chapter|lesson))?|"
+                                 r"what (?:are|is) the (?:learning )?(?:objectives?|aims?|goals?)(?: here| of this (?:part|section|lesson))?)$")),
+    ("ssg.define", re.compile(r"^(?:where is|where are) (?P<term>.{2,40}?) (?:defined|explained|first explained)$|"
+                              r"^(?:find|go to|take me to|show me) (?:the )?(?:definition|meaning) of (?P<term2>.{2,40})$")),
+    ("ssg.math.read", re.compile(r"^read (?:me )?(?:the |this )?(?:whole )?(?:equation|formula|sum)$")),
+    ("ssg.math.enter", re.compile(r"^(?:read (?:the |this )?(?:equation|formula) (?:term by term|part by part|slowly)|(?:explore|go inside|go into) (?:the |this )?(?:equation|formula))$")),
+    ("ssg.flow.next", re.compile(r"^(?:what happens next|what comes next|then what|and then)$")),
+    ("ssg.flow.follow", re.compile(r"^follow (?:the )?(?P<label>yes|no|true|false|[a-z]{2,12})(?: branch| path| arrow| way)?$|^(?:if|go|take|choose) (?:the )?(?P<label2>yes|no)(?: branch| path)?$")),
+    ("ssg.flow.end", re.compile(r"^where does (?:it|this|the (?:flowchart|process|chart)) (?:end|finish|stop)$")),
+    ("ssg.flow.start", re.compile(r"^where does (?:it|this|the (?:flowchart|process)) (?:start|begin)$|^(?:go to|back to) the start$")),
+    ("ssg.flow.choices", re.compile(r"^what are the (?:choices|options|branches)$")),
+    ("ssg.chart.max", re.compile(r"^which (?:bar|one|value) is (?:the )?(?:highest|tallest|biggest|largest|longest|most)$")),
+    ("ssg.chart.min", re.compile(r"^which (?:bar|one|value) is (?:the )?(?:lowest|shortest|smallest|least)$")),
+    ("ssg.chart.read", re.compile(r"^read (?:me )?(?:the |all the )?(?:chart|bars|values|graph)$")),
+    ("ssg.link", re.compile(r"^(?:follow|open|go to|take me to) (?:the |this )?(?:link|linked page)$")),
+    ("ssg.footnote", re.compile(r"^(?:read|go to|open|what does|what is in) (?:the |this )?(?:foot ?note|note at the bottom)(?: say)?$")),
+    ("ssg.table.row", re.compile(r"^(?:read|say)(?: me)? (?:this|the|that|the whole) row$")),
+    ("ssg.table.col", re.compile(r"^(?:read|say)(?: me)? (?:this|the|that|the whole) column$")),
+    ("ssg.table.cell", re.compile(r"^(?:go to |take me to |move to )?(?:row (?P<row>\d+|[a-z]+))?(?:,? ?(?:and )?column (?P<col>\d+|[a-z]+))?$")),
+    ("ssg.table.enter", re.compile(r"^(?:go |step |take me )?(?:inside|into) (?:the |this )?table$|^(?:enter|explore) (?:the |this )?table$")),
+    ("ssg.list.next", re.compile(r"^(?:the )?(?:next|following) (?:step|item|point)$")),
+    ("ssg.list.prev", re.compile(r"^(?:the )?(?:previous|last|earlier) (?:step|item|point)$")),
+    ("ssg.list.count", re.compile(r"^how many (?:steps|items|points)(?: are there)?(?: in (?:this|the) list)?$")),
+    ("ssg.list.read", re.compile(r"^(?:read|list|say|tell me)(?: me)?(?: all)? the (?:steps|items|points|list)$")),
     ("ui.rate.slower", re.compile(r"^(?:(?:speak|talk|read|go)\s+)?(?:a (?:bit|little) |much )?(?:slower|more slowly)$|^slow(?: it)? down$")),
     ("ui.rate.faster", re.compile(r"^(?:(?:speak|talk|read|go)\s+)?(?:a (?:bit|little) |much )?(?:faster|more quickly|quicker)$|^speed(?: it)? up$")),
+    ("ui.replay", re.compile(r"^(?:replay|play (?:it|that|this|that part|this part) again|read (?:that|this|the) (?:part|paragraph) again|"
+                             r"start (?:this|that|the) (?:part|paragraph) again|from the start of (?:this|the) part)$")),
     ("ui.rate.normal", re.compile(r"^(?:(?:speak|talk|read)\s+(?:at\s+)?)?(?:the\s+)?(?:normal|regular|usual|default) speed$")),
     ("ui.spell", re.compile(r"^(?:how do you |how to |can you )?spell(?: out)?(?: the word)? (?P<word>[^\s]+)$")),
     ("answer.where", re.compile(r"^(?:where is (?:that|this|it) in the (?:book|text|page)|show me where(?: that is| it is| it says(?: that)?)?(?: in the book)?|"
@@ -103,6 +129,38 @@ def match(text: str, context: dict | None = None) -> dict | None:
 def _decide(intent: str, groups: dict, context: dict) -> dict | None:
     if intent.startswith("answer.") and not context.get("has_answer"):
         return None
+    if intent == "ui.objectives":
+        return {"intent": "ui.objectives", "op": None}
+    if intent == "ssg.define":
+        term = (groups.get("term") or groups.get("term2") or "").strip()
+        term = re.sub(r"^(?:the|a|an) ", "", term)
+        return {"intent": "ssg.define", "op": {"op": "define", "term": term}}
+    if intent.startswith("ssg.math."):
+        return {"intent": "ssg.math", "op": {"op": "math_" + intent.rsplit(".", 1)[1]}}
+    if intent.startswith("ssg.flow."):
+        what = intent.rsplit(".", 1)[1]
+        if what == "follow":
+            label = groups.get("label") or groups.get("label2")
+            if label in ("the", "back", "to", "up", "down", "left", "right", "inside", "into", "there", "home"):
+                return None                                # "go back", "go up": not a branch
+            return {"intent": "ssg.flow", "op": {"op": "flow_next", "label": label}}
+        return {"intent": "ssg.flow", "op": {"op": {"next": "flow_next", "end": "flow_end", "start": "flow_start", "choices": "flow_choices"}[what]}}
+    if intent.startswith("ssg.chart."):
+        return {"intent": "ssg.chart", "op": {"op": "chart_" + intent.rsplit(".", 1)[1]}}
+    if intent == "ssg.link":
+        return {"intent": intent, "op": {"op": "relation", "rel": "links_to"}}
+    if intent == "ssg.footnote":
+        return {"intent": intent, "op": {"op": "relation", "rel": "footnote"}}
+    if intent.startswith("ssg.table."):
+        what = intent.rsplit(".", 1)[1]
+        if what == "cell":
+            row, col = _number(groups.get("row")), _number(groups.get("col"))
+            if row is None and col is None:
+                return None
+            return {"intent": "ssg.table", "op": {"op": "table_cell", "row": row, "col": col}}
+        return {"intent": "ssg.table", "op": {"op": {"row": "table_row", "col": "table_col", "enter": "table_enter"}[what]}}
+    if intent.startswith("ssg.list."):
+        return {"intent": "ssg.list", "op": {"op": "list_" + intent.rsplit(".", 1)[1]}}
     if intent == "ssg.back":
         return {"intent": intent, "op": {"op": "back"}}
     if intent == "ssg.bookmark":
@@ -117,11 +175,23 @@ def _decide(intent: str, groups: dict, context: dict) -> dict | None:
         return {"intent": "ssg.overview", "op": {"op": "overview", "level": intent.rsplit(".", 1)[1]}}
     if intent == "ssg.skim.kind":
         return {"intent": "ssg.skim", "op": {"op": "skim", "kind": _KIND_PLURALS[groups.get("kind") or groups["kind2"]]}}
+    if intent == "ui.replay":
+        return {"intent": "ui.replay", "op": None}
     if intent.startswith("ui.rate."):
         return {"intent": "ui.rate", "op": None, "extra": {"rate": intent.rsplit(".", 1)[1]}}
     if intent == "ui.spell":
         return {"intent": intent, "op": None, "extra": {"word": groups["word"].strip(" .,!?\"'“”")}}
     return {"intent": intent, "op": None}
+
+
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                 "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "last": None}
+
+
+def _number(word):
+    if word is None:
+        return None
+    return int(word) if word.isdigit() else _NUMBER_WORDS.get(word)
 
 
 def spell(word: str) -> str:

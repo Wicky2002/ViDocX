@@ -85,6 +85,11 @@ RATE_SET = {
     "faster": {"en": "Speaking faster.", "si": "ඉක්මනින් කියනවා.", "ta": "வேகமாகப் பேசுகிறேன்."},
     "normal": {"en": "Speaking at normal speed.", "si": "සාමාන්‍ය වේගයෙන් කියනවා.", "ta": "சாதாரண வேகத்தில் பேசுகிறேன்."},
 }
+OBJECTIVES = {"en": "Your teacher's aims for this part:", "si": "මෙම කොටස සඳහා ඔබේ ගුරුවරයාගේ අරමුණු:", "ta": "இந்தப் பகுதிக்கான உங்கள் ஆசிரியரின் நோக்கங்கள்:"}
+NO_OBJECTIVES = {"en": "Your teacher has not set any aims for this book yet.", "si": "ඔබේ ගුරුවරයා මෙම පොත සඳහා තවම අරමුණු සකසා නැත.",
+                 "ta": "உங்கள் ஆசிரியர் இந்தப் புத்தகத்திற்கு இன்னும் நோக்கங்களை அமைக்கவில்லை."}
+IN_BOOK = {"en": "In {title}.", "si": "{title} තුළ.", "ta": "{title} இல்."}
+REPLAYING = {"en": "Again from the start of this part.", "si": "මෙම කොටසේ මුල සිට නැවත.", "ta": "இந்தப் பகுதியின் தொடக்கத்திலிருந்து மீண்டும்."}
 NO_ANSWER_YET = {"en": "Ask me a question about the book first.", "si": "පළමුව පොත ගැන ප්‍රශ්නයක් අසන්න.", "ta": "முதலில் புத்தகம் பற்றி ஒரு கேள்வி கேளுங்கள்."}
 PASSAGE_SAYS = {"en": "The whole passage says", "si": "සම්පූර්ණ කොටසේ සඳහන් වන්නේ", "ta": "முழுப் பகுதியில் உள்ளது"}
 ANSWER_ON_PAGE = {"en": "That was on page {page}.", "si": "එය පිටුව {page} හි විය.", "ta": "அது பக்கம் {page} இல் இருந்தது."}

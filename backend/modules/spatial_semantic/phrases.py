@@ -153,3 +153,69 @@ WHY_REFERS = {"en": "The part you were on mentions it.", "si": "ඔබ සිට
 WHY_MENTIONED_BY = {"en": "This part talks about what you were on.", "si": "මෙම කොටස ඔබ සිටි දේ ගැන කියයි.", "ta": "இந்தப் பகுதி நீங்கள் இருந்ததைப் பற்றிப் பேசுகிறது."}
 NO_MENTIONED_BY = {"en": "No part of the text points to this.", "si": "පාඨයේ කිසිම කොටසක් මෙයට යොමු නොකරයි.", "ta": "உரையின் எந்தப் பகுதியும் இதைக் குறிப்பிடவில்லை."}
 NONE_OF_KIND = {"en": "There is no {kind} on this page.", "si": "මෙම පිටුවේ {kind} නැත.", "ta": "இந்தப் பக்கத்தில் {kind} இல்லை."}
+
+
+# Moving inside a table, cell by cell (backlog item 7).
+TABLE_INSIDE = {"en": "Inside the table: {rows} rows and {cols} columns.", "si": "වගුව තුළ: පේළි {rows} ක් සහ තීරු {cols} ක්.",
+                "ta": "அட்டவணையின் உள்ளே: {rows} வரிசைகள், {cols} நெடுவரிசைகள்."}
+ROW_WORD = {"en": "Row", "si": "පේළිය", "ta": "வரிசை"}
+COLUMN_WORD = {"en": "Column", "si": "තීරුව", "ta": "நெடுவரிசை"}
+EMPTY_CELL = {"en": "empty", "si": "හිස්", "ta": "காலி"}
+TABLE_EDGE = {"en": "That is the edge of the table.", "si": "එය වගුවේ කෙළවරයි.", "ta": "அது அட்டவணையின் விளிம்பு."}
+LEFT_TABLE = {"en": "Back out of the table.", "si": "වගුවෙන් පිටතට.", "ta": "அட்டவணையிலிருந்து வெளியே."}
+NOT_IN_TABLE = {"en": "You are not inside a table. Go to a table and say go inside.", "si": "ඔබ වගුවක් තුළ නැත. වගුවකට ගොස් ඇතුළට යන්න කියන්න.",
+                "ta": "நீங்கள் அட்டவணையின் உள்ளே இல்லை. ஒரு அட்டவணைக்குச் சென்று உள்ளே போ என்று சொல்லுங்கள்."}
+NO_CELLS = {"en": "The rows and columns of this table could not be read.", "si": "මෙම වගුවේ පේළි සහ තීරු කියවිය නොහැකි විය.",
+            "ta": "இந்த அட்டவணையின் வரிசைகளையும் நெடுவரிசைகளையும் படிக்க முடியவில்லை."}
+CELL_POSITION = {"en": "Row {r} of {rows}, column {c} of {cols}.", "si": "පේළි {rows} න් {r}, තීරු {cols} න් {c}.",
+                 "ta": "{rows} வரிசைகளில் {r}, {cols} நெடுவரிசைகளில் {c}."}
+IN_TABLE_ON_PAGE = {"en": "In the table on page {page}.", "si": "පිටුව {page} හි වගුව තුළ.", "ta": "பக்கம் {page} இல் உள்ள அட்டவணையில்."}
+
+# Lists and numbered steps (backlog item 25).
+LIST_COUNT = {"en": "This list has {n} items.", "si": "මෙම ලැයිස්තුවේ අයිතම {n} ක් ඇත.", "ta": "இந்தப் பட்டியலில் {n} உருப்படிகள் உள்ளன."}
+LIST_ITEM = {"en": "Item {i} of {n}:", "si": "{n} න් {i} වන අයිතමය:", "ta": "{n} இல் {i} ஆம் உருப்படி:"}
+NO_LIST = {"en": "There is no list or set of steps here.", "si": "මෙහි ලැයිස්තුවක් හෝ පියවර නැත.", "ta": "இங்கு பட்டியல் அல்லது படிகள் இல்லை."}
+END_OF_LIST = {"en": "That is the last item in the list.", "si": "එය ලැයිස්තුවේ අවසාන අයිතමයයි.", "ta": "அது பட்டியலின் கடைசி உருப்படி."}
+START_OF_LIST = {"en": "That is the first item in the list.", "si": "එය ලැයිස්තුවේ පළමු අයිතමයයි.", "ta": "அது பட்டியலின் முதல் உருப்படி."}
+
+
+# Links and footnotes (backlog items 11 and 23).
+NO_LINK = {"en": "There is no link here.", "si": "මෙහි සබැඳියක් නැත.", "ta": "இங்கு இணைப்பு இல்லை."}
+NO_FOOTNOTE = {"en": "There is no footnote here.", "si": "මෙහි පාද සටහනක් නැත.", "ta": "இங்கு அடிக்குறிப்பு இல்லை."}
+WHY_LINK = {"en": "The link you were on leads here.", "si": "ඔබ සිටි සබැඳිය මෙතැනට යොමු කරයි.", "ta": "நீங்கள் இருந்த இணைப்பு இங்கே அழைத்து வருகிறது."}
+FOOTNOTE_LABEL = {"en": "Footnote", "si": "පාද සටහන", "ta": "அடிக்குறிப்பு"}
+
+
+# Flowcharts and bar charts read from the drawing (backlog items 1 and 9).
+FLOW_AT = {"en": "Step: “{text}”.", "si": "පියවර: “{text}”.", "ta": "படி: “{text}”."}
+FLOW_START = {"en": "The flowchart starts at “{text}”.", "si": "ගැලීම් සටහන ආරම්භ වන්නේ “{text}” හිදී.", "ta": "பாய்வுப்படம் “{text}” இல் தொடங்குகிறது."}
+FLOW_NEXT_ONE = {"en": "Next: “{text}”.", "si": "ඊළඟට: “{text}”.", "ta": "அடுத்து: “{text}”."}
+FLOW_CHOICES = {"en": "This is a choice: {options}. Say follow and the answer, for example follow yes.",
+                "si": "මෙය තේරීමකි: {options}. උදාහරණයක් ලෙස ඔව් අනුගමනය කරන්න කියන්න.",
+                "ta": "இது ஒரு தேர்வு: {options}. உதாரணமாக ஆம் என்பதைப் பின்பற்று என்று சொல்லுங்கள்."}
+FLOW_OPTION = {"en": "{label} goes to “{text}”", "si": "{label} නම් “{text}” වෙත", "ta": "{label} என்றால் “{text}”"}
+FLOW_END = {"en": "This is the end of the flowchart.", "si": "මෙය ගැලීම් සටහනේ අවසානයයි.", "ta": "இது பாய்வுப்படத்தின் முடிவு."}
+FLOW_ENDS = {"en": "The flowchart ends at {ends}.", "si": "ගැලීම් සටහන අවසන් වන්නේ {ends} හිදී.", "ta": "பாய்வுப்படம் {ends} இல் முடிகிறது."}
+FLOW_NO_BRANCH = {"en": "There is no “{label}” branch here. {options}.", "si": "මෙහි “{label}” ශාඛාවක් නැත. {options}.",
+                  "ta": "இங்கு “{label}” கிளை இல்லை. {options}."}
+NOT_A_FLOWCHART = {"en": "This is not a flowchart I can follow.", "si": "මෙය මට අනුගමනය කළ හැකි ගැලීම් සටහනක් නොවේ.",
+                   "ta": "இது நான் பின்பற்றக்கூடிய பாய்வுப்படம் அல்ல."}
+NOT_A_CHART = {"en": "This is not a chart I can read bar by bar.", "si": "මෙය මට තීරුවෙන් තීරුව කියවිය හැකි ප්‍රස්ථාරයක් නොවේ.",
+               "ta": "இது நான் பட்டை பட்டையாகப் படிக்கக்கூடிய வரைபடம் அல்ல."}
+CHART_BAR = {"en": "Bar {i} of {n}: {label}, {value}.", "si": "තීරු {n} න් {i}: {label}, {value}.", "ta": "{n} பட்டைகளில் {i}: {label}, {value}."}
+CHART_MAX = {"en": "The highest is {label}, at {value}.", "si": "ඉහළම {label}, {value}.", "ta": "மிக உயர்ந்தது {label}, {value}."}
+CHART_MIN = {"en": "The lowest is {label}, at {value}.", "si": "පහළම {label}, {value}.", "ta": "மிகக் குறைந்தது {label}, {value}."}
+CHART_NO_VALUES = {"en": "no value shown", "si": "අගයක් නැත", "ta": "மதிப்பு இல்லை"}
+
+
+# Equations term by term (backlog item 8).
+EQUATION_TERM = {"en": "Part {i} of {n}: {term}.", "si": "කොටස් {n} න් {i}: {term}.", "ta": "{n} பகுதிகளில் {i}: {term}."}
+EQUATION_WHOLE = {"en": "The equation: {all}.", "si": "සමීකරණය: {all}.", "ta": "சமன்பாடு: {all}."}
+NO_EQUATION = {"en": "There is no equation here that I can read term by term.", "si": "පදයෙන් පදය කියවිය හැකි සමීකරණයක් මෙහි නැත.",
+               "ta": "இங்கு பகுதி பகுதியாகப் படிக்கக்கூடிய சமன்பாடு இல்லை."}
+END_OF_EQUATION = {"en": "That is the end of the equation.", "si": "එය සමීකරණයේ අවසානයයි.", "ta": "அது சமன்பாட்டின் முடிவு."}
+START_OF_EQUATION = {"en": "That is the start of the equation.", "si": "එය සමීකරණයේ ආරම්භයයි.", "ta": "அது சமன்பாட்டின் தொடக்கம்."}
+IN_A_BOX = {"en": "in a box,", "si": "කොටුවක් තුළ,", "ta": "ஒரு பெட்டியில்,"}
+DEFINED_ON = {"en": "Defined on page {page}:", "si": "අර්ථ දක්වා ඇත්තේ පිටුව {page} හි:", "ta": "பக்கம் {page} இல் வரையறுக்கப்பட்டுள்ளது:"}
+NO_DEFINITION = {"en": "I couldn't find where “{term}” is defined in this book.", "si": "“{term}” මෙම පොතේ අර්ථ දක්වා ඇති තැන හමු නොවීය.",
+                 "ta": "“{term}” இந்தப் புத்தகத்தில் எங்கே வரையறுக்கப்பட்டுள்ளது என்று கிடைக்கவில்லை."}

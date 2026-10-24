@@ -14,6 +14,7 @@ document session. Parsing what a person SAYS into an op is a separate job (the d
 """
 from . import phrases as ph
 from . import retina
+from .graph import list_items, table_cells
 
 
 HISTORY_LENGTH = 20          # places "go back" can return to
@@ -41,7 +42,8 @@ def _where_text(graph, node_id: str, lang: str) -> str:
         figure = graph.node(node["parent"])
         return f"{ph.pick(ph.INSIDE_FIGURE, lang)} {retina.object_label(node, lang)}. {ph.pick(ph.PAGE_WORD, lang)} {figure['page'] + 1}."
     region = ph.pick(ph.REGION[retina.region_of(node["bbox"])], lang)
-    text = f"{ph.pick(ph.PAGE_WORD, lang)} {node['page'] + 1}. {region}: {retina.describe(graph, node_id, lang)}."
+    boxed = f"{ph.pick(ph.IN_A_BOX, lang)} " if node.get("boxed") else ""
+    text = f"{ph.pick(ph.PAGE_WORD, lang)} {node['page'] + 1}. {region}: {boxed}{retina.describe(graph, node_id, lang)}."
     if node.get("section") and node["kind"] != "heading":
         text += f" {ph.pick(ph.UNDER_SECTION, lang)} “{graph.node(node['section'])['label']}”."
     return text
@@ -74,6 +76,9 @@ def apply(graph, state: dict, op: dict, lang: str = "en") -> dict:
     """
     result = _apply(graph, state, op, lang)
     before = state.get("node")
+    if result["moved"] and op.get("op") != "table_enter":
+        for key in ("cell", "item", "flow_at", "flow_trail", "bar", "term"):
+            result["state"].pop(key, None)              # a table cell, list item, flowchart step or bar belongs to the node that was left
     if result["moved"] and before and op.get("op") != "back":
         history = [n for n in state.get("history", []) if n != before] + [before]
         result["state"]["history"] = history[-HISTORY_LENGTH:]
@@ -99,6 +104,27 @@ def _apply(graph, state: dict, op: dict, lang: str = "en") -> dict:
         state = {**state, "node": here}
         if kind in ("where", "describe", "around"):
             return _result(graph, state, kind, _where_text(graph, here, lang), here)
+
+    node_here = graph.node(here)
+    in_flow = state.get("flow_at") is not None and node_here.get("flow")
+    in_chart = state.get("bar") is not None and node_here.get("chart")
+    if kind.startswith("flow_") or (in_flow and kind in ("move", "step", "exit", "where", "describe", "around", "list_next", "list_prev", "back")) \
+            or (kind == "enter" and node_here.get("flow")):
+        return _flow(graph, state, here, op, lang)
+    if kind.startswith("chart_") or (in_chart and kind in ("move", "step", "exit", "where", "describe")) or (kind == "enter" and node_here.get("chart")):
+        return _chart(graph, state, here, op, lang)
+    if kind == "define":
+        return _define(graph, state, here, op, lang)
+    in_math = state.get("term") is not None
+    if kind in ("math_read", "math_enter") or (in_math and kind in ("move", "step", "exit", "where", "describe", "list_next", "list_prev")) \
+            or (kind == "enter" and node_here["kind"] == "equation"):
+        return _math(graph, state, here, op, lang)
+    in_table = state.get("cell") is not None and graph.node(here)["kind"] == "table"
+    if kind in ("table_row", "table_col", "table_cell", "table_enter") or (in_table and kind in ("move", "exit", "where", "describe", "around")) \
+            or (kind == "enter" and graph.node(here)["kind"] == "table"):
+        return _table(graph, state, here, op, lang)
+    if kind in ("list_next", "list_prev", "list_count", "list_read"):
+        return _list(graph, state, here, op, lang)
 
     if kind == "where":
         position = _position_on_page(graph, here, lang)
@@ -201,10 +227,15 @@ def _apply(graph, state: dict, op: dict, lang: str = "en") -> dict:
             return _result(graph, state, kind, _where_text(graph, target, lang), target)
         targets = graph.related(here, rel)
         if not targets:
-            empty = {"caption": ph.NO_CAPTION, "refers_to": ph.NO_REFERENCE, "mentioned_by": ph.NO_MENTIONED_BY}.get(rel, ph.NO_SUCH)
+            empty = {"caption": ph.NO_CAPTION, "refers_to": ph.NO_REFERENCE, "mentioned_by": ph.NO_MENTIONED_BY,
+                     "links_to": ph.NO_LINK, "footnote": ph.NO_FOOTNOTE}.get(rel, ph.NO_SUCH)
             return _result(graph, state, kind, ph.pick(empty, lang), here)
         # following a link says why the finger landed here, so the jump is not a surprise ("go back" returns)
-        why = {"refers_to": ph.WHY_REFERS, "mentioned_by": ph.WHY_MENTIONED_BY}.get(rel)
+        if rel == "footnote":
+            # the note itself is what the student wants to hear; "go back" returns to where its mark is
+            note = graph.node(targets[0])
+            return _result(graph, state, kind, f"{ph.pick(ph.FOOTNOTE_LABEL, lang)}: {ph.quote(note['text'], 60)}.", targets[0])
+        why = {"refers_to": ph.WHY_REFERS, "mentioned_by": ph.WHY_MENTIONED_BY, "links_to": ph.WHY_LINK}.get(rel)
         return _result(graph, state, kind, _where_text(graph, targets[0], lang) + (f" {ph.pick(why, lang)}" if why else ""), targets[0])
 
     if kind == "page":
@@ -305,3 +336,289 @@ def _bookmark(graph, state: dict, here: str, op: dict, lang: str) -> dict:
         if name is None:
             return _result(graph, state, kind, ph.pick(ph.NO_SUCH_BOOKMARK, lang).format(name=op.get("name")), here)
     return _result(graph, state, kind, f"{name}. {_where_text(graph, live[name], lang)}", live[name])
+
+
+# ---------- inside a table: cell by cell, with the headers said ----------
+
+_STEP = {"left": (0, -1), "right": (0, 1), "up": (-1, 0), "down": (1, 0)}
+
+
+def _cell_text(cells: list, r: int, c: int, lang: str) -> str:
+    """ "March, Rainfall (mm): 120": the row's first cell and the column's header name the cell, then its value."""
+    row = cells[r]
+    value = row[c] if c < len(row) and row[c] else ph.pick(ph.EMPTY_CELL, lang)
+    row_label = row[0] if c > 0 and row and row[0] else f"{ph.pick(ph.ROW_WORD, lang)} {r + 1}"
+    col_label = cells[0][c] if r > 0 and c < len(cells[0]) and cells[0][c] else f"{ph.pick(ph.COLUMN_WORD, lang)} {c + 1}"
+    return f"{row_label}, {col_label}: {value}"
+
+
+def _table(graph, state: dict, here: str, op: dict, lang: str) -> dict:
+    kind = op["op"]
+    node = graph.node(here)
+    if node["kind"] != "table":
+        if kind == "table_enter":
+            # "explore the table": the table on this page (else the next one), then inside it
+            page_tables = [i for i in graph.page_ids(node["page"]) if graph.node(i)["kind"] == "table"]
+            ahead = [i for i in graph.order[graph.order.index(here) + 1:] if graph.node(i)["kind"] == "table"] if here in graph.order else []
+            target = (page_tables or ahead or [None])[0]
+            if target is None:
+                return _result(graph, state, kind, ph.pick(ph.NOT_IN_TABLE, lang), here)
+            inner = _table(graph, {**state, "node": target, "cell": None}, target, {"op": "enter"}, lang)
+            return {**inner, "moved": True, "state": {**inner["state"], "node": target}}
+        return _result(graph, state, kind, ph.pick(ph.NOT_IN_TABLE, lang), here)
+    cells = table_cells(node)
+    if not cells:
+        return _result(graph, state, kind, ph.pick(ph.NO_CELLS, lang), here)
+    rows, cols = len(cells), max(len(r) for r in cells)
+    cell = state.get("cell")
+    entering = cell is None or kind in ("enter", "table_enter")
+    r, c = ((1 if rows > 1 else 0), 0) if entering else tuple(cell)
+    pos = ph.pick(ph.CELL_POSITION, lang)
+    if kind in ("enter", "table_enter"):
+        text = f"{ph.pick(ph.TABLE_INSIDE, lang).format(rows=rows, cols=cols)} {_cell_text(cells, r, c, lang)}."
+    elif kind == "move":
+        dr, dc = _STEP[op["dir"]]
+        nr, nc = r + dr, c + dc
+        if not (0 <= nr < rows and 0 <= nc < cols):
+            return _result(graph, {**state, "cell": [r, c]}, kind, ph.pick(ph.TABLE_EDGE, lang), here)
+        r, c = nr, nc
+        text = f"{_cell_text(cells, r, c, lang)}."
+    elif kind == "exit":
+        out = {k: v for k, v in state.items() if k != "cell"}
+        return _result(graph, out, kind, f"{ph.pick(ph.LEFT_TABLE, lang)} {_where_text(graph, here, lang)}", here)
+    elif kind == "where":
+        text = (f"{ph.pick(ph.IN_TABLE_ON_PAGE, lang).format(page=node['page'] + 1)} {_cell_text(cells, r, c, lang)}. "
+                f"{pos.format(r=r + 1, rows=rows, c=c + 1, cols=cols)}")
+    elif kind == "table_row":
+        row = cells[r]
+        parts = [f"{cells[0][j]}: {v}" if r > 0 and j < len(cells[0]) and cells[0][j] and j > 0 else v for j, v in enumerate(row) if v]
+        text = f"{ph.pick(ph.ROW_WORD, lang)} {r + 1}: " + "; ".join(parts) + "."
+    elif kind == "table_col":
+        head = cells[0][c] if c < len(cells[0]) and cells[0][c] else ""
+        parts = [f"{cells[i][0]}: {cells[i][c]}" if c > 0 and cells[i][0] else cells[i][c]
+                 for i in range(1 if head else 0, rows) if c < len(cells[i]) and cells[i][c]]
+        text = f"{ph.pick(ph.COLUMN_WORD, lang)} {c + 1}{', ' + head if head else ''}: " + "; ".join(parts) + "."
+    elif kind == "table_cell":
+        nr = (op.get("row") or (r + 1)) - 1
+        nc = (op.get("col") or (c + 1)) - 1
+        if not (0 <= nr < rows and 0 <= nc < cols):
+            return _result(graph, {**state, "cell": [r, c]}, kind, ph.pick(ph.TABLE_EDGE, lang), here)
+        r, c = nr, nc
+        text = f"{_cell_text(cells, r, c, lang)}. {pos.format(r=r + 1, rows=rows, c=c + 1, cols=cols)}"
+    else:                                                 # describe / around while inside: the cell and where it is
+        text = f"{_cell_text(cells, r, c, lang)}. {pos.format(r=r + 1, rows=rows, c=c + 1, cols=cols)}"
+    return _result(graph, {**state, "cell": [r, c]}, kind, text, here)
+
+
+# ---------- lists and numbered steps ----------
+
+import re as _re
+_MARK = _re.compile(r"^\s*(?:\(?(?:\d{1,2}|[a-hA-H]|[ivxIVX]{1,4})[\.\)]|[•▪●◦\-–*])\s+")
+
+
+def _item_text(text: str) -> str:
+    return _MARK.sub("", text or "", count=1)
+
+
+def _list(graph, state: dict, here: str, op: dict, lang: str) -> dict:
+    kind = op["op"]
+    found = list_items(graph, here)
+    if found is None:
+        if kind == "list_next" and here in graph.order:
+            # "next step" away from any list: the first list after the finger
+            for n in graph.order[graph.order.index(here) + 1:]:
+                ahead = list_items(graph, n)
+                if ahead:
+                    items, _ = ahead
+                    first = items[0][0]
+                    text = f"{ph.pick(ph.LIST_ITEM, lang).format(i=1, n=len(items))} {ph.quote(_item_text(items[0][1]))}."
+                    return _result(graph, {**state, "item": 0}, kind, text, first)
+        return _result(graph, state, kind, ph.pick(ph.NO_LIST, lang), here)
+    items, pos = found
+    inline = len(items) > 1 and all(nid == here for nid, _ in items)
+    if inline:
+        pos = state.get("item", -1 if kind == "list_next" else 0)
+    n = len(items)
+    if kind == "list_count":
+        return _result(graph, state, kind, ph.pick(ph.LIST_COUNT, lang).format(n=n), here)
+    if kind == "list_read":
+        return _result(graph, state, kind, " ".join(f"{i + 1}. {ph.quote(_item_text(t), 25)}." for i, (_, t) in enumerate(items)), here)
+    step = 1 if kind == "list_next" else -1
+    new = pos + step
+    if not 0 <= new < n:
+        return _result(graph, state, kind, ph.pick(ph.END_OF_LIST if step > 0 else ph.START_OF_LIST, lang), here)
+    target, text = items[new]
+    out = _result(graph, {**state, "item": new} if inline else state, kind,
+                  f"{ph.pick(ph.LIST_ITEM, lang).format(i=new + 1, n=n)} {ph.quote(_item_text(text))}.", target)
+    if not inline:
+        out["state"]["item"] = new
+    return out
+
+
+# ---------- following a flowchart read from the drawing ----------
+
+def _flow(graph, state: dict, here: str, op: dict, lang: str) -> dict:
+    kind = op["op"]
+    flow = graph.node(here).get("flow")
+    if not flow:
+        return _result(graph, state, kind, ph.pick(ph.NOT_A_FLOWCHART, lang), here)
+    by_id = {n["id"]: n for n in flow["nodes"]}
+    at = state.get("flow_at")
+    trail = list(state.get("flow_trail", []))
+
+    def outs(nid):
+        return [e for e in flow["edges"] if e["from"] == nid]
+
+    def say_step(nid):
+        text = ph.pick(ph.FLOW_AT, lang).format(text=by_id[nid]["text"])
+        exits = outs(nid)
+        if not exits:
+            return f"{text} {ph.pick(ph.FLOW_END, lang)}"
+        if len(exits) == 1:
+            return f"{text} {ph.pick(ph.FLOW_NEXT_ONE, lang).format(text=by_id[exits[0]['to']]['text'])}"
+        return f"{text} {ph.pick(ph.FLOW_CHOICES, lang).format(options=options(nid))}"
+
+    def options(nid):
+        return "; ".join(ph.pick(ph.FLOW_OPTION, lang).format(label=e["label"] or "?", text=by_id[e["to"]]["text"]) for e in outs(nid))
+
+    def go(nid, push=True):
+        new_trail = (trail + [at]) if (push and at) else trail
+        return _result(graph, {**state, "flow_at": nid, "flow_trail": new_trail[-20:]}, kind, say_step(nid), here)
+
+    if kind in ("enter", "flow_start") or at is None:
+        if kind == "flow_end":
+            pass
+        else:
+            return _result(graph, {**state, "flow_at": flow["start"], "flow_trail": []}, kind,
+                           f"{ph.pick(ph.FLOW_START, lang).format(text=by_id[flow['start']]['text'])} {say_step(flow['start'])}", here)
+        at = flow["start"]
+    if kind == "flow_end":
+        ends = " / ".join(f"“{by_id[e]['text']}”" for e in flow["ends"]) or "?"
+        return _result(graph, {**state, "flow_at": at, "flow_trail": trail}, kind, ph.pick(ph.FLOW_ENDS, lang).format(ends=ends), here)
+    if kind == "exit":
+        out = {k: v for k, v in state.items() if k not in ("flow_at", "flow_trail")}
+        return _result(graph, out, kind, f"{ph.pick(ph.LEFT_FIGURE, lang)} {_where_text(graph, here, lang)}", here)
+    if kind in ("where", "describe", "around", "flow_where", "flow_choices"):
+        return _result(graph, state, kind, say_step(at), here)
+    if kind in ("back", "flow_prev", "list_prev") or (kind == "move" and op.get("dir") == "up") or (kind == "step" and op.get("dir") == "previous"):
+        if not trail:
+            return _result(graph, state, kind, ph.pick(ph.FLOW_START, lang).format(text=by_id[flow["start"]]["text"]), here)
+        prev = trail.pop()
+        return _result(graph, {**state, "flow_at": prev, "flow_trail": trail}, kind, say_step(prev), here)
+    # forward: "what happens next", "follow the yes branch", a move down or to the right
+    exits = outs(at)
+    if not exits:
+        return _result(graph, state, kind, ph.pick(ph.FLOW_END, lang), here)
+    wanted = (op.get("label") or "").strip().lower()
+    if wanted:
+        chosen = next((e for e in exits if e["label"].lower() == wanted), None) or next((e for e in exits if wanted in e["label"].lower()), None)
+        if chosen is None:
+            return _result(graph, state, kind, ph.pick(ph.FLOW_NO_BRANCH, lang).format(label=op.get("label"), options=options(at)), here)
+        return go(chosen["to"])
+    if len(exits) > 1:
+        return _result(graph, state, kind, f"{ph.pick(ph.FLOW_AT, lang).format(text=by_id[at]['text'])} "
+                       f"{ph.pick(ph.FLOW_CHOICES, lang).format(options=options(at))}", here)
+    return go(exits[0]["to"])
+
+
+# ---------- a bar chart read from the drawing ----------
+
+def _bar_value(bar: dict, lang: str) -> str:
+    return f"{bar['value']:g}" if isinstance(bar.get("value"), (int, float)) else ph.pick(ph.CHART_NO_VALUES, lang)
+
+
+def _chart(graph, state: dict, here: str, op: dict, lang: str) -> dict:
+    kind = op["op"]
+    chart = graph.node(here).get("chart")
+    if not chart or not chart.get("bars"):
+        return _result(graph, state, kind, ph.pick(ph.NOT_A_CHART, lang), here)
+    bars, n = chart["bars"], len(chart["bars"])
+
+    def label(i):
+        return bars[i]["label"] or f"{i + 1}"
+
+    def say(i):
+        return ph.pick(ph.CHART_BAR, lang).format(i=i + 1, n=n, label=label(i), value=_bar_value(bars[i], lang))
+    i = state.get("bar")
+    if kind == "chart_read":
+        return _result(graph, state, kind, " ".join(say(k) for k in range(n)), here)
+    if kind in ("chart_max", "chart_min"):
+        key = (lambda k: bars[k]["value"]) if chart.get("has_scale") else (lambda k: bars[k].get("length", 0))
+        k = max(range(n), key=key) if kind == "chart_max" else min(range(n), key=key)
+        table = ph.CHART_MAX if kind == "chart_max" else ph.CHART_MIN
+        return _result(graph, {**state, "bar": k}, kind, ph.pick(table, lang).format(label=label(k), value=_bar_value(bars[k], lang)), here)
+    if kind == "enter" or i is None:
+        return _result(graph, {**state, "bar": 0}, kind, say(0), here)
+    if kind == "exit":
+        return _result(graph, {k: v for k, v in state.items() if k != "bar"}, kind, f"{ph.pick(ph.LEFT_FIGURE, lang)} {_where_text(graph, here, lang)}", here)
+    if kind in ("where", "describe"):
+        return _result(graph, state, kind, say(i), here)
+    forward = (op.get("dir") in ("right", "down", "next"))
+    j = i + (1 if forward else -1)
+    if not 0 <= j < n:
+        return _result(graph, state, kind, ph.pick(ph.END_OF_LIST if forward else ph.START_OF_LIST, lang), here)
+    return _result(graph, {**state, "bar": j}, kind, say(j), here)
+
+
+# ---------- an equation, term by term ----------
+
+def _math(graph, state: dict, here: str, op: dict, lang: str) -> dict:
+    from . import math_speech
+    kind = op["op"]
+    node = graph.node(here)
+    expression = node.get("math") if node.get("math") and math_speech.readable(node["math"]) else math_speech.find_equation(node.get("text") or "")
+    if not expression:
+        return _result(graph, {k: v for k, v in state.items() if k != "term"}, kind, ph.pick(ph.NO_EQUATION, lang), here)
+    parts = math_speech.terms(expression)
+    n = len(parts)
+    i = state.get("term")
+    if kind == "math_read":
+        return _result(graph, state, kind, ph.pick(ph.EQUATION_WHOLE, lang).format(all=math_speech.speak_all(expression, lang)), here)
+    if kind == "exit":
+        return _result(graph, {k: v for k, v in state.items() if k != "term"}, kind, _where_text(graph, here, lang), here)
+    if kind in ("enter", "math_enter") or i is None:
+        i = 0
+    elif kind in ("where", "describe"):
+        pass
+    else:
+        forward = op.get("dir") in ("right", "down", "next") or kind == "list_next"
+        j = i + (1 if forward else -1)
+        if not 0 <= j < n:
+            return _result(graph, state, kind, ph.pick(ph.END_OF_EQUATION if forward else ph.START_OF_EQUATION, lang), here)
+        i = j
+    return _result(graph, {**state, "term": i}, kind,
+                   ph.pick(ph.EQUATION_TERM, lang).format(i=i + 1, n=n, term=math_speech.speak(parts[i], lang)), here)
+
+
+# ---------- where a term is defined ----------
+
+def _define(graph, state: dict, here: str, op: dict, lang: str) -> dict:
+    """
+    The place a term is explained: a glossary entry ("Photosynthesis: the way plants make food"), then a sentence that
+    defines it ("Photosynthesis is ...", "... is called photosynthesis"), searched from the start of the book. The
+    finger moves there and the defining sentence is read; "go back" returns to where the student was.
+    """
+    import re as _r
+    term = (op.get("term") or "").strip(" ?.").lower()
+    if len(term) < 2:
+        return _result(graph, state, "define", ph.pick(ph.NO_DEFINITION, lang).format(term=op.get("term") or ""), here)
+    t = _r.escape(term)
+    entry = _r.compile(rf"^\s*{t}\s*[:\-–—]\s*\S", _r.IGNORECASE)
+    is_def = _r.compile(rf"\b{t}\b\s+(?:is|are|was|means|refers to|is called|is defined as|can be defined as)\b", _r.IGNORECASE)
+    called = _r.compile(rf"\b(?:called|known as|termed|named)\s+(?:an?\s+|the\s+)?{t}\b", _r.IGNORECASE)
+    found = None
+    for pattern in (entry, is_def, called):
+        for node_id in graph.order:
+            text = graph.node(node_id).get("text") or ""
+            if graph.node(node_id)["kind"] in ("paragraph", "heading", "table") and pattern.search(text):
+                found = node_id
+                break
+        if found:
+            break
+    if not found:
+        return _result(graph, state, "define", ph.pick(ph.NO_DEFINITION, lang).format(term=op.get("term")), here)
+    text = graph.node(found)["text"]
+    sentences = _r.split(r"(?<=[.!?])\s+", text)
+    sentence = next((s for s in sentences if _r.search(t, s, _r.IGNORECASE)), sentences[0])
+    page = graph.node(found)["page"] + 1
+    return _result(graph, state, "define", f"{ph.pick(ph.DEFINED_ON, lang).format(page=page)} “{ph.quote(sentence, 45)}”.", found)

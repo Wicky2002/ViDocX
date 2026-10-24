@@ -37,10 +37,68 @@ function makeAudio(url) {
   return audio;
 }
 
-function setSpeechRate(rate) {
+function setSpeechRate(rate, fromServer) {
   speechRate = Math.min(1.8, Math.max(0.6, Math.round(rate * 100) / 100));
   if (currentAudio) currentAudio.playbackRate = speechRate;
   try { localStorage.setItem("vidocx_rate", String(speechRate)); } catch (e) { /* best effort */ }
+  if (!fromServer && typeof savePrefs === "function") savePrefs();
+}
+
+// Display settings for students with some sight, remembered on this device and (for a signed-in student) on the
+// server, so they follow the student to another device: high contrast, text size, and speech rate.
+const TEXT_SIZES = ["", "text-large", "text-huge"];
+let display = { contrast: false, size: 0 };
+try { display = { ...display, ...JSON.parse(localStorage.getItem("vidocx_display") || "{}") }; } catch (e) { /* defaults */ }
+
+function applyDisplay() {
+  document.body.classList.toggle("high-contrast", !!display.contrast);
+  TEXT_SIZES.forEach((c) => c && document.body.classList.remove(c));
+  if (TEXT_SIZES[display.size]) document.body.classList.add(TEXT_SIZES[display.size]);
+  const b = document.getElementById("toggleContrast");
+  if (b) b.setAttribute("aria-pressed", String(!!display.contrast));
+}
+
+function saveDisplay() {
+  applyDisplay();
+  try { localStorage.setItem("vidocx_display", JSON.stringify(display)); } catch (e) { /* best effort */ }
+  savePrefs();
+}
+
+async function savePrefs() {
+  const s = window.vidocxStudent && window.vidocxStudent.session;
+  if (!s) return;
+  const form = new FormData();
+  form.append("session", s);
+  form.append("prefs", JSON.stringify({ rate: speechRate, contrast: !!display.contrast, size: display.size }));
+  fetch("/api/v1/student/prefs", { method: "POST", body: form }).catch(() => {});
+}
+
+window.vidocxApplyPrefs = function (prefs) {
+  if (!prefs) return;
+  if (typeof prefs.rate === "number") setSpeechRate(prefs.rate, true);
+  display = { contrast: !!prefs.contrast, size: Math.max(0, Math.min(2, prefs.size || 0)) };
+  applyDisplay();
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  applyDisplay();
+  const c = document.getElementById("toggleContrast");
+  if (c) c.addEventListener("click", () => { display.contrast = !display.contrast; saveDisplay(); });
+  const smaller = document.getElementById("textSmaller");
+  if (smaller) smaller.addEventListener("click", () => { display.size = Math.max(0, display.size - 1); saveDisplay(); });
+  const bigger = document.getElementById("textBigger");
+  if (bigger) bigger.addEventListener("click", () => { display.size = Math.min(2, display.size + 1); saveDisplay(); });
+});
+
+// The part under the finger (or being read aloud) is outlined on screen and scrolled into view.
+function showAtFinger(index) {
+  document.querySelectorAll(".element.at-finger").forEach((e) => e.classList.remove("at-finger"));
+  if (index === null || index === undefined || index < 0) return;
+  const el = document.querySelector(`.element[data-audio-index="${index}"]`);
+  if (el) {
+    el.classList.add("at-finger");
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
 }
 
 function setUiLang(lang) {
@@ -292,6 +350,7 @@ function renderResults(data) {
       div.appendChild(text);
 
       if (el.audio_url) {
+        div.dataset.audioIndex = String(allElements.length);   // ties the on-screen part to its place in the narration
         // originalText backs "read that exactly" -- el.text is now a gist
         // by default for body paragraphs (the "semantic retina" layer),
         // so context sent to /ask must be the ORIGINAL wording, not the
@@ -325,6 +384,7 @@ function playElementAt(index) {
   if (index < 0) index = 0;
 
   currentPlaybackIndex = index;
+  showAtFinger(index);
   statusEl.textContent = `Playing element ${index + 1} of ${allElements.length}`;
   lastPlayedText = allElements[index].originalText;
   currentAudio = makeAudio(allElements[index].audioUrl);
@@ -352,6 +412,9 @@ function handlePlaybackCommand(command) {
       break;
     case "previous":
       playElementAt(Math.max(0, currentPlaybackIndex - 1));
+      break;
+    case "replay":
+      playElementAt(Math.max(0, currentPlaybackIndex));      // the part being read, from its start
       break;
     case "rate_slower":
       setSpeechRate(speechRate - 0.15);
@@ -416,7 +479,10 @@ async function askQuestion(formData) {
       // Moving around the page by voice: say what is there (the sound comes from where it is), and make
       // "next" / "previous" carry on from this spot.
       answerBox.textContent = data.answer;
-      if (data.jump_to_index !== null && data.jump_to_index !== undefined) currentPlaybackIndex = data.jump_to_index - 1;
+      if (data.jump_to_index !== null && data.jump_to_index !== undefined) {
+        currentPlaybackIndex = data.jump_to_index - 1;
+        showAtFinger(data.jump_to_index);
+      }
       if (data.audio_url) {
         const audio = makeAudio(data.audio_url);
         audio.addEventListener("play", () => { lastPlayedText = data.answer; });
@@ -578,7 +644,7 @@ const KEY_COMMANDS = {
   Enter: "what is around", Backspace: "go back to where I was", PageDown: "next page", PageUp: "previous page",
   w: "where am I", r: "repeat that", h: "help", o: "give me a short overview", m: "give me a detailed overview",
   b: "bookmark this", g: "go to my bookmark", l: "list my bookmarks", e: "where is that in the book",
-  "-": "speak slower", "+": "speak faster", "=": "speak faster", "0": "normal speed",
+  "-": "speak slower", "+": "speak faster", "=": "speak faster", "0": "normal speed", p: "play that part again",
 };
 
 document.addEventListener("keydown", (event) => {
@@ -586,6 +652,9 @@ document.addEventListener("keydown", (event) => {
   const tag = document.activeElement ? document.activeElement.tagName : "";
   if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(tag) && !event.key.startsWith("Arrow")) return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+  if (event.key === "c" || event.key === "C") { display.contrast = !display.contrast; saveDisplay(); speak(display.contrast ? "High contrast on." : "High contrast off."); return; }
+  if (event.key === "]") { display.size = Math.min(2, display.size + 1); saveDisplay(); speak("Bigger text."); return; }
+  if (event.key === "[") { display.size = Math.max(0, display.size - 1); saveDisplay(); speak("Smaller text."); return; }
   const words = KEY_COMMANDS[event.key] || KEY_COMMANDS[event.key.toLowerCase()];
   if (!words) return;
   event.preventDefault();
