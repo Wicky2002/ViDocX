@@ -1488,7 +1488,11 @@ def _is_factual(question: str) -> bool:
 
 
 LOCAL_EXTRACTIVE = os.getenv("LOCAL_EXTRACTIVE", "true").strip().lower() != "false"     # Sinhala and Tamil books too
-LOCAL_ANSWER_MARGIN = float(os.getenv("LOCAL_ANSWER_MARGIN", "1.0"))     # set on the Sinhala/Tamil development set (eval/qa_local.py)
+LOCAL_ANSWER_MARGIN = float(os.getenv("LOCAL_ANSWER_MARGIN", "3.0"))     # on margin + LOCAL_KEYWORD_WEIGHT x keyword similarity
+LOCAL_KEYWORD_WEIGHT = float(os.getenv("LOCAL_KEYWORD_WEIGHT", "10"))
+# Both chosen on the Sinhala development documents (eval/qa_local_features.py, eval/qa_local_rule.py): the reader's
+# margin alone threw away many right answers, and how closely the paragraph shares the question's words tells them
+# apart (right 62% -> 85%, wrong 5.2% -> 7.9%, other-book questions answered 1.3% -> 0%).
 
 
 def _extractive_answer(doc_id: str, question: str, lang: str = "en"):
@@ -1517,27 +1521,31 @@ def _extractive_answer(doc_id: str, question: str, lang: str = "en"):
         if lang == "en":
             ranked = reranker.rerank(question, blocks)[:READER_PASSAGES]
         else:
-            # The re-ranker is English-only: Sinhala and Tamil candidates keep the multilingual embedding order
-            # (keyword matches after them), and the multilingual reader reads each in the book's own language.
-            ranked = [(None, b) for b in blocks[:READER_PASSAGES]]
+            # The re-ranker is English-only. Sinhala and Tamil candidates are the best keyword matches (embedding
+            # matches after them), each scored by its keyword similarity, read in the book's own language.
+            local = document_store.find_relevant_blocks_tfidf(doc_id, question, top_k=READER_PASSAGES, with_scores=True)
+            have = {b["text"] for b, _ in local}
+            local += [(b, 0.0) for b in blocks if b["text"] not in have]
+            ranked = [(sim, b) for b, sim in local[:READER_PASSAGES] if (b.get("text") or "").strip()]
         reader = span_reader.get(lang)
         candidates = []
         for rerank_score, block in ranked:
             r = reader.best(question, [block["text"]])
             if r["passage"] is None or not r["answer"]:
                 continue
-            candidates.append((r["margin"] + RERANK_WEIGHT * (rerank_score or 0.0), r, block, rerank_score))
+            weight = RERANK_WEIGHT if lang == "en" else LOCAL_KEYWORD_WEIGHT
+            candidates.append((r["margin"] + weight * (rerank_score or 0.0), r, block, rerank_score))
         if not candidates:
             return None
-        _, r, block, rerank_score = max(candidates, key=lambda c: c[0])
+        confidence, r, block, rerank_score = max(candidates, key=lambda c: c[0])
         top_rerank = ranked[0][0]
         best_margin = max(c[1]["margin"] for c in candidates)
         relevant = rerank_score is None or rerank_score >= RERANK_ANSWER_MIN
         if lang != "en":
-            # no re-ranker and no confidence gate (both trained on English): a stricter margin, set on the
-            # Sinhala/Tamil development documents, decides between answering, "not sure" and declining
-            verdict = "answer" if r["margin"] >= LOCAL_ANSWER_MARGIN else ("no_answer" if best_margin <= SPAN_NO_ANSWER_MARGIN else "doubtful")
-            return {"verdict": verdict, "answer": r["answer"], "sentence": r["sentence"], "margin": round(r["margin"], 2),
+            # no re-ranker and no confidence gate (both trained on English): the margin plus keyword similarity, set
+            # on the Sinhala development documents, decides between answering, "not sure" and declining
+            verdict = "answer" if confidence >= LOCAL_ANSWER_MARGIN else ("no_answer" if best_margin <= SPAN_NO_ANSWER_MARGIN else "doubtful")
+            return {"verdict": verdict, "answer": r["answer"], "sentence": r["sentence"], "margin": round(confidence, 2),
                     "rerank": None, "block": block, "features": {}}
         if r["margin"] >= SPAN_ANSWER_MARGIN and relevant:
             verdict = "answer"

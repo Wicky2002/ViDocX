@@ -1,14 +1,14 @@
 {
  "students": 20,
  "minutes": 4.0,
- "requests": 883,
- "ok": 883,
- "client_errors_4xx": 0,
- "server_errors_5xx": 0,
+ "requests": 1390,
+ "ok": 1383,
+ "client_errors_4xx": 3,
+ "server_errors_5xx": 4,
  "connection_failures": 0,
- "p50_seconds": 0.281,
- "p90_seconds": 1.641,
- "p99_seconds": 56.359,
- "max_seconds": 60.656,
+ "p50_seconds": 0.156,
+ "p90_seconds": 0.672,
+ "p99_seconds": 22.562,
+ "max_seconds": 36.781,
  "answer_audio": "false"
 }

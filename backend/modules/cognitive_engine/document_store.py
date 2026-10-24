@@ -371,7 +371,7 @@ def find_relevant_block(doc_id: str, question: str):
     return entry["blocks"][best_idx]
 
 
-def find_relevant_blocks_tfidf(doc_id: str, question: str, top_k: int = 10) -> list:
+def find_relevant_blocks_tfidf(doc_id: str, question: str, top_k: int = 10, with_scores: bool = False) -> list:
     """
     The top_k blocks by keyword (TF-IDF) similarity, best first, with no confidence floor: a candidate pool for the
     re-ranker, which reads question and paragraph together and decides. Keyword search finds what embedding search
@@ -386,6 +386,8 @@ def find_relevant_blocks_tfidf(doc_id: str, question: str, top_k: int = 10) -> l
         return []
     similarities = cosine_similarity(question_vector, entry["matrix"]).flatten()
     order = similarities.argsort()[::-1][:top_k]
+    if with_scores:
+        return [(entry["blocks"][int(i)], float(similarities[int(i)])) for i in order if similarities[int(i)] > 0]
     return [entry["blocks"][int(i)] for i in order if similarities[int(i)] > 0]
 
 

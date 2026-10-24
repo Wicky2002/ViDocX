@@ -29,6 +29,7 @@ ENGLISH = "deepset/roberta-base-squad2"
 MULTILINGUAL = "deepset/xlm-roberta-base-squad2"
 FINE_TUNED = Path(__file__).resolve().parents[2] / "models" / "span-reader"
 MAX_LENGTH, STRIDE, MAX_ANSWER_TOKENS, TOP_K = 384, 128, 30, 20
+MAX_QUESTION_TOKENS = 64      # a longer question left the passage too little room and the tokenizer panicked (load test)
 
 _readers: dict = {}
 _lock = threading.Lock()
@@ -67,6 +68,9 @@ class SpanReader:
         passages = [p for p in passages if p and p.strip()]
         if not passages:
             return {"answer": "", "score": float("-inf"), "no_answer": 0.0, "passage": None, "start": None, "end": None, "sentence": ""}
+        ids = self.tok(question, add_special_tokens=False)["input_ids"]
+        if len(ids) > MAX_QUESTION_TOKENS:
+            question = self.tok.decode(ids[:MAX_QUESTION_TOKENS])
         enc = self.tok([question] * len(passages), passages, truncation="only_second", max_length=MAX_LENGTH, stride=STRIDE,
                        return_overflowing_tokens=True, return_offsets_mapping=True, padding=True, return_tensors="pt")
         mapping = enc.pop("overflow_to_sample_mapping").tolist()

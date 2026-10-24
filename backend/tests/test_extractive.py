@@ -185,6 +185,14 @@ def test_a_sinhala_book_is_answered_in_its_own_words_by_the_multilingual_reader(
     assert body["answer"].startswith("මහවැලි. පොතේ සඳහන් වන්නේ") and body["abstained"] is False and body["evidence"]
 
 
-def test_a_doubtful_sinhala_answer_gives_the_closest_sentence(si_ask):
+def test_a_doubtful_sinhala_answer_gives_the_closest_sentence(si_ask, monkeypatch):
+    import main
+    monkeypatch.setattr(main, "LOCAL_ANSWER_MARGIN", 50.0)      # above margin + keyword similarity: not sure
     body, _ = si_ask("ශ්‍රී ලංකාවේ දිගම ගඟ කුමක්ද?", margin=0.2)
     assert body["abstain_reason"] == "low_confidence" and "මහවැලි" in body["answer"]
+
+
+def test_a_very_long_question_does_not_crash_the_real_reader():
+    # load test: a 3,000-character question left the passage too little room and the tokenizer panicked (a 500)
+    r = span_reader.get("en").best("where is the river " * 300, ["Plants make food by photosynthesis in their leaves."])
+    assert "answer" in r and r["passage"] in (0, None)

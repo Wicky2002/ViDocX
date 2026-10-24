@@ -51,6 +51,24 @@ def documents() -> list:
     return found
 
 
+def ocr_blocks(pdf: Path, max_pages: int = 25) -> list:
+    """The blocks ViDocX itself reads (ingestion.parse_pdf: legacy-font pages re-read with OCR), first max_pages pages."""
+    import fitz
+    from modules.artificial_retina.ingestion import parse_pdf
+    src = fitz.open(pdf)
+    part = Path(tempfile.mkdtemp(prefix="vidocx_qa_ocr_")) / pdf.name
+    out = fitz.open()
+    out.insert_pdf(src, to_page=min(max_pages, len(src)) - 1)
+    out.save(str(part))
+    blocks = []
+    for page in parse_pdf(str(part))["pages"]:
+        for e in page["elements"]:
+            text = " ".join((e.get("text") or "").split())
+            if e.get("kind") == "text" and len(text.split()) >= 4:
+                blocks.append({"text": text, "page": page["page_number"], "type": "body", "bbox": [0, 0, 0, 0]})
+    return blocks
+
+
 def split_of(i: int) -> str:
     return "dev" if i % 2 == 0 else "test"
 
@@ -63,10 +81,10 @@ def make_questions(blocks: list, lang: str, rng: random.Random, per_doc: int) ->
         for s in re.split(r"(?<=[.?!।])\s+", b["text"]):
             words = s.split()
             if 6 <= len(words) <= 30 and sum(bool(script.search(w)) for w in words) >= 5:
-                sentences.append(s)
+                sentences.append((s, b["text"]))
     rng.shuffle(sentences)
     out = []
-    for s in sentences:
+    for s, source in sentences:
         words = s.split()
         candidates = [(len(w), i) for i, w in enumerate(words) if i > 0 and script.search(w) and len(w.strip(".,?!:;()")) >= 4]
         if not candidates:
@@ -74,7 +92,7 @@ def make_questions(blocks: list, lang: str, rng: random.Random, per_doc: int) ->
         _, i = max(candidates)
         gold = words[i].strip(".,?!:;()\"'“”")
         question = " ".join(words[:i] + [QUESTION_WORD[lang]] + words[i + 1:]).rstrip(".") + "?"
-        out.append({"question": question, "gold": gold})
+        out.append({"question": question, "gold": gold, "source": source})
         if len(out) >= per_doc:
             break
     return out
@@ -89,6 +107,8 @@ def main() -> int:
     ap.add_argument("--split", default="dev")
     ap.add_argument("--per-doc", type=int, default=12)
     ap.add_argument("--other-per-doc", type=int, default=4)
+    ap.add_argument("--ocr", action="store_true", help="read legacy-font documents (all the Tamil ones, the disguised Sinhala ones) "
+                    "the way ViDocX does, with OCR, instead of skipping them")
     ap.add_argument("--sweep", action="store_true", help="also report right/wrong/declined for a range of margin thresholds")
     args = ap.parse_args()
     from fastapi.testclient import TestClient
@@ -103,7 +123,11 @@ def main() -> int:
     for p, lang in docs:
         # the same text repairs ingestion applies: vowel signs back in logical order
         blocks = [{**b, "text": script_order.fix(b["text"])} for b in book_blocks(p)]
-        if blocks and sum(broken_sinhala(b["text"]) for b in blocks) > 0.3 * len(blocks):
+        legacy = blocks and (sum(broken_sinhala(b["text"]) for b in blocks) > 0.3 * len(blocks)
+                             or (lang == "ta" and sum(bool(TAMIL.search(b["text"])) for b in blocks) < 0.3 * len(blocks)))
+        if legacy and args.ocr:
+            blocks = ocr_blocks(p)   # read as ViDocX reads it: the legacy-font pages through OCR
+        elif legacy:
             disguised += 1           # a legacy font in disguise: ViDocX reads these with OCR, which this proxy does not run
             continue
         if len(blocks) >= 5:
@@ -159,7 +183,7 @@ def main() -> int:
         summary["sweep"] = sweep
     from modules import versions
     summary["produced_by"] = versions.snapshot()
-    out = RESULTS / f"qa_local_{args.split}.json"
+    out = RESULTS / f"qa_local_{args.split}{'_ocr' if args.ocr else ''}.json"
     out.write_text(json.dumps({"summary": summary, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({k: v for k, v in summary.items() if k != "produced_by"}, indent=1, ensure_ascii=False))
     return 0

@@ -51,7 +51,7 @@ _EN = [
     ("ssg.math.read", re.compile(r"^read (?:me )?(?:the |this )?(?:whole )?(?:equation|formula|sum)$")),
     ("ssg.math.enter", re.compile(r"^(?:read (?:the |this )?(?:equation|formula) (?:term by term|part by part|slowly)|(?:explore|go inside|go into) (?:the |this )?(?:equation|formula))$")),
     ("ssg.flow.next", re.compile(r"^(?:what happens next|what comes next|then what|and then)$")),
-    ("ssg.flow.follow", re.compile(r"^follow (?:the )?(?P<label>yes|no|true|false|[a-z]{2,12})(?: branch| path| arrow| way)?$|^(?:if|go|take|choose) (?:the )?(?P<label2>yes|no)(?: branch| path)?$")),
+    ("ssg.flow.follow", re.compile(r"^follow (?:the )?(?!(?:link|footnote|reference)$)(?P<label>yes|no|true|false|[a-z]{2,12})(?: branch| path| arrow| way)?$|^(?:if|go|take|choose) (?:the )?(?P<label2>yes|no)(?: branch| path)?$")),
     ("ssg.flow.end", re.compile(r"^where does (?:it|this|the (?:flowchart|process|chart)) (?:end|finish|stop)$")),
     ("ssg.flow.start", re.compile(r"^where does (?:it|this|the (?:flowchart|process)) (?:start|begin)$|^(?:go to|back to) the start$")),
     ("ssg.flow.choices", re.compile(r"^what are the (?:choices|options|branches)$")),
