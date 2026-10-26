@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViDocX — How It Differs</title>
+<style>
+  :root {
+    --bg: #eef2f9; --surface: #fff; --primary: #1d4e89; --primary-dark: #123055; --accent: #0f9d8f;
+    --text: #17202e; --muted: #5b6472; --border: #dde3ec; --danger: #c0392b; --warn: #b7791f; --ok: #15803d;
+    --heading: #2b6cb0; --body: #64748b; --figure: #b7791f; --table: #15803d; --equation: #7c3aed; --object: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; padding: 1.25rem 1rem; }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  header p { margin: .25rem 0 0; opacity: .9; }
+  header a { color: #fff; }
+  main { max-width: 1280px; margin: 0 auto; padding: 1rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+  h2 { margin: 0 0 .5rem; font-size: 1.25rem; color: var(--primary-dark); }
+  h3 { margin: .25rem 0 .5rem; font-size: 1.05rem; }
+  label { font-weight: 600; margin-right: .4rem; }
+  select, input, button { font: inherit; }
+  select, input { padding: .4rem .6rem; border: 1px solid var(--border); border-radius: 8px; }
+  input[type=number] { width: 6rem; }
+  button { background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: .5rem .9rem; margin: .3rem .3rem .3rem 0; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, .box:focus { outline: 3px solid #f6ad55; outline-offset: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; }
+  .muted { color: var(--muted); }
+  .hidden { display: none !important; }
+  #live { position: sticky; top: 0; z-index: 5; background: #fffbea; border-bottom: 1px solid #f0d999; padding: .5rem 1rem; min-height: 2.4rem; }
+
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .cond { border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem; background: #fbfcfe; display: flex; flex-direction: column; }
+  .cond.ours { border: 2px solid var(--accent); background: #f2fbfa; }
+  .cond .heard { white-space: pre-wrap; font-size: .95rem; max-height: 20rem; overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: .5rem .65rem; flex: 1; }
+  .cond .meta { font-size: .85rem; color: var(--muted); margin: .4rem 0; }
+  .caps { list-style: none; padding: 0; margin: .5rem 0 0; font-size: .9rem; }
+  .caps li { margin: .15rem 0; }
+  .caps .yes::before { content: "✔ "; color: var(--ok); font-weight: 700; }
+  .caps .no::before { content: "✘ "; color: var(--danger); font-weight: 700; }
+  .caps .part::before { content: "≈ "; color: var(--warn); font-weight: 700; }
+
+  .pipeline { display: flex; flex-wrap: wrap; gap: .25rem; margin: .5rem 0 1rem; }
+  .pipeline [role=tab] { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  .pipeline [role=tab][aria-selected=true] { background: var(--primary); color: #fff; }
+  .pipeline .arrow { align-self: center; color: var(--muted); }
+  .stage { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
+  .stage .explain { flex: 1 1 360px; min-width: 0; }
+  .pagemap { position: relative; width: 360px; height: 509px; background: #fafbfd; border: 1px solid var(--border); border-radius: 6px; flex: none; }
+  .pagemap svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .box { position: absolute; border: 2px solid var(--body); background: rgba(100, 116, 139, .12); border-radius: 3px; cursor: pointer; overflow: hidden;
+         font-size: 10px; line-height: 1.1; padding: 1px 2px; color: var(--text); }
+  .box.heading { border-color: var(--heading); background: rgba(43, 108, 176, .14); }
+  .box.figure { border-color: var(--figure); background: rgba(183, 121, 31, .16); }
+  .box.table { border-color: var(--table); background: rgba(21, 128, 61, .14); }
+  .box.equation { border-color: var(--equation); }
+  .box.selected { outline: 3px solid var(--primary); z-index: 2; }
+  .box .tag { position: absolute; right: 1px; top: 0; background: var(--primary-dark); color: #fff; font-size: 9px; padding: 0 3px; border-radius: 3px; }
+  .legend span { display: inline-block; margin-right: .8rem; font-size: .85rem; }
+  .legend i { display: inline-block; width: .8rem; height: .8rem; border: 2px solid; margin-right: .25rem; vertical-align: -1px; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { text-align: left; padding: .3rem .45rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .bar { height: .7rem; background: var(--accent); border-radius: 4px; }
+  .said { background: #fff; border-left: 4px solid var(--accent); padding: .4rem .7rem; margin: .4rem 0; font-size: .95rem; }
+  .said b { color: var(--primary-dark); }
+  .stereo { position: relative; height: 1.4rem; background: linear-gradient(90deg, #dbeafe, #fff 50%, #fde68a); border-radius: 999px; border: 1px solid var(--border); }
+  .stereo .dot { position: absolute; top: .2rem; width: .9rem; height: .9rem; margin-left: -.45rem; border-radius: 50%; background: var(--primary-dark); }
+  .formula { font-family: ui-monospace, Consolas, monospace; background: #f4f6fa; padding: .3rem .5rem; border-radius: 6px; display: inline-block; }
+  @media (max-width: 900px) { .three { grid-template-columns: 1fr; } .pagemap { width: 100%; height: auto; aspect-ratio: 1 / 1.414; } }
+</style>
+</head>
+<body>
+<div id="live" role="status" aria-live="polite">Choose a processed book and a page.</div>
+<header>
+  <h1>How ViDocX differs: one page, three ways</h1>
+  <p>What a blind student hears from a linear screen reader, from an AI summary, and from ViDocX, and what ViDocX does in between reading the page and speaking. <a href="index.html">Back to ViDocX</a></p>
+</header>
+<main>
+  <section class="card" aria-labelledby="pickHeading">
+    <h2 id="pickHeading">Choose a page</h2>
+    <div class="controls">
+      <span><label for="book">Book</label><select id="book"></select></span>
+      <span><label for="page">Page</label><input id="page" type="number" min="1" value="1"></span>
+      <button id="show" type="button">Show this page</button>
+      <button id="makeSummary" type="button" class="secondary">Make the AI summary</button>
+    </div>
+    <p class="muted">The AI summary is made by the same local model the system uses elsewhere, from the same text the screen reader reads, and is kept once made.</p>
+  </section>
+
+  <section class="card hidden" id="heardCard" aria-labelledby="heardHeading">
+    <h2 id="heardHeading">What the student hears</h2>
+    <div class="three">
+      <article class="cond" aria-labelledby="linHeading">
+        <h3 id="linHeading">Linear screen reader</h3>
+        <div class="meta" id="linMeta"></div>
+        <div class="heard" id="linText" tabindex="0" aria-label="What the linear screen reader says"></div>
+        <ul class="caps">
+          <li class="yes">Reads every word, in a fixed order</li>
+          <li class="no">Says where things are on the page</li>
+          <li class="no">Describes pictures (says “Graphic”)</li>
+          <li class="no">Lets the student jump to a part by asking</li>
+          <li class="yes">Adds nothing that is not on the page</li>
+        </ul>
+      </article>
+      <article class="cond" aria-labelledby="sumHeading">
+        <h3 id="sumHeading">AI summary</h3>
+        <div class="meta" id="sumMeta"></div>
+        <div class="heard" id="sumText" tabindex="0" aria-label="What the AI summary says"></div>
+        <ul class="caps">
+          <li class="yes">Short</li>
+          <li class="no">Says where things are on the page</li>
+          <li class="part">Mentions pictures only if the text names them</li>
+          <li class="no">Lets the student jump to a part by asking</li>
+          <li class="part">Can add or change facts (written in its own words)</li>
+        </ul>
+      </article>
+      <article class="cond ours" aria-labelledby="vdHeading">
+        <h3 id="vdHeading">ViDocX</h3>
+        <div class="meta" id="vdMeta"></div>
+        <div class="heard" id="vdText" tabindex="0" aria-label="What ViDocX says"></div>
+        <ul class="caps">
+          <li class="yes">Says where each part is (top, left, middle …)</li>
+          <li class="yes">Says how many pictures and tables, and where</li>
+          <li class="yes">Moves a “finger” over the page by voice</li>
+          <li class="yes">Positions and counts come from the page’s geometry; summaries are checked against the page</li>
+          <li class="yes">Each part sounds from where it sits on the page</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="card hidden" id="insideCard" aria-labelledby="insideHeading">
+    <h2 id="insideHeading">Inside ViDocX: from the page to the words</h2>
+    <p class="muted">The screen reader and the summary turn the page into one stream of words straight away. ViDocX keeps the page as a page and decides what to say only at the end. Step through what happens in between.</p>
+    <div class="pipeline" role="tablist" aria-label="ViDocX processing steps">
+      <button role="tab" id="tab-perceive" aria-controls="panel" aria-selected="true" data-step="perceive">1 · Perceive</button><span class="arrow" aria-hidden="true">→</span>
+      <button role="tab" id="tab-relate" aria-controls="panel" aria-selected="false" data-step="relate">2 · Relate</button><span class="arrow" aria-hidden="true">→</span>
+      <button role="tab" id="tab-prioritise" aria-controls="panel" aria-selected="false" data-step="prioritise">3 · Prioritise</button><span class="arrow" aria-hidden="true">→</span>
+      <button role="tab" id="tab-formulate" aria-controls="panel" aria-selected="false" data-step="formulate">4 · Formulate</button><span class="arrow" aria-hidden="true">→</span>
+      <button role="tab" id="tab-place" aria-controls="panel" aria-selected="false" data-step="place">5 · Place in sound</button>
+    </div>
+    <div id="panel" role="tabpanel" aria-labelledby="tab-perceive">
+      <div class="stage">
+        <div>
+          <div class="pagemap" id="map" aria-label="Map of the page: each box is one element, click one to hear what ViDocX would say there"></div>
+          <div class="legend" aria-hidden="true">
+            <span><i style="border-color:var(--heading)"></i>heading</span><span><i style="border-color:var(--body)"></i>paragraph</span>
+            <span><i style="border-color:var(--figure)"></i>figure</span><span><i style="border-color:var(--table)"></i>table</span>
+          </div>
+        </div>
+        <div class="explain" id="explain"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="compare.js"></script>
+</body>
+</html>

@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
-PAGES = ["index.html", "teacher.html", "help.html"]
-INTERACTIVE = ["index.html", "teacher.html"]                 # pages whose results must be announced
+PAGES = ["index.html", "teacher.html", "help.html", "compare.html"]
+INTERACTIVE = ["index.html", "teacher.html", "compare.html"]                 # pages whose results must be announced
 
 
 class _Page(HTMLParser):

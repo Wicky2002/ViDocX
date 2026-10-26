@@ -228,6 +228,8 @@ except Exception as e:
 # Serve generated spatial audio files and the minimal demo UI
 from routes_classroom import router as classroom_router  # noqa: E402
 app.include_router(classroom_router)
+from routes_compare import router as compare_router  # noqa: E402
+app.include_router(compare_router)
 app.mount("/audio", StaticFiles(directory=str(AUDIO_DIR)), name="audio")
 app.mount("/demo", StaticFiles(directory=str(STATIC_DIR), html=True), name="demo")
 

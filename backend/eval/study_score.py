@@ -24,18 +24,30 @@ def main() -> int:
            json.loads((sheet.parent / "answer_key.json").read_text(encoding="utf-8"))}
     rows = list(csv.DictReader(open(sheet, encoding="utf-8-sig")))
     out = []
+
+    def right(answers, given):
+        """A kit page (A-C) is scored against its key; any other material is already marked 1 / 0 / E."""
+        if answers is None:
+            return [a == "1" for a in given if a]
+        return [a == b for a, b in zip(given, answers) if a]
+
     for r in rows:
-        answers = key[r["page"].strip().upper()]
+        answers = key.get(r["page"].strip().upper())
         morning = [(r.get(f"q{i}") or "").strip().upper() for i in range(1, 5)]
         evening = [(r.get(f"evening_q{i}") or "").strip().upper() for i in range(1, 5)]
-        scored = {k: v for k, v in r.items() if k not in LETTER_COLUMNS and k not in ("notes", "order")}
+        scored = {k: v for k, v in r.items() if k not in LETTER_COLUMNS and k not in ("notes", "order", "page")}
+        # questions asked can differ by material (a picture book may have fewer), so scores are proportions too
         if any(morning):
-            scored["correct"] = sum(a == b for a, b in zip(morning, answers))
+            marks = right(answers, morning)
+            scored["correct"] = sum(marks)
+            scored["correct_share"] = round(sum(marks) / len(marks), 3)
             scored["dont_know"] = sum(a == "E" for a in morning)
         if any(evening):
-            scored["evening_correct"] = sum(a == b for a, b in zip(evening, answers))
+            marks = right(answers, evening)
+            scored["evening_correct"] = sum(marks)
+            scored["evening_share"] = round(sum(marks) / len(marks), 3)
             if any(morning):
-                scored["retention"] = scored["evening_correct"] - scored["correct"]
+                scored["retention"] = round(scored["evening_share"] - scored["correct_share"], 3)
         out.append(scored)
     fields = list(dict.fromkeys(k for r in out for k in r))
     target = sheet.with_name(sheet.stem + "_scored.csv")

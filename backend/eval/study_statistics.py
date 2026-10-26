@@ -51,7 +51,7 @@ from scipy import stats
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 TLX_ITEMS = ["tlx_mental", "tlx_physical", "tlx_temporal", "tlx_performance", "tlx_effort", "tlx_frustration"]
 SUS_ITEMS = [f"sus_{i}" for i in range(1, 11)]
-NON_METRIC = {"participant", "condition"}
+NON_METRIC = {"participant", "condition", "grade"}
 BOOTSTRAP_RESAMPLES = 5000
 
 
