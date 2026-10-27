@@ -1,0 +1,1056 @@
+{
+  "participants": 13,
+  "conditions": [
+    "linear",
+    "summary",
+    "teacher",
+    "vidocx"
+  ],
+  "metrics": [
+    {
+      "metric": "order",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 3.0,
+          "iqr": [
+            3.0,
+            3.0
+          ],
+          "mean": 3.0,
+          "sd": 0.0
+        },
+        "summary": {
+          "n": 13,
+          "median": 2.0,
+          "iqr": [
+            2.0,
+            2.0
+          ],
+          "mean": 2.0,
+          "sd": 0.0
+        },
+        "teacher": {
+          "n": 13,
+          "median": 1.0,
+          "iqr": [
+            1.0,
+            1.0
+          ],
+          "mean": 1.0,
+          "sd": 0.0
+        },
+        "vidocx": {
+          "n": 13,
+          "median": 4.0,
+          "iqr": [
+            4.0,
+            4.0
+          ],
+          "mean": 4.0,
+          "sd": 0.0
+        }
+      },
+      "friedman": {
+        "chi2": 39.0,
+        "p": 1.7356651904833327e-08,
+        "df": 3,
+        "n": 13
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 3.0,
+          "median_b": 4.0,
+          "median_difference": -1.0,
+          "difference_ci95": [
+            -1.0,
+            -1.0
+          ],
+          "wilcoxon_W": 0.0,
+          "p": 0.000244140625,
+          "effect_size_rank_biserial": -1.0,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 0.000732421875
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 2.0,
+          "median_b": 4.0,
+          "median_difference": -2.0,
+          "difference_ci95": [
+            -2.0,
+            -2.0
+          ],
+          "wilcoxon_W": 0.0,
+          "p": 0.000244140625,
+          "effect_size_rank_biserial": -1.0,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 0.000732421875
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 1.0,
+          "median_b": 4.0,
+          "median_difference": -3.0,
+          "difference_ci95": [
+            -3.0,
+            -3.0
+          ],
+          "wilcoxon_W": 0.0,
+          "p": 0.000244140625,
+          "effect_size_rank_biserial": -1.0,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 0.000732421875
+        }
+      ]
+    },
+    {
+      "metric": "correct",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 1.0,
+          "iqr": [
+            0.0,
+            2.0
+          ],
+          "mean": 1.0,
+          "sd": 0.816496580927726
+        },
+        "summary": {
+          "n": 13,
+          "median": 1.0,
+          "iqr": [
+            1.0,
+            2.0
+          ],
+          "mean": 1.3076923076923077,
+          "sd": 1.031553471276484
+        },
+        "teacher": {
+          "n": 13,
+          "median": 2.0,
+          "iqr": [
+            2.0,
+            3.0
+          ],
+          "mean": 2.3846153846153846,
+          "sd": 0.9607689228305228
+        },
+        "vidocx": {
+          "n": 13,
+          "median": 3.0,
+          "iqr": [
+            1.0,
+            3.0
+          ],
+          "mean": 2.3846153846153846,
+          "sd": 1.325296290046213
+        }
+      },
+      "friedman": {
+        "chi2": 10.936363636363637,
+        "p": 0.012075005562095608,
+        "df": 3,
+        "n": 13
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 9,
+          "median_a": 1.0,
+          "median_b": 3.0,
+          "median_difference": -1.0,
+          "difference_ci95": [
+            -3.0,
+            0.0
+          ],
+          "wilcoxon_W": 2.0,
+          "p": 0.015625,
+          "effect_size_rank_biserial": -0.9111111111111111,
+          "min_attainable_p": 0.00390625,
+          "p_holm": 0.046875
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 11,
+          "median_a": 1.0,
+          "median_b": 3.0,
+          "median_difference": -1.0,
+          "difference_ci95": [
+            -2.0,
+            0.0
+          ],
+          "wilcoxon_W": 8.0,
+          "p": 0.0283203125,
+          "effect_size_rank_biserial": -0.7575757575757576,
+          "min_attainable_p": 0.0009765625,
+          "p_holm": 0.056640625
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 10,
+          "median_a": 2.0,
+          "median_b": 3.0,
+          "median_difference": 0.0,
+          "difference_ci95": [
+            -1.0,
+            1.0
+          ],
+          "wilcoxon_W": 26.0,
+          "p": 0.916015625,
+          "effect_size_rank_biserial": -0.05454545454545454,
+          "min_attainable_p": 0.001953125,
+          "p_holm": 0.916015625
+        }
+      ]
+    },
+    {
+      "metric": "dont_know",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 1.0,
+          "iqr": [
+            0.0,
+            1.0
+          ],
+          "mean": 1.0769230769230769,
+          "sd": 1.1151635501529555
+        },
+        "summary": {
+          "n": 13,
+          "median": 1.0,
+          "iqr": [
+            0.0,
+            1.0
+          ],
+          "mean": 1.0,
+          "sd": 1.1547005383792515
+        },
+        "teacher": {
+          "n": 13,
+          "median": 0.0,
+          "iqr": [
+            0.0,
+            1.0
+          ],
+          "mean": 0.6153846153846154,
+          "sd": 0.7679476477883045
+        },
+        "vidocx": {
+          "n": 13,
+          "median": 0.0,
+          "iqr": [
+            0.0,
+            0.0
+          ],
+          "mean": 0.3076923076923077,
+          "sd": 0.6304251719561152
+        }
+      },
+      "friedman": {
+        "chi2": 4.977272727272725,
+        "p": 0.17346893150124612,
+        "df": 3,
+        "n": 13
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 9,
+          "median_a": 1.0,
+          "median_b": 0.0,
+          "median_difference": 1.0,
+          "difference_ci95": [
+            0.0,
+            1.0
+          ],
+          "wilcoxon_W": 7.0,
+          "p": 0.0859375,
+          "effect_size_rank_biserial": 0.6888888888888889,
+          "min_attainable_p": 0.00390625,
+          "p_holm": 0.2578125
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 8,
+          "median_a": 1.0,
+          "median_b": 0.0,
+          "median_difference": 0.0,
+          "difference_ci95": [
+            0.0,
+            1.0
+          ],
+          "wilcoxon_W": 6.0,
+          "p": 0.125,
+          "effect_size_rank_biserial": 0.6666666666666666,
+          "min_attainable_p": 0.0078125,
+          "p_holm": 0.2578125
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 8,
+          "median_a": 0.0,
+          "median_b": 0.0,
+          "median_difference": 0.0,
+          "difference_ci95": [
+            0.0,
+            1.0
+          ],
+          "wilcoxon_W": 10.5,
+          "p": 0.34375,
+          "effect_size_rank_biserial": 0.4166666666666667,
+          "min_attainable_p": 0.0078125,
+          "p_holm": 0.34375
+        }
+      ]
+    },
+    {
+      "metric": "layout_recon",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 1.0,
+          "iqr": [
+            1.0,
+            1.0
+          ],
+          "mean": 1.1538461538461537,
+          "sd": 0.8006407690254357
+        },
+        "summary": {
+          "n": 13,
+          "median": 2.0,
+          "iqr": [
+            2.0,
+            2.0
+          ],
+          "mean": 1.9230769230769231,
+          "sd": 0.8623164985025763
+        },
+        "teacher": {
+          "n": 13,
+          "median": 2.0,
+          "iqr": [
+            1.0,
+            3.0
+          ],
+          "mean": 2.076923076923077,
+          "sd": 0.8623164985025763
+        },
+        "vidocx": {
+          "n": 13,
+          "median": 3.0,
+          "iqr": [
+            2.0,
+            3.0
+          ],
+          "mean": 2.3846153846153846,
+          "sd": 0.9607689228305228
+        }
+      },
+      "friedman": {
+        "chi2": 11.540540540540569,
+        "p": 0.009134838522959552,
+        "df": 3,
+        "n": 13
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 1.0,
+          "median_b": 3.0,
+          "median_difference": -1.0,
+          "difference_ci95": [
+            -2.0,
+            -1.0
+          ],
+          "wilcoxon_W": 12.5,
+          "p": 0.019287109375,
+          "effect_size_rank_biserial": -0.7252747252747253,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 0.057861328125
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 8,
+          "median_a": 2.0,
+          "median_b": 3.0,
+          "median_difference": 0.0,
+          "difference_ci95": [
+            -1.0,
+            0.0
+          ],
+          "wilcoxon_W": 8.0,
+          "p": 0.234375,
+          "effect_size_rank_biserial": -0.5555555555555556,
+          "min_attainable_p": 0.0078125,
+          "p_holm": 0.46875
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 9,
+          "median_a": 2.0,
+          "median_b": 3.0,
+          "median_difference": 0.0,
+          "difference_ci95": [
+            -2.0,
+            1.0
+          ],
+          "wilcoxon_W": 14.5,
+          "p": 0.39453125,
+          "effect_size_rank_biserial": -0.35555555555555557,
+          "min_attainable_p": 0.00390625,
+          "p_holm": 0.46875
+        }
+      ]
+    },
+    {
+      "metric": "task_time_s",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 199.0,
+          "iqr": [
+            161.0,
+            226.0
+          ],
+          "mean": 197.53846153846155,
+          "sd": 53.79066738232476
+        },
+        "summary": {
+          "n": 13,
+          "median": 134.0,
+          "iqr": [
+            101.0,
+            179.0
+          ],
+          "mean": 139.23076923076923,
+          "sd": 59.33963521704787
+        },
+        "teacher": {
+          "n": 13,
+          "median": 153.0,
+          "iqr": [
+            113.0,
+            165.0
+          ],
+          "mean": 138.3846153846154,
+          "sd": 32.712226209626024
+        },
+        "vidocx": {
+          "n": 13,
+          "median": 132.0,
+          "iqr": [
+            95.0,
+            141.0
+          ],
+          "mean": 133.0,
+          "sd": 42.251232723633834
+        }
+      },
+      "friedman": {
+        "chi2": 12.398437500000018,
+        "p": 0.006135762586721522,
+        "df": 3,
+        "n": 13
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 199.0,
+          "median_b": 132.0,
+          "median_difference": 76.0,
+          "difference_ci95": [
+            18.0,
+            91.0
+          ],
+          "wilcoxon_W": 5.0,
+          "p": 0.00244140625,
+          "effect_size_rank_biserial": 0.8901098901098901,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 0.00732421875
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 134.0,
+          "median_b": 132.0,
+          "median_difference": -2.0,
+          "difference_ci95": [
+            -40.0,
+            68.0
+          ],
+          "wilcoxon_W": 39.0,
+          "p": 0.684814453125,
+          "effect_size_rank_biserial": 0.14285714285714285,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 1.0
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 153.0,
+          "median_b": 132.0,
+          "median_difference": 19.0,
+          "difference_ci95": [
+            -38.0,
+            28.0
+          ],
+          "wilcoxon_W": 40.0,
+          "p": 0.7353515625,
+          "effect_size_rank_biserial": 0.12087912087912088,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 1.0
+        }
+      ]
+    },
+    {
+      "metric": "tlx",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 4.0,
+          "iqr": [
+            3.8333333333333335,
+            4.166666666666667
+          ],
+          "mean": 4.012820512820513,
+          "sd": 0.362996393599691
+        },
+        "summary": {
+          "n": 13,
+          "median": 3.6666666666666665,
+          "iqr": [
+            3.6666666666666665,
+            4.666666666666667
+          ],
+          "mean": 3.935897435897436,
+          "sd": 0.6144044901307912
+        },
+        "teacher": {
+          "n": 13,
+          "median": 3.0,
+          "iqr": [
+            2.8333333333333335,
+            3.5
+          ],
+          "mean": 3.1538461538461537,
+          "sd": 0.6399563731569204
+        },
+        "vidocx": {
+          "n": 13,
+          "median": 3.5,
+          "iqr": [
+            3.0,
+            3.6666666666666665
+          ],
+          "mean": 3.217948717948718,
+          "sd": 0.6213210812775356
+        }
+      },
+      "friedman": {
+        "chi2": 17.00000000000002,
+        "p": 0.0007067423923370217,
+        "df": 3,
+        "n": 13
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 4.0,
+          "median_b": 3.5,
+          "median_difference": 0.6666666666666665,
+          "difference_ci95": [
+            0.3333333333333335,
+            1.0
+          ],
+          "wilcoxon_W": 0.0,
+          "p": 0.000244140625,
+          "effect_size_rank_biserial": 1.0,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 0.000732421875
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 9,
+          "median_a": 3.6666666666666665,
+          "median_b": 3.5,
+          "median_difference": 0.33333333333333304,
+          "difference_ci95": [
+            0.0,
+            1.3333333333333335
+          ],
+          "wilcoxon_W": 3.0,
+          "p": 0.01953125,
+          "effect_size_rank_biserial": 0.8666666666666667,
+          "min_attainable_p": 0.00390625,
+          "p_holm": 0.0390625
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 12,
+          "median_a": 3.0,
+          "median_b": 3.5,
+          "median_difference": -0.3333333333333335,
+          "difference_ci95": [
+            -0.6666666666666665,
+            0.8333333333333335
+          ],
+          "wilcoxon_W": 39.0,
+          "p": 1.0,
+          "effect_size_rank_biserial": 0.0,
+          "min_attainable_p": 0.00048828125,
+          "p_holm": 1.0
+        }
+      ]
+    },
+    {
+      "metric": "evening_correct",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 1.0,
+          "iqr": [
+            1.0,
+            2.0
+          ],
+          "mean": 1.1538461538461537,
+          "sd": 0.8987170342729172
+        },
+        "summary": {
+          "n": 12,
+          "median": 2.0,
+          "iqr": [
+            1.75,
+            2.0
+          ],
+          "mean": 1.5833333333333333,
+          "sd": 0.7929614610987591
+        },
+        "teacher": {
+          "n": 13,
+          "median": 2.0,
+          "iqr": [
+            1.0,
+            3.0
+          ],
+          "mean": 1.7692307692307692,
+          "sd": 1.0127393670836666
+        },
+        "vidocx": {
+          "n": 12,
+          "median": 2.5,
+          "iqr": [
+            1.75,
+            3.0
+          ],
+          "mean": 2.1666666666666665,
+          "sd": 1.2673044646258476
+        }
+      },
+      "friedman": {
+        "chi2": 12.032967032967015,
+        "p": 0.0072710783565580125,
+        "df": 3,
+        "n": 11
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 12,
+          "n_nonzero": 11,
+          "median_a": 1.0,
+          "median_b": 2.5,
+          "median_difference": -1.5,
+          "difference_ci95": [
+            -2.0,
+            -0.5
+          ],
+          "wilcoxon_W": 14.0,
+          "p": 0.0869140625,
+          "effect_size_rank_biserial": -0.5757575757575758,
+          "min_attainable_p": 0.0009765625,
+          "p_holm": 0.2607421875
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 11,
+          "n_nonzero": 8,
+          "median_a": 2.0,
+          "median_b": 3.0,
+          "median_difference": -1.0,
+          "difference_ci95": [
+            -1.0,
+            0.0
+          ],
+          "wilcoxon_W": 7.0,
+          "p": 0.1484375,
+          "effect_size_rank_biserial": -0.6111111111111112,
+          "min_attainable_p": 0.0078125,
+          "p_holm": 0.296875
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 12,
+          "n_nonzero": 10,
+          "median_a": 2.0,
+          "median_b": 2.5,
+          "median_difference": -1.0,
+          "difference_ci95": [
+            -1.0,
+            0.5
+          ],
+          "wilcoxon_W": 18.5,
+          "p": 0.462890625,
+          "effect_size_rank_biserial": -0.32727272727272727,
+          "min_attainable_p": 0.001953125,
+          "p_holm": 0.462890625
+        }
+      ]
+    },
+    {
+      "metric": "retention",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 0.0,
+          "iqr": [
+            0.0,
+            0.0
+          ],
+          "mean": 0.038461538461538464,
+          "sd": 0.24677405839641228
+        },
+        "summary": {
+          "n": 12,
+          "median": 0.125,
+          "iqr": [
+            -0.0625,
+            0.25
+          ],
+          "mean": 0.10416666666666667,
+          "sd": 0.2709061673627079
+        },
+        "teacher": {
+          "n": 13,
+          "median": -0.25,
+          "iqr": [
+            -0.5,
+            0.0
+          ],
+          "mean": -0.15384615384615385,
+          "sd": 0.4150610087994788
+        },
+        "vidocx": {
+          "n": 12,
+          "median": -0.125,
+          "iqr": [
+            -0.25,
+            0.0625
+          ],
+          "mean": -0.08333333333333333,
+          "sd": 0.30772872744833185
+        }
+      },
+      "friedman": {
+        "chi2": 5.265306122448976,
+        "p": 0.15336953247557011,
+        "df": 3,
+        "n": 11
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 12,
+          "n_nonzero": 12,
+          "median_a": 0.0,
+          "median_b": -0.125,
+          "median_difference": 0.25,
+          "difference_ci95": [
+            -0.25,
+            0.5
+          ],
+          "wilcoxon_W": 25.5,
+          "p": 0.32568359375,
+          "effect_size_rank_biserial": 0.34615384615384615,
+          "min_attainable_p": 0.00048828125,
+          "p_holm": 0.6513671875
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 11,
+          "n_nonzero": 8,
+          "median_a": 0.25,
+          "median_b": 0.0,
+          "median_difference": 0.25,
+          "difference_ci95": [
+            0.0,
+            0.5
+          ],
+          "wilcoxon_W": 6.0,
+          "p": 0.125,
+          "effect_size_rank_biserial": 0.6666666666666666,
+          "min_attainable_p": 0.0078125,
+          "p_holm": 0.375
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 12,
+          "n_nonzero": 10,
+          "median_a": -0.125,
+          "median_b": -0.125,
+          "median_difference": -0.125,
+          "difference_ci95": [
+            -0.5,
+            0.25
+          ],
+          "wilcoxon_W": 22.0,
+          "p": 0.638671875,
+          "effect_size_rank_biserial": -0.2,
+          "min_attainable_p": 0.001953125,
+          "p_holm": 0.6513671875
+        }
+      ]
+    },
+    {
+      "metric": "tlx_pct",
+      "conditions": [
+        "linear",
+        "summary",
+        "teacher",
+        "vidocx"
+      ],
+      "descriptives": {
+        "linear": {
+          "n": 13,
+          "median": 50.0,
+          "iqr": [
+            47.22222222222223,
+            52.77777777777778
+          ],
+          "mean": 50.21367521367522,
+          "sd": 6.049939893328182
+        },
+        "summary": {
+          "n": 13,
+          "median": 44.44444444444444,
+          "iqr": [
+            44.44444444444444,
+            61.111111111111114
+          ],
+          "mean": 48.93162393162393,
+          "sd": 10.240074835513186
+        },
+        "teacher": {
+          "n": 13,
+          "median": 33.33333333333333,
+          "iqr": [
+            30.555555555555557,
+            41.66666666666667
+          ],
+          "mean": 35.8974358974359,
+          "sd": 10.665939552615342
+        },
+        "vidocx": {
+          "n": 13,
+          "median": 41.66666666666667,
+          "iqr": [
+            33.33333333333333,
+            44.44444444444444
+          ],
+          "mean": 36.965811965811966,
+          "sd": 10.355351354625594
+        }
+      },
+      "friedman": {
+        "chi2": 17.00000000000002,
+        "p": 0.0007067423923370217,
+        "df": 3,
+        "n": 13
+      },
+      "reference": "vidocx",
+      "comparisons": [
+        {
+          "a": "linear",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 13,
+          "median_a": 50.0,
+          "median_b": 41.66666666666667,
+          "median_difference": 11.111111111111107,
+          "difference_ci95": [
+            5.555555555555557,
+            16.666666666666668
+          ],
+          "wilcoxon_W": 0.0,
+          "p": 0.000244140625,
+          "effect_size_rank_biserial": 1.0,
+          "min_attainable_p": 0.000244140625,
+          "p_holm": 0.000732421875
+        },
+        {
+          "a": "summary",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 9,
+          "median_a": 44.44444444444444,
+          "median_b": 41.66666666666667,
+          "median_difference": 5.55555555555555,
+          "difference_ci95": [
+            0.0,
+            22.22222222222222
+          ],
+          "wilcoxon_W": 3.0,
+          "p": 0.01953125,
+          "effect_size_rank_biserial": 0.8666666666666667,
+          "min_attainable_p": 0.00390625,
+          "p_holm": 0.0390625
+        },
+        {
+          "a": "teacher",
+          "b": "vidocx",
+          "n": 13,
+          "n_nonzero": 12,
+          "median_a": 33.33333333333333,
+          "median_b": 41.66666666666667,
+          "median_difference": -5.555555555555564,
+          "difference_ci95": [
+            -11.111111111111114,
+            13.888888888888886
+          ],
+          "wilcoxon_W": 37.5,
+          "p": 0.92529296875,
+          "effect_size_rank_biserial": -0.038461538461538464,
+          "min_attainable_p": 0.00048828125,
+          "p_holm": 0.92529296875
+        }
+      ]
+    },
+    {
+      "metric": "overall_rating",
+      "conditions": [
+        "vidocx"
+      ],
+      "descriptives": {
+        "vidocx": {
+          "n": 13,
+          "median": 4.0,
+          "iqr": [
+            4.0,
+            5.0
+          ],
+          "mean": 4.0,
+          "sd": 1.0
+        }
+      },
+      "note": "fewer than two conditions -- nothing to compare"
+    }
+  ]
+}
