@@ -131,3 +131,11 @@ def test_ingestion_does_not_crash_on_a_blank_page(tmp_path):
     data = parse_pdf(str(blank_path))
     assert data["page_count"] == 1
     assert data["pages"][0]["elements"] == []
+
+
+def test_a_page_number_or_date_is_never_a_heading_however_large():
+    def text(t, size):
+        return {"kind": "text", "text": t, "avg_font_size": size, "bold_ratio": 0.0, "fonts": []}
+    out = classify_elements([text("77", 30), text("viii", 14), text("10.04.2019", 14), text("Civil Society", 14),
+                             text("A long paragraph of ordinary body text set at the normal size.", 10)], baseline_size=10)
+    assert [e["block_type"] for e in out] == ["body", "body", "body", "header", "body"]

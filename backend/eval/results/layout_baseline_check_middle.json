@@ -1,0 +1,58 @@
+{
+ "summary": {
+  "en": {
+   "text_blocks": 662,
+   "changed": 4
+  },
+  "si": {
+   "text_blocks": 580,
+   "changed": 0
+  }
+ },
+ "changes": [
+  {
+   "lang": "en",
+   "doc": "grade07_en_753_c2.pdf",
+   "page": 7,
+   "before": "header",
+   "after": "body",
+   "size": 31.3,
+   "baseline_before": 13.0,
+   "baseline_after": 13.0,
+   "text": "77"
+  },
+  {
+   "lang": "en",
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 50,
+   "before": "header",
+   "after": "body",
+   "size": 48.0,
+   "baseline_before": 12.0,
+   "baseline_after": 12.0,
+   "text": "11"
+  },
+  {
+   "lang": "en",
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 13.0,
+   "baseline_before": 13.0,
+   "baseline_after": 13.0,
+   "text": "d"
+  },
+  {
+   "lang": "en",
+   "doc": "grade08_en_1284_maths_G-8_P-I_E.pdf",
+   "page": 89,
+   "before": "header",
+   "after": "body",
+   "size": 27.6,
+   "baseline_before": 8.333333333333334,
+   "baseline_after": 8.333333333333334,
+   "text": "8"
+  }
+ ]
+}

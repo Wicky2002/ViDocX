@@ -12,6 +12,7 @@ runs per page and produces joint text-layout embeddings (see
 semantic_classifier.py) as the foundation for a fine-tuned classifier in
 a later milestone.
 """
+import re
 from statistics import median
 
 from modules.artificial_retina.math_detection import is_math_block
@@ -19,6 +20,13 @@ from modules.artificial_retina.math_detection import is_math_block
 HEADER_SIZE_RATIO = 1.15   # header font must be this much larger than the document's median body size
 HEADER_MAX_WORDS = 14      # headers are short
 HEADER_BOLD_RATIO = 0.6    # mostly-bold text counts as a header even without a size jump
+ROMAN = re.compile(r"(?=[MDCLXVI])M{0,3}(C[MD]|D?C{0,3})(X[CL]|L?X{0,3})(I[XV]|V?I{0,3})", re.IGNORECASE)
+
+
+def _not_a_heading(text: str) -> bool:
+    """A page number, a roman numeral or a date ("v", "12", "10.04.2019"): never a heading, however large."""
+    tokens = [t for t in re.split(r"[\s.,:/()\-–—]+", text or "") if t]
+    return bool(tokens) and all(t.isdigit() or (len(t) <= 5 and ROMAN.fullmatch(t)) for t in tokens)
 
 
 def compute_baseline_font_size(pages_elements: list) -> float:
@@ -29,6 +37,13 @@ def compute_baseline_font_size(pages_elements: list) -> float:
     pages with only 2-3 text blocks (e.g. a title + one subheading), where
     the subheading itself ends up defining the baseline it's supposed to
     be compared against and gets misclassified as body text.
+
+    Known weakness (Section 5.2.3): where headings outnumber body blocks the
+    median is a heading size. Weighting the median by characters fixed that
+    on the synthetic pages (61.6% -> 100%) but on real Sinhala textbooks,
+    which mix body sizes, it turned ordinary sentences into headings at any
+    size ratio that kept real headings (eval/layout_baseline_check.py), so
+    the plain median is kept until labelled real pages can decide.
     """
     sizes = [
         el["avg_font_size"]
@@ -80,7 +95,7 @@ def classify_elements(elements: list, baseline_size: float | None = None) -> lis
         is_bold_heavy = el["bold_ratio"] >= HEADER_BOLD_RATIO
         is_short = word_count <= HEADER_MAX_WORDS
 
-        block_type = "header" if (is_short and (is_large or is_bold_heavy)) else "body"
+        block_type = "header" if (is_short and (is_large or is_bold_heavy) and not _not_a_heading(el["text"])) else "body"
         classified.append({**el, "block_type": block_type})
 
     return classified

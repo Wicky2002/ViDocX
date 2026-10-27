@@ -1,0 +1,443 @@
+{
+ "summary": {
+  "en": {
+   "text_blocks": 698,
+   "changed": 8
+  },
+  "si": {
+   "text_blocks": 892,
+   "changed": 31
+  }
+ },
+ "changes": [
+  {
+   "lang": "en",
+   "doc": "grade11_en_1580_maths_g-11_p-I_E.pdf",
+   "page": 5,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.75,
+   "baseline_after": 8.75,
+   "text": "v"
+  },
+  {
+   "lang": "en",
+   "doc": "grade11_en_1580_maths_g-11_p-I_E.pdf",
+   "page": 7,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.75,
+   "baseline_after": 8.75,
+   "text": "vii"
+  },
+  {
+   "lang": "en",
+   "doc": "grade11_en_1580_maths_g-11_p-I_E.pdf",
+   "page": 8,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.75,
+   "baseline_after": 8.75,
+   "text": "viii"
+  },
+  {
+   "lang": "en",
+   "doc": "grade07_en_753_c2.pdf",
+   "page": 7,
+   "before": "header",
+   "after": "body",
+   "size": 31.3,
+   "baseline_before": 12.0,
+   "baseline_after": 12.0,
+   "text": "77"
+  },
+  {
+   "lang": "en",
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 48.0,
+   "baseline_before": 12.0,
+   "baseline_after": 12.0,
+   "text": "1"
+  },
+  {
+   "lang": "en",
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 10.0,
+   "baseline_before": 12.0,
+   "baseline_after": 12.0,
+   "text": "1"
+  },
+  {
+   "lang": "en",
+   "doc": "grade08_en_1769_katholika_G-8_E.pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 10.0,
+   "baseline_before": 12.0,
+   "baseline_after": 12.0,
+   "text": "2"
+  },
+  {
+   "lang": "en",
+   "doc": "grade07_en_748_Unit_3_-_pleasure_-_ok.pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 13.0,
+   "baseline_before": 13.0,
+   "baseline_after": 13.0,
+   "text": "d"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1731_art_craft_11_S.pdf",
+   "page": 8,
+   "before": "header",
+   "after": "body",
+   "size": 11.0,
+   "baseline_before": 8.666666666666666,
+   "baseline_after": 8.666666666666666,
+   "text": "viii"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1731_art_craft_11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.0,
+   "baseline_before": 8.666666666666666,
+   "baseline_after": 8.666666666666666,
+   "text": "ix"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1731_art_craft_11_S.pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 11.0,
+   "baseline_before": 8.666666666666666,
+   "baseline_after": 8.666666666666666,
+   "text": "x"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 5,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "v"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "01"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "02"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "03"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "04"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "05"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "06"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "07"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "ix"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "21"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "33"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "66"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "389"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "938"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 11.5,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "110"
+  },
+  {
+   "lang": "si",
+   "doc": "grade11_si_1299_design_electr_G-11_S.pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "x"
+  },
+  {
+   "lang": "si",
+   "doc": "grade06_si_1641_geo_g-6_S.pdf",
+   "page": 5,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.5,
+   "baseline_after": 8.5,
+   "text": "v"
+  },
+  {
+   "lang": "si",
+   "doc": "grade06_si_1641_geo_g-6_S.pdf",
+   "page": 8,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.5,
+   "baseline_after": 8.5,
+   "text": "viii"
+  },
+  {
+   "lang": "si",
+   "doc": "grade08_si_1614_civic_g-8_S.pdf",
+   "page": 5,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.666666666666666,
+   "baseline_after": 8.666666666666666,
+   "text": "v"
+  },
+  {
+   "lang": "si",
+   "doc": "grade08_si_1614_civic_g-8_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.666666666666666,
+   "baseline_after": 8.666666666666666,
+   "text": "ix"
+  },
+  {
+   "lang": "si",
+   "doc": "grade06_si_1659_science_g-6_S.pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "x"
+  },
+  {
+   "lang": "si",
+   "doc": "grade04_si_1628_Maths_Grade_04_-_S_Binder..pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "x"
+  },
+  {
+   "lang": "si",
+   "doc": "grade07_si_1700_Grade_7_New_Text_Book_-_2019.pdf",
+   "page": 8,
+   "before": "header",
+   "after": "body",
+   "size": 14.0,
+   "baseline_before": 9.333333333333334,
+   "baseline_after": 9.333333333333334,
+   "text": "viii"
+  },
+  {
+   "lang": "si",
+   "doc": "grade06_si_1302_History_G_06_Sinhala.pdf",
+   "page": 5,
+   "before": "header",
+   "after": "body",
+   "size": 13.0,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "v"
+  },
+  {
+   "lang": "si",
+   "doc": "grade06_si_1302_History_G_06_Sinhala.pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 13.0,
+   "baseline_before": 9.666666666666666,
+   "baseline_after": 9.666666666666666,
+   "text": "x"
+  },
+  {
+   "lang": "si",
+   "doc": "grade10_si_1739_ict_g10_S.pdf",
+   "page": 8,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.666666666666666,
+   "baseline_after": 8.666666666666666,
+   "text": "viii"
+  },
+  {
+   "lang": "si",
+   "doc": "grade10_si_1739_ict_g10_S.pdf",
+   "page": 9,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.666666666666666,
+   "baseline_after": 8.666666666666666,
+   "text": "ix"
+  },
+  {
+   "lang": "si",
+   "doc": "grade10_si_1739_ict_g10_S.pdf",
+   "page": 10,
+   "before": "header",
+   "after": "body",
+   "size": 12.0,
+   "baseline_before": 8.666666666666666,
+   "baseline_after": 8.666666666666666,
+   "text": "x"
+  }
+ ]
+}

@@ -196,9 +196,17 @@ STATIC_DIR = Path("static")
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 logger.info("Booting up AI, Audio, and Cognitive models...")
+# LayoutLMv3 decides nothing (the typographic heuristic of layout_heuristics.py classifies every block; Section 5.2.3
+# records why the fine-tuned head was not deployed), so loading it and running it on every page only cost start-up
+# time, memory and processing time. It is kept for research use: LAYOUTLM_PASS=true turns the embedding pass back on.
+LAYOUTLM_PASS = os.getenv("LAYOUTLM_PASS", "false").strip().lower() == "true"
+classifier = None
 try:
-    classifier = DocumentSemanticClassifier()
-    logger.info("Document classifier initialized successfully")
+    if LAYOUTLM_PASS:
+        classifier = DocumentSemanticClassifier()
+        logger.info("Document classifier initialized successfully")
+    else:
+        logger.info("LayoutLMv3 pass off (LAYOUTLM_PASS=false): blocks are classified by the typographic heuristic")
 except Exception as e:
     # Non-fatal by design: LayoutLMv3's output isn't used for any
     # classification decision (layout_heuristics.py handles that) --
@@ -422,7 +430,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
             # semantic_classifier.py for why its predictions aren't used
             # for element-type decisions).
             if classifier is None:
-                ai_results = {"error": "classifier unavailable (failed to initialize at startup)"}
+                ai_results = {"error": "LayoutLMv3 pass off or unavailable"}
             else:
                 try:
                     ai_results = classifier.process_page(

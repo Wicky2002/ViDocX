@@ -27,7 +27,7 @@ MODELS = [
     ("unsloth/Qwen2.5-3B-Instruct-bnb-4bit", "explaining answers in its own words", False),
     ("unsloth/Qwen2.5-VL-3B-Instruct-bnb-4bit", "reading pictures when a new book is processed", False),
     ("google/owlv2-base-patch16-ensemble", "placing objects inside pictures", False),
-    ("microsoft/layoutlmv3-base", "page layout features when a new book is processed", False),
+    ("microsoft/layoutlmv3-base", "page layout features for research (off unless LAYOUTLM_PASS=true)", False),
 ]
 
 MIN_FREE_DISK_GB = 2.0
