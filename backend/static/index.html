@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ViDocX — Spatially Aware PDF Accessibility</title>
+<title>ViDocX Reader</title>
 <style>
   :root {
     --color-bg: #eef2f9;
@@ -338,15 +338,32 @@
   .element.at-finger { outline: 5px solid #f6ad55; outline-offset: 3px; box-shadow: 0 0 0 9px rgba(246, 173, 85, .35); }
   body.high-contrast .element.at-finger { outline-color: #ffe14d; }
   .view-controls button { margin: .2rem .3rem .2rem 0; }
+  .graph-view { height: 440px; }
+  .pad-wrap { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+  .pad { position: relative; width: 300px; aspect-ratio: 1 / 1.414; touch-action: none; cursor: crosshair; flex: none; }
+  .pad .el { position: absolute; border: 1px solid; border-radius: 3px; opacity: .55; pointer-events: none; }
+  .pad .el.hit { opacity: 1; box-shadow: 0 0 14px currentColor; }
+  .pad .dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid var(--amber, #fbbf24);
+              box-shadow: 0 0 16px var(--amber, #fbbf24); pointer-events: none; display: none; }
+  .pad-side { flex: 1 1 260px; min-width: 0; }
+  body.high-contrast .vizbox { background: #000; }
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
+<div class="topbar">
+  <a class="brand" href="index.html"><span class="dot" aria-hidden="true"></span>ViDocX <small>spatial-semantic reader</small></a>
+  <nav aria-label="ViDocX">
+    <a href="index.html" aria-current="page">Student</a>
+    <a href="teacher.html">Teacher console</a>
+    <a href="compare.html">How it differs</a>
+  </nav>
+</div>
 <div class="hero">
-  <div class="hero-icon">🎧📄</div>
-  <h1>ViDocX — Spatially Aware PDF Accessibility</h1>
-  <p>Upload an academic PDF, then control everything by voice — no visual interaction required.</p>
-  <p><a href="compare.html" style="color:inherit">How ViDocX differs from a screen reader and an AI summary</a></p>
+  <h1>Read a page the way it is laid out <span class="tag">v2</span></h1>
+  <p>Upload a PDF and watch ViDocX build the page's graph: every heading, paragraph, picture and table, where it sits and how it relates.
+     Then explore it by voice, by keyboard or with your finger: everything sounds from where it is on the page.</p>
 </div>
 
 <main>
@@ -380,55 +397,45 @@
     <p id="languageWarning" role="alert"></p>
   </section>
 
+  <section class="card" id="graphCard" aria-labelledby="graphHeading">
+    <h2 id="graphHeading">The page graph, as it is built</h2>
+    <p class="instructions">Each dot is one element, placed where it sits on its page: <b>hollow</b> when the page has been perceived,
+      <b>filled</b> once it has been narrated. Faint lines join neighbours (below, to the right); coloured lines are meaning links
+      (a caption to its picture, a sentence that mentions a figure, a heading to its section). The ring is the student's finger.</p>
+    <div class="chips" id="graphChips" aria-live="off"><span class="chip">no document yet</span></div>
+    <div class="vizbox graph-view"><canvas id="liveGraph" role="img" aria-label="The spatial-semantic graph of the document"></canvas>
+      <div class="hud" id="graphHud"></div></div>
+    <div class="legend-dots" aria-hidden="true">
+      <span><i style="background:#60a5fa"></i>heading</span><span><i style="background:#8ea0bd"></i>paragraph</span>
+      <span><i style="background:#fbbf24"></i>picture</span><span><i style="background:#a3e635"></i>table</span>
+      <span><i style="background:#a78bfa"></i>equation</span><span><i style="background:#fb923c"></i>object in a picture</span>
+      <span><s style="border-color:rgba(120,170,255,.5)"></s>neighbour</span><span><s style="border-color:#fbbf24"></s>caption</span>
+      <span><s style="border-color:#a78bfa"></s>mentions</span><span><s style="border-color:#60a5fa"></s>section</span>
+    </div>
+    <p class="visually-hidden" id="graphSummary" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="padCard" aria-labelledby="padHeading">
+    <h2 id="padHeading">Explore with your finger: the audio pointer</h2>
+    <p class="instructions">Slide a finger (or the mouse, or a pen) over the page. A soft tone follows you: it comes from the left or the right
+      where you are, rises toward the top of the page, and changes sound over a heading, a picture or a table. Rest on a part to hear it.</p>
+    <div class="pad-wrap">
+      <div class="vizbox pad" id="pad" role="application" aria-label="The page: slide over it to hear what is where"><span class="dot" id="padDot"></span></div>
+      <div class="pad-side">
+        <p><button type="button" id="padPrev" class="secondary">Previous page</button> <button type="button" id="padNext" class="secondary">Next page</button>
+          <button type="button" id="padSound" class="secondary" aria-pressed="true">Pointer tone on</button></p>
+        <p class="chips"><span class="chip">page <b id="padPage">–</b></span><span class="chip">under the finger <b id="padUnder">–</b></span></p>
+        <p id="padSaid" class="instructions" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
   <section class="card" aria-labelledby="libraryHeading">
     <h2 id="libraryHeading">Documents already processed</h2>
     <p>Open one of these to start straight away -- they are kept when the server restarts.</p>
     <ul id="libraryList"></ul>
   </section>
 
-  <section class="teacher-card">
-    <details open>
-      <summary><h2 style="display:inline-flex">🧑‍🏫 Quick Guide for Teachers &amp; Facilitators</h2></summary>
-      <p class="instructions" style="margin-top:0.9rem">
-        This tool is built to be operated entirely by voice once a document is uploaded — your
-        student does not need you to click anything from this point on. Your role is mainly the
-        upload step below, plus being nearby in case anything needs a hand.
-      </p>
-      <ol class="teacher-steps">
-        <li>Upload the student's PDF above and click <strong>Process Document</strong>. This is the
-          one step in the whole workflow that currently needs sight.</li>
-        <li>Once you hear "Document ready…", hand control to the student. They press and hold the
-          <strong>Spacebar</strong> and say <strong>"start"</strong> to begin — nothing needs to be
-          clicked or found on screen.</li>
-        <li>You can follow along visually in the list below: each paragraph, figure, and table
-          appears as a colored card as it's narrated, so you can quietly verify the narration is
-          accurate without interrupting.</li>
-        <li>If a student gets stuck, the full voice command list is in the card below this one —
-          it's the same list they're using, so you can prompt them with the exact phrase.</li>
-      </ol>
-      <div class="teacher-note">
-        <strong>Good to know:</strong> narration is a plain-language <em>gist</em> by default, not a
-        word-for-word reading — this is intentional (see "Control it by voice" below). Saying
-        <code>read that exactly</code> always recovers the original wording if a student needs the
-        precise text, e.g. to quote it.
-      </div>
-      <div class="teacher-note">
-        <strong>For the normal, in-person session</strong> (teacher and student sharing this laptop):
-        open this page as <code>http://localhost:8000/demo</code> directly on this machine. Browsers
-        already treat <code>localhost</code> as secure, so voice recording works with no extra setup —
-        you don't need a <code>trycloudflare.com</code> link for this.
-      </div>
-      <div class="teacher-note">
-        <strong>Optional — checking this remotely before a session:</strong> a
-        <code>trycloudflare.com</code> link (if one was shared with you) lets you preview this page and
-        ask it questions from another device without being at this laptop. It changes every time the
-        tunnel restarts, and it can only be used for <em>asking questions</em>, not for the
-        <strong>Process Document</strong> step above — a full document takes several minutes to
-        process, and Cloudflare's free tunnel cuts off any request after about 100 seconds. Always
-        process a document on this laptop directly.
-      </div>
-    </details>
-  </section>
 
   <section class="card instructions">
     <h2><span class="step-badge">2</span> Control it by voice</h2>
@@ -483,8 +490,10 @@
   </section>
 </main>
 
-<footer>ViDocX — an AI-driven multimodal framework for spatially aware PDF accessibility</footer>
+<footer>ViDocX: artificial retina · artificial finger · audio pointer · spatial sound</footer>
 
+<script src="viz.js"></script>
+<script src="graphpanel.js"></script>
 <script src="app.js"></script>
 <script src="student.js"></script>
 </body>

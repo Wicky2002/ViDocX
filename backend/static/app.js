@@ -93,6 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // The part under the finger (or being read aloud) is outlined on screen and scrolled into view.
 function showAtFinger(index) {
   document.querySelectorAll(".element.at-finger").forEach((e) => e.classList.remove("at-finger"));
+  if (window.vidocxGraphPanel && index !== null && index !== undefined && index >= 0) window.vidocxGraphPanel.finger(index);
   if (index === null || index === undefined || index < 0) return;
   const el = document.querySelector(`.element[data-audio-index="${index}"]`);
   if (el) {
@@ -212,6 +213,7 @@ form.addEventListener("submit", async (event) => {
     if (!queued.ok) {
       throw new Error(job?.detail?.message || job?.detail?.error || "Upload failed");
     }
+    if (window.vidocxGraphPanel) window.vidocxGraphPanel.watch(job.doc_id);   // draw the graph as it is built
     await waitForJob(job.job_id);
     const response = await fetch(`/api/v1/document/${encodeURIComponent(job.doc_id)}`);
     const data = await response.json();
@@ -270,6 +272,8 @@ function showDocument(data) {
     answerBox.textContent = "";
 
     renderResults(data);
+    if (window.vidocxGraphPanel) window.vidocxGraphPanel.show(data.doc_id);
+    if (window.vidocxPointer) window.vidocxPointer.setDocument(data);
     speak("Document ready. Press and hold spacebar and say start to begin.");
     if (window.vidocxStudent) window.vidocxStudent.documentOpened(data.doc_id);
   } catch (err) {
@@ -479,6 +483,7 @@ async function askQuestion(formData) {
       // Moving around the page by voice: say what is there (the sound comes from where it is), and make
       // "next" / "previous" carry on from this spot.
       answerBox.textContent = data.answer;
+      if (data.node_id && window.vidocxGraphPanel) window.vidocxGraphPanel.fingerNode(data.node_id);
       if (data.jump_to_index !== null && data.jump_to_index !== undefined) {
         currentPlaybackIndex = data.jump_to_index - 1;
         showAtFinger(data.jump_to_index);

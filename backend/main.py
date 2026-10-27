@@ -67,6 +67,7 @@ from modules.virtual_display.spatial_audio import SpatialAudioEngine
 from modules import jobs, library
 from modules.spatial_semantic.graph import build_graph
 from modules.spatial_semantic import cursor as ssg_cursor
+from modules.spatial_semantic import live as live_graph
 from modules.dialogue import replies as dialogue_replies
 from modules.virtual_display.channel_config import ChannelConfig, default_config, parse_channels
 from modules.virtual_display.spatial_deixis import classify_region
@@ -410,6 +411,14 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                 "read correctly yet -- narration below may be garbled, not genuine English."
             )
             logger.warning(f"doc_id will use legacy-Sinhala-font warning: {document_language_warning}")
+
+        # The live graph (spatial_semantic/live.py): every page perceived and classified by layout now, so the page
+        # watching the upload can draw the whole document's skeleton before narration starts.
+        live_graph.begin(doc_id, [
+            {"page_number": i, "links": [], "elements": [
+                {"type": el["block_type"], "text": el.get("text", ""), "bbox": normalize_bbox(el["bbox"], pg["page_width"], pg["page_height"])}
+                for el in classify_elements(pg["elements"], baseline_size=document_baseline_font_size)]}
+            for i, pg in enumerate(extracted_data["pages"])])
 
         vision_results, vision_summary = {}, None
         report("looking at the pictures")
@@ -756,6 +765,8 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                     "audio_url": audio_url,
                 })
                 elements_rendered += 1
+                live_graph.update(doc_id, [dict(pg, complete=True) for pg in rendered_pages]
+                                  + [{"page_number": page_idx, "elements": page_elements_out, "links": []}])
 
             rendered_pages.append({
                 "page_number": page_idx,
@@ -764,6 +775,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                           for ln in page.get("links") or []],
             })
 
+        live_graph.update(doc_id, [dict(pg, complete=True) for pg in rendered_pages], stage="indexing", force=True)
         report("indexing")
         document_store.register_document(
             doc_id, retrievable_blocks, doc_language=document_language, channels=channel_config.to_dict(),
@@ -771,6 +783,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
         document_store.register_visual_elements(doc_id, visual_elements)
         document_store.register_outline(doc_id, outline)
         document_store.register_graph(doc_id, build_graph(rendered_pages).to_dict())
+        live_graph.finish(doc_id)
 
         # Study logging: tag this document's session (participant + condition),
         # then record that it was processed. Never affects the response.
@@ -805,6 +818,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
         return response
 
     except Exception as e:
+        live_graph.finish(doc_id)
         logger.error(f"Document processing failed: {type(e).__name__}: {e}")
         logger.error(f"Full traceback: {traceback.format_exc()}")
 

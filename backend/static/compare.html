@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ViDocX — How It Differs</title>
+<title>ViDocX Comparison</title>
 <style>
   :root {
     --bg: #eef2f9; --surface: #fff; --primary: #1d4e89; --primary-dark: #123055; --accent: #0f9d8f;
@@ -32,7 +32,28 @@
   .hidden { display: none !important; }
   #live { position: sticky; top: 0; z-index: 5; background: #fffbea; border-bottom: 1px solid #f0d999; padding: .5rem 1rem; min-height: 2.4rem; }
 
-  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .three { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .cond .loop { height: 360px; margin: .25rem 0 .4rem; }
+  .cond h3 { font-family: var(--mono); font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; }
+  .cond.ours h3 { color: var(--cyan); }
+  details.words summary { cursor: pointer; color: var(--muted); font-size: .8rem; font-family: var(--mono); }
+  .novel { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 1rem; }
+  .novel .vizbox { height: 300px; }
+  .novel figure { margin: 0; }
+  .novel figcaption { font-family: var(--mono); font-size: .85rem; color: var(--cyan); text-align: center; margin-top: .4rem; letter-spacing: .05em; }
+  @media (max-width: 1000px) { .novel { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .novel { grid-template-columns: 1fr; } }
+  .cond .heard { max-height: 13rem; }
+  .cond.teacher .heard { font-style: italic; color: var(--muted); }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  .charts .vizbox { padding: .5rem; }
+  .matrix td, .matrix th { text-align: center; }
+  .matrix td:first-child, .matrix th:first-child { text-align: left; }
+  .matrix .ours { background: rgba(34, 211, 238, .08); color: var(--cyan); font-weight: 700; }
+  .matrix .y { color: var(--ok); } .matrix .n { color: var(--danger); } .matrix .p { color: var(--warn); }
+  .diffs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .8rem; }
+  .diff { border: 1px solid var(--line-strong, #345); border-radius: 12px; padding: .8rem 1rem; background: rgba(34, 211, 238, .04); }
+  .diff b { color: var(--cyan); font-family: var(--mono); display: block; margin-bottom: .2rem; }
   .cond { border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem; background: #fbfcfe; display: flex; flex-direction: column; }
   .cond.ours { border: 2px solid var(--accent); background: #f2fbfa; }
   .cond .heard { white-space: pre-wrap; font-size: .95rem; max-height: 20rem; overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: .5rem .65rem; flex: 1; }
@@ -69,14 +90,20 @@
   .stereo { position: relative; height: 1.4rem; background: linear-gradient(90deg, #dbeafe, #fff 50%, #fde68a); border-radius: 999px; border: 1px solid var(--border); }
   .stereo .dot { position: absolute; top: .2rem; width: .9rem; height: .9rem; margin-left: -.45rem; border-radius: 50%; background: var(--primary-dark); }
   .formula { font-family: ui-monospace, Consolas, monospace; background: #f4f6fa; padding: .3rem .5rem; border-radius: 6px; display: inline-block; }
+
   @media (max-width: 900px) { .three { grid-template-columns: 1fr; } .pagemap { width: 100%; height: auto; aspect-ratio: 1 / 1.414; } }
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
+<div class="topbar">
+  <a class="brand" href="index.html"><span class="dot" aria-hidden="true"></span>ViDocX <small>spatial-semantic reader</small></a>
+  <nav aria-label="ViDocX"><a href="index.html">Student</a><a href="teacher.html">Teacher console</a><a href="compare.html" aria-current="page">How it differs</a></nav>
+</div>
 <div id="live" role="status" aria-live="polite">Choose a processed book and a page.</div>
 <header>
-  <h1>How ViDocX differs: one page, three ways</h1>
-  <p>What a blind student hears from a linear screen reader, from an AI summary, and from ViDocX, and what ViDocX does in between reading the page and speaking. <a href="index.html">Back to ViDocX</a></p>
+  <h1>One page, four ways <span class="tag">study conditions</span></h1>
+
 </header>
 <main>
   <section class="card" aria-labelledby="pickHeading">
@@ -91,10 +118,12 @@
   </section>
 
   <section class="card hidden" id="heardCard" aria-labelledby="heardHeading">
-    <h2 id="heardHeading">What the student hears</h2>
+    <h2 id="heardHeading">Same page · four ways</h2>
     <div class="three">
       <article class="cond" aria-labelledby="linHeading">
         <h3 id="linHeading">Linear screen reader</h3>
+        <div class="vizbox loop"><canvas id="loopLinear" role="img" aria-label="Animation: the screen reader reads every element in one fixed order"></canvas></div>
+        <details class="words"><summary>words</summary>
         <div class="meta" id="linMeta"></div>
         <div class="heard" id="linText" tabindex="0" aria-label="What the linear screen reader says"></div>
         <ul class="caps">
@@ -104,9 +133,12 @@
           <li class="no">Lets the student jump to a part by asking</li>
           <li class="yes">Adds nothing that is not on the page</li>
         </ul>
+        </details>
       </article>
       <article class="cond" aria-labelledby="sumHeading">
         <h3 id="sumHeading">AI summary</h3>
+        <div class="vizbox loop"><canvas id="loopSummary" role="img" aria-label="Animation: the page is condensed into one paraphrase; parts whose words are dropped fade"></canvas></div>
+        <details class="words"><summary>words</summary>
         <div class="meta" id="sumMeta"></div>
         <div class="heard" id="sumText" tabindex="0" aria-label="What the AI summary says"></div>
         <ul class="caps">
@@ -116,9 +148,27 @@
           <li class="no">Lets the student jump to a part by asking</li>
           <li class="part">Can add or change facts (written in its own words)</li>
         </ul>
+        </details>
+      </article>
+      <article class="cond teacher" aria-labelledby="tchHeading">
+        <h3 id="tchHeading">Teacher reading aloud</h3>
+        <div class="vizbox loop"><canvas id="loopTeacher" role="img" aria-label="Animation, illustrative: a teacher reads the heading, explains the pictures, then the text"></canvas></div>
+        <details class="words"><summary>words</summary>
+        <div class="meta">a person, in their own words and order</div>
+        <div class="heard" tabindex="0" aria-label="What a teacher gives">The teacher reads the page aloud and explains it as they choose: usually the heading, then the pictures, then the text. They can say where things are (“on the left”) and answer questions, but only while they are with the student, and never the same way twice. Not recorded here.</div>
+        <ul class="caps">
+          <li class="yes">Explains pictures</li>
+          <li class="part">Says where things are, when they think to</li>
+          <li class="part">Answers questions, only while present</li>
+          <li class="part">Order and wording differ each time</li>
+          <li class="no">Available at home, at any hour</li>
+        </ul>
+        </details>
       </article>
       <article class="cond ours" aria-labelledby="vdHeading">
         <h3 id="vdHeading">ViDocX</h3>
+        <div class="vizbox loop"><canvas id="loopVidocx" role="img" aria-label="Animation: the artificial retina's salience scanpath, then the finger moving along neighbour links with spatial sound"></canvas></div>
+        <details class="words"><summary>words</summary>
         <div class="meta" id="vdMeta"></div>
         <div class="heard" id="vdText" tabindex="0" aria-label="What ViDocX says"></div>
         <ul class="caps">
@@ -128,8 +178,50 @@
           <li class="yes">Positions and counts come from the page’s geometry; summaries are checked against the page</li>
           <li class="yes">Each part sounds from where it sits on the page</li>
         </ul>
+        </details>
       </article>
     </div>
+  </section>
+
+  <section class="card" id="diffCard" aria-labelledby="diffHeading">
+    <h2 id="diffHeading">Why ViDocX is different</h2>
+    <div class="novel">
+      <figure><div class="vizbox"><canvas id="novRadar" role="img" aria-label="Radar: what each condition gives the student. ViDocX covers every axis; the others leave gaps."></canvas></div>
+        <figcaption>COVERAGE</figcaption></figure>
+      <figure><div class="vizbox"><canvas id="novRetina" role="img" aria-label="The artificial retina: the page seen whole, salient parts first"></canvas></div>
+        <figcaption>ARTIFICIAL RETINA</figcaption></figure>
+      <figure><div class="vizbox"><canvas id="novFinger" role="img" aria-label="The artificial finger: moving along the graph's links"></canvas></div>
+        <figcaption>ARTIFICIAL FINGER</figcaption></figure>
+      <figure><div class="vizbox"><canvas id="novPointer" role="img" aria-label="The audio pointer: a tone that follows the finger in stereo and pitch"></canvas></div>
+        <figcaption>AUDIO POINTER</figcaption></figure>
+    </div>
+    <details class="words"><summary>words</summary>
+    <div class="diffs">
+      <div class="diff"><b>ARTIFICIAL RETINA</b>Takes in the whole page first, ranks every element by salience (kind, size, position) and says what is there, how many and where, before any detail.</div>
+      <div class="diff"><b>ARTIFICIAL FINGER</b>A cursor on the spatial-semantic graph: “what is below?”, “go to the picture”, “back to where I was”. Random access, like a sighted reader's eyes.</div>
+      <div class="diff"><b>AUDIO POINTER</b>Slide a finger over the page: a tone follows in stereo and pitch, changes over a heading, a picture or a table, and the part under the finger is spoken.</div>
+      <div class="diff"><b>SPATIAL SOUND</b>Every part is rendered binaurally from its place on the page: left and right as direction, lower on the page as further away.</div>
+      <div class="diff"><b>GROUNDED WORDS</b>Positions, counts and neighbours come from geometry, not from a model; gists are checked against the page; the exact text is always one command away.</div>
+    </div>
+    <h3>Side by side</h3>
+    <table class="matrix" aria-label="What each condition gives the student">
+      <thead><tr><th>The student can…</th><th>Screen reader</th><th>AI summary</th><th>Teacher</th><th class="ours">ViDocX</th></tr></thead>
+      <tbody>
+        <tr><td>hear where each part is</td><td class="n">no</td><td class="n">no</td><td class="p">if said</td><td class="ours">yes, every part</td></tr>
+        <tr><td>find out what a picture shows</td><td class="n">“Graphic”</td><td class="p">if the text names it</td><td class="y">yes</td><td class="ours">yes, with objects and their places</td></tr>
+        <tr><td>jump to a part by asking</td><td class="n">no</td><td class="n">no</td><td class="p">while present</td><td class="ours">yes</td></tr>
+        <tr><td>hear the exact wording</td><td class="y">always</td><td class="n">no</td><td class="p">yes</td><td class="ours">on request</td></tr>
+        <tr><td>trust it adds nothing</td><td class="y">yes</td><td class="n">no</td><td class="p">mostly</td><td class="ours">geometry; gists checked</td></tr>
+        <tr><td>use it alone, any time</td><td class="y">yes</td><td class="y">yes</td><td class="n">no</td><td class="ours">yes, offline</td></tr>
+      </tbody>
+    </table>
+    </details>
+  </section>
+
+  <section class="card" id="studyCard" aria-labelledby="studyHeading">
+    <h2 id="studyHeading">Classroom study · 13 students</h2>
+    <details class="words"><summary>words</summary><p class="muted" id="studyNote">Loading the study results…</p></details>
+    <div class="charts" id="charts"></div>
   </section>
 
   <section class="card hidden" id="insideCard" aria-labelledby="insideHeading">
@@ -156,6 +248,7 @@
     </div>
   </section>
 </main>
+<script src="viz.js"></script>
 <script src="compare.js"></script>
 </body>
 </html>

@@ -58,14 +58,44 @@
   .codes { font-family: ui-monospace, Consolas, monospace; font-size: 1.15rem; }
   .pill { display: inline-block; padding: 0 .5rem; border-radius: 999px; background: #edf2f7; font-size: .85rem; }
   @media (max-width: 640px) { .pagemap { width: 100%; height: auto; aspect-ratio: 1 / 1.414; } }
+  .tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin: 1rem 0 .25rem; padding: .35rem; border: 1px solid var(--border); border-radius: 12px; background: rgba(255,255,255,.02); }
+  .tabs [role=tab] { background: transparent; color: var(--muted); border: 1px solid transparent; box-shadow: none; margin: 0; font-family: var(--mono, monospace); font-size: .9rem; }
+  .tabs [role=tab][aria-selected=true] { background: var(--cyan, #22d3ee); color: #05080f; }
+  .tabs [role=tab]:hover { color: var(--text); border-color: var(--border); }
+  .panel[hidden] { display: none !important; }
+  .profile { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-family: var(--mono, monospace); }
+  .profile .big { font-size: 1.4rem; font-weight: 700; color: var(--cyan, #22d3ee); }
+  .lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .8rem; }
+  .lesson { border: 1px solid var(--border); border-radius: 12px; padding: .8rem 1rem; background: rgba(255,255,255,.02); position: relative; }
+  .lesson.taught { opacity: .75; }
+  .lesson .when { font-family: var(--mono, monospace); color: var(--cyan, #22d3ee); font-size: .85rem; }
+  .lesson h4 { margin: .2rem 0 .3rem; font-size: 1.05rem; }
+  .lesson ul { margin: .3rem 0; padding-left: 1.1rem; font-size: .92rem; }
+  .meter { height: 6px; border-radius: 4px; background: rgba(120,170,255,.15); overflow: hidden; margin: .4rem 0; }
+  .meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan, #22d3ee), var(--violet, #a78bfa)); }
+  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 1rem; }
+  .grid-form .wide { grid-column: 1 / -1; }
+  .grid-form input, .grid-form select, .grid-form textarea { max-width: none; }
+  table.marks input { width: 4.5rem; padding: .2rem .35rem; }
+  table.marks th small { display: block; color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .band { font-family: var(--mono, monospace); font-size: .8rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid; }
+  .band.improving { color: var(--ok); } .band.steady { color: var(--muted); } .band.needs { color: var(--danger); }
+  .charts2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; }
+  .charts2 .vizbox { height: 300px; }
+  .spark { width: 110px; height: 26px; vertical-align: middle; }
+  @media (max-width: 860px) { .charts2 { grid-template-columns: 1fr; } }
   @media print { header, #live, button, .noprint { display: none !important; } .card { border: 0; } }
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
+<div class="topbar">
+  <a class="brand" href="index.html"><span class="dot" aria-hidden="true"></span>ViDocX <small>teacher console</small></a>
+  <nav aria-label="ViDocX"><a href="index.html">Student</a><a href="teacher.html" aria-current="page">Teacher console</a><a href="compare.html">How it differs</a></nav>
+</div>
 <header>
-  <h1>ViDocX Teacher Console</h1>
-  <p>Prepare books for your blind and visually impaired students, set exploration tasks, and see how they get on.</p>
-  <p><a href="compare.html" style="color:#fff">How ViDocX differs: one page, three ways</a></p>
+  <h1>Teacher console <span class="tag" id="classTag">not signed in</span></h1>
+  <p>Plan lessons by subject and grade, prepare the books, set tasks, keep marks, and follow each student's progress.</p>
 </header>
 <div id="live" role="status" aria-live="polite">Welcome. Sign in to your class, or create one.</div>
 <main>
@@ -87,7 +117,11 @@
       <form id="createForm" class="grow">
         <h3>New class</h3>
         <label for="newName">Class name</label>
-        <input id="newName" placeholder="Grade 7 Science">
+        <input id="newName" placeholder="9B Science">
+        <label for="newSubject">Subject</label>
+        <input id="newSubject" placeholder="Science" list="subjects">
+        <label for="newGrade">Grade</label>
+        <select id="newGrade"><option value="">Choose the grade</option></select>
         <label for="newPin">Choose a PIN (at least 4 characters)</label>
         <input type="password" id="newPin" autocomplete="new-password">
         <label for="adminKey">Administrator key (only if this laptop has one set)</label>
@@ -98,45 +132,84 @@
   </section>
 
   <div id="console" class="hidden">
-    <section class="card" aria-labelledby="connectHeading">
-      <h2 id="connectHeading">Connect students</h2>
-      <div class="row">
-        <div class="grow">
-          <p>Students open <strong id="joinUrl">…</strong> on their device (or scan the code) and type their six-digit code.</p>
-          <p class="muted">First time on a device: open <a id="caLink" href="/classroom/ca.crt">the classroom certificate</a> and install it, so the
-            microphone works over the classroom network. Start the server with <code>python tools/classroom.py start</code>.</p>
-          <p id="voices" class="muted"></p>
-          <p><a href="help.html" target="_blank" rel="noopener">Printable help for students joining from phones</a></p>
-          <p><button type="button" class="secondary" id="checkReady">Is this laptop ready for the class?</button></p>
-          <ul id="readyList" class="muted"></ul>
+    <div class="tabs" role="tablist" aria-label="Teacher console">
+      <button role="tab" type="button" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" type="button" data-tab="plan" aria-selected="false">Lesson planner</button>
+      <button role="tab" type="button" data-tab="marks" aria-selected="false">Marks &amp; progress</button>
+      <button role="tab" type="button" data-tab="students" aria-selected="false">Students</button>
+      <button role="tab" type="button" data-tab="books" aria-selected="false">Books &amp; tasks</button>
+      <button role="tab" type="button" data-tab="classroom" aria-selected="false">Classroom</button>
+      <button role="tab" type="button" data-tab="guide" aria-selected="false">Guide</button>
+    </div>
+
+    <div class="panel" role="tabpanel" data-panel="overview">
+      <section class="card" aria-labelledby="overviewHeading">
+        <h2 id="overviewHeading">This class</h2>
+        <div class="kpis" id="kpis"></div>
+        <form id="profileForm" class="row">
+          <div><label for="profSubject">Subject</label><input id="profSubject" list="subjects" style="width:14rem"></div>
+          <div><label for="profGrade">Grade</label><select id="profGrade" style="width:10rem"><option value="">Not set</option><option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option><option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option><option value="13">Grade 13</option></select></div>
+          <div><button type="submit" style="margin-top:2.1rem">Save subject and grade</button></div>
+        </form>
+        <div class="charts2">
+          <div><h3>Class marks, assignment by assignment</h3><div class="vizbox"><canvas id="classChart" role="img" aria-label="Class average mark for each assignment"></canvas></div></div>
+          <div><h3>Next lessons</h3><div id="nextLessons" class="muted">No lessons planned yet.</div></div>
         </div>
-        <img id="joinQr" alt="QR code for the student page" width="180" height="180" class="hidden">
-      </div>
-    </section>
+      </section>
+    </div>
 
-    <section class="card" aria-labelledby="lessonHeading">
-      <h2 id="lessonHeading">Lesson</h2>
-      <p><button type="button" id="startLesson">Start the lesson</button> <button type="button" class="secondary" id="endLesson">End the lesson</button>
-        <button type="button" class="secondary" id="whoIsHere">Who is connected?</button>
-        <button type="button" class="secondary" id="howIsItRunning">How is the system running?</button></p>
-      <p id="metricsLine" class="muted" aria-live="polite"></p>
-      <form id="announceForm" class="row">
-        <div class="grow"><label for="announceText">Message to every student (spoken on their device)</label><input id="announceText" placeholder="Please go to page 3."></div>
-        <div><button type="submit" style="margin-top:2.1rem">Send</button></div>
-      </form>
-      <p><a id="reportLink" href="#" target="_blank" rel="noopener">Open the learning report</a> (accessible HTML; save or print it)</p>
-      <p><label style="font-weight:400"><input type="checkbox" id="adaptiveTasks" style="width:auto"> Adapt task order to each student
-        (the kinds of task they find hardest come first)</label></p>
-      <form id="packageForm" class="row">
-        <div class="grow"><label for="packageFile">Add a book package from another laptop (.vidocx.zip)</label><input id="packageFile" type="file" accept=".zip"></div>
-        <div><button type="submit" class="secondary" style="margin-top:2.1rem">Import</button></div>
-      </form>
-      <form id="retentionForm" class="row">
-        <div><label for="retentionDays">Keep student records for (days)</label><input id="retentionDays" type="number" min="1" max="3650" value="180" style="width:8rem"></div>
-        <div><button type="submit" class="secondary" style="margin-top:2.1rem">Save</button></div>
-      </form>
-    </section>
+    <div class="panel" role="tabpanel" data-panel="plan" hidden>
+      <section class="card" aria-labelledby="planHeading">
+        <h2 id="planHeading">Plan a lesson</h2>
+        <form id="lessonForm" class="grid-form">
+          <input type="hidden" id="lessonId">
+          <div class="wide"><label for="lTitle">Lesson title</label><input id="lTitle" placeholder="Parts of a flower" required></div>
+          <div><label for="lSubject">Subject</label><input id="lSubject" list="subjects"></div>
+          <div><label for="lGrade">Grade</label><select id="lGrade"><option value="">Class grade</option><option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option><option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option><option value="13">Grade 13</option></select></div>
+          <div><label for="lDay">Day</label><input id="lDay" type="date"></div>
+          <div><label for="lMinutes">Minutes</label><input id="lMinutes" type="number" min="5" max="240" value="40"></div>
+          <div><label for="lBook">Book</label><select id="lBook"><option value="">No book</option></select></div>
+          <div><label for="lPages">Pages</label><input id="lPages" placeholder="1-3, 5"></div>
+          <div class="wide"><label for="lObjectives">Learning objectives (one per line)</label><textarea id="lObjectives" style="min-height:4.5rem" placeholder="Name the parts of a flower&#10;Find the picture and say what is below it"></textarea></div>
+          <div class="wide"><label for="lActivities">Activities and how the student will use ViDocX</label><textarea id="lActivities" style="min-height:4.5rem" placeholder="Overview of the page (O); find the picture with the finger; exploration tasks; questions at the end."></textarea></div>
+          <div class="wide"><button type="submit" id="lessonSave">Save lesson</button> <button type="button" class="secondary" id="lessonClear">Clear</button></div>
+        </form>
+      </section>
+      <section class="card" aria-labelledby="lessonsHeading">
+        <h2 id="lessonsHeading">Lessons</h2>
+        <div class="lessons" id="lessonList"></div>
+      </section>
+    </div>
 
+    <div class="panel" role="tabpanel" data-panel="marks" hidden>
+      <section class="card" aria-labelledby="marksHeading">
+        <h2 id="marksHeading">Assignment marks</h2>
+        <form id="assessForm" class="row">
+          <div class="grow"><label for="aTitle">Assignment</label><input id="aTitle" placeholder="Quiz 3: flowers" required></div>
+          <div><label for="aMax">Full mark</label><input id="aMax" type="number" min="1" step="0.5" value="10" style="width:7rem"></div>
+          <div><label for="aDay">Day</label><input id="aDay" type="date" style="width:11rem"></div>
+          <div><label for="aSkill">Mainly tests</label><select id="aSkill" style="width:11rem"><option value="remember">Remember</option><option value="understand">Understand</option><option value="apply">Apply</option><option value="analyse">Analyse</option><option value="evaluate">Evaluate</option><option value="create">Create</option></select></div>
+          <div><button type="submit" style="margin-top:2.1rem">Add column</button></div>
+        </form>
+        <p class="muted">Type marks straight into the table; each column saves when you leave it. Leave a cell empty for absent.</p>
+        <div style="overflow-x:auto"><table class="marks" id="marksTable" aria-label="Marks book"></table></div>
+      </section>
+      <section class="card" aria-labelledby="cogHeading">
+        <h2 id="cogHeading">Cognitive progress</h2>
+        <p class="muted">Calculated from the marks: <b>average</b> of all marks; <b>recent</b>, the mean of the last three; <b>trend</b>, the
+          least-squares slope in percentage points per assignment; <b>progress</b>, recent minus the mean of the first three. A trend of +2 or more
+          is improving, −2 or less needs support. Each assignment is tagged with the level of thinking it mainly tests (Bloom's taxonomy).</p>
+        <p><label for="cogStudent" style="display:inline">Student</label> <select id="cogStudent" style="width:16rem"></select></p>
+        <div class="charts2">
+          <div class="vizbox"><canvas id="cogChart" role="img" aria-label="The student's marks over time with their trend and the class average"></canvas></div>
+          <div class="vizbox"><canvas id="skillChart" role="img" aria-label="The student's average mark at each level of thinking"></canvas></div>
+        </div>
+        <table aria-label="Progress calculated for each student"><thead><tr><th>Student</th><th>Marked</th><th>Average</th><th>Recent</th>
+          <th>Trend</th><th>Progress</th><th>Strongest</th><th>Weakest</th><th>Band</th></tr></thead><tbody id="calcRows"></tbody></table>
+      </section>
+    </div>
+
+    <div class="panel" role="tabpanel" data-panel="students" hidden>
     <section class="card" aria-labelledby="studentsHeading">
       <h2 id="studentsHeading">Students</h2>
       <p class="muted">Each student gets a six-digit code: no names or accounts are stored. Keep the list of who has which code yourself (print it).</p>
@@ -148,14 +221,21 @@
       <table aria-label="Student codes"><thead><tr><th>Label</th><th>Code</th><th class="noprint">Remove</th></tr></thead><tbody id="studentRows"></tbody></table>
       <button type="button" class="secondary" onclick="window.print()">Print codes</button>
     </section>
+      <section class="card" aria-labelledby="activityHeading">
+        <h2 id="activityHeading">How each student is using ViDocX</h2>
+        <button type="button" class="secondary" id="refreshProgress">Refresh</button> <button type="button" class="secondary" id="speakProgress">Read the summary</button>
+        <table aria-label="Each student's use of ViDocX"><thead><tr><th>Student</th><th>Turns</th><th>Active min</th><th>Places reached</th><th>Books</th>
+          <th>Tasks done</th><th>Lost / help</th><th>Last active</th><th>Day by day</th></tr></thead><tbody id="progressRows"></tbody></table>
+      </section>
+    </div>
 
+    <div class="panel" role="tabpanel" data-panel="books" hidden>
     <section class="card" aria-labelledby="booksHeading">
       <h2 id="booksHeading">Books</h2>
       <p class="muted">Documents processed on this laptop. Assign the ones your class should read; review each before students use it.
         To add a book, upload it on the <a href="/demo/">student page</a> (processing continues in the background).</p>
       <table aria-label="Books"><thead><tr><th>Book</th><th>Pages</th><th>Assigned</th><th>Actions</th></tr></thead><tbody id="bookRows"></tbody></table>
     </section>
-
     <section class="card hidden" id="review" aria-labelledby="reviewHeading">
       <h2 id="reviewHeading">Review</h2>
       <div class="row">
@@ -203,7 +283,6 @@
       <p class="muted">Each box is an element where it sits on the page. Use Tab to move between them and Enter to select.</p>
       <div class="pages" id="pages"></div>
     </section>
-
     <section class="card hidden" id="worksheet" aria-labelledby="worksheetHeading">
       <h2 id="worksheetHeading">Exploration tasks</h2>
       <p class="muted">Tasks send students to a place on the page ("find the table, then move below it"). They press D when they think they are there; ViDocX checks where their finger actually is.</p>
@@ -215,7 +294,6 @@
       </form>
       <ol id="taskList"></ol>
     </section>
-
     <section class="card hidden" id="insights" aria-labelledby="insightsHeading">
       <h2 id="insightsHeading">How students got on</h2>
       <button type="button" class="secondary" id="refreshInsights">Refresh</button> <button type="button" class="secondary" id="speakInsights">Read the summary</button>
@@ -225,8 +303,98 @@
       <h3>Nobody reached</h3>
       <ul id="neverReached"></ul>
     </section>
+    </div>
+
+    <div class="panel" role="tabpanel" data-panel="classroom" hidden>
+    <section class="card" aria-labelledby="lessonHeading">
+      <h2 id="lessonHeading">Live lesson</h2>
+      <p><button type="button" id="startLesson">Start the lesson</button> <button type="button" class="secondary" id="endLesson">End the lesson</button>
+        <button type="button" class="secondary" id="whoIsHere">Who is connected?</button>
+        <button type="button" class="secondary" id="howIsItRunning">How is the system running?</button></p>
+      <p id="metricsLine" class="muted" aria-live="polite"></p>
+      <form id="announceForm" class="row">
+        <div class="grow"><label for="announceText">Message to every student (spoken on their device)</label><input id="announceText" placeholder="Please go to page 3."></div>
+        <div><button type="submit" style="margin-top:2.1rem">Send</button></div>
+      </form>
+      <p><a id="reportLink" href="#" target="_blank" rel="noopener">Open the learning report</a> (accessible HTML; save or print it)</p>
+      <p><label style="font-weight:400"><input type="checkbox" id="adaptiveTasks" style="width:auto"> Adapt task order to each student
+        (the kinds of task they find hardest come first)</label></p>
+      <form id="packageForm" class="row">
+        <div class="grow"><label for="packageFile">Add a book package from another laptop (.vidocx.zip)</label><input id="packageFile" type="file" accept=".zip"></div>
+        <div><button type="submit" class="secondary" style="margin-top:2.1rem">Import</button></div>
+      </form>
+      <form id="retentionForm" class="row">
+        <div><label for="retentionDays">Keep student records for (days)</label><input id="retentionDays" type="number" min="1" max="3650" value="180" style="width:8rem"></div>
+        <div><button type="submit" class="secondary" style="margin-top:2.1rem">Save</button></div>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="connectHeading">
+      <h2 id="connectHeading">Connect students</h2>
+      <div class="row">
+        <div class="grow">
+          <p>Students open <strong id="joinUrl">…</strong> on their device (or scan the code) and type their six-digit code.</p>
+          <p class="muted">First time on a device: open <a id="caLink" href="/classroom/ca.crt">the classroom certificate</a> and install it, so the
+            microphone works over the classroom network. Start the server with <code>python tools/classroom.py start</code>.</p>
+          <p id="voices" class="muted"></p>
+          <p><a href="help.html" target="_blank" rel="noopener">Printable help for students joining from phones</a></p>
+          <p><button type="button" class="secondary" id="checkReady">Is this laptop ready for the class?</button></p>
+          <ul id="readyList" class="muted"></ul>
+        </div>
+        <img id="joinQr" alt="QR code for the student page" width="180" height="180" class="hidden">
+      </div>
+    </section>
+    </div>
+
+    <div class="panel" role="tabpanel" data-panel="guide" hidden>
+      <section class="card teacher-card" aria-labelledby="guideHeading">
+    <details open>
+      <summary><h2 id="guideHeading" style="display:inline-flex">Guide for teachers and facilitators</h2></summary>
+      <p class="instructions" style="margin-top:0.9rem">
+        This tool is built to be operated entirely by voice once a document is uploaded — your
+        student does not need you to click anything from this point on. Your role is mainly the
+        upload step below, plus being nearby in case anything needs a hand.
+      </p>
+      <ol class="teacher-steps">
+        <li>Upload the student's PDF on the <a href="index.html">student page</a> and click <strong>Process Document</strong>. This is the
+          one step in the whole workflow that currently needs sight.</li>
+        <li>Once you hear "Document ready…", hand control to the student. They press and hold the
+          <strong>Spacebar</strong> and say <strong>"start"</strong> to begin — nothing needs to be
+          clicked or found on screen.</li>
+        <li>You can follow along visually in the list below: each paragraph, figure, and table
+          appears as a colored card as it's narrated, so you can quietly verify the narration is
+          accurate without interrupting.</li>
+        <li>If a student gets stuck, the full voice command list is on the student page —
+          it's the same list they're using, so you can prompt them with the exact phrase.</li>
+      </ol>
+      <div class="teacher-note">
+        <strong>Good to know:</strong> narration is a plain-language <em>gist</em> by default, not a
+        word-for-word reading — this is intentional (see "Control it by voice" on the student page). Saying
+        <code>read that exactly</code> always recovers the original wording if a student needs the
+        precise text, e.g. to quote it.
+      </div>
+      <div class="teacher-note">
+        <strong>For the normal, in-person session</strong> (teacher and student sharing this laptop):
+        open this page as <code>http://localhost:8000/demo</code> directly on this machine. Browsers
+        already treat <code>localhost</code> as secure, so voice recording works with no extra setup —
+        you don't need a <code>trycloudflare.com</code> link for this.
+      </div>
+      <div class="teacher-note">
+        <strong>Optional — checking this remotely before a session:</strong> a
+        <code>trycloudflare.com</code> link (if one was shared with you) lets you preview this page and
+        ask it questions from another device without being at this laptop. It changes every time the
+        tunnel restarts, and it can only be used for <em>asking questions</em>, not for the
+        <strong>Process Document</strong> step above — a full document takes several minutes to
+        process, and Cloudflare's free tunnel cuts off any request after about 100 seconds. Always
+        process a document on this laptop directly.
+      </div>
+    </details>
+  </section>
+    </div>
   </div>
+  <datalist id="subjects"><option>Science</option><option>Mathematics</option><option>English</option><option>Sinhala</option><option>Tamil</option>
+    <option>History</option><option>Geography</option><option>Health and Physical Education</option><option>ICT</option><option>Buddhism</option></datalist>
 </main>
 <script src="teacher.js"></script>
+<script src="teacherplan.js"></script>
 </body>
 </html>

@@ -57,6 +57,7 @@
       $("signin").classList.add("hidden");
       $("console").classList.remove("hidden");
       tell(`${data.spoken} Students and books are below.`);
+      window.dispatchEvent(new CustomEvent("vidocx-teacher", { detail: { api, tell, data, openReview: (id) => openReview(id) } }));
       await Promise.all([loadStudents(), loadBooks(), loadConnect()]);
       $("studentsHeading").focus?.();
     } catch (err) { tell(err.message); }
@@ -66,7 +67,8 @@
     e.preventDefault();
     try {
       const r = await fetch("/api/v1/classes", { method: "POST", headers: { "X-Admin-Key": $("adminKey").value },
-        body: (() => { const f = new FormData(); f.append("name", $("newName").value); f.append("pin", $("newPin").value); return f; })() });
+        body: (() => { const f = new FormData(); f.append("name", $("newName").value); f.append("pin", $("newPin").value);
+          f.append("subject", $("newSubject").value); f.append("grade", $("newGrade").value); return f; })() });
       const data = await r.json();
       if (!r.ok) throw new Error((data.detail && data.detail.error) || "Could not create the class.");
       await loadClasses();

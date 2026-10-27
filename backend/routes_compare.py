@@ -13,6 +13,7 @@ stereo field where the element sits on the page. This route returns each of thos
 """
 import json
 import re
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
@@ -71,6 +72,50 @@ def _summary(doc_id: str, page: int, linear: str) -> dict:
     except OSError:
         pass
     return {"text": text, "available": True}
+
+
+_STOP = set("""the and for that with this from are was were which their there they them have has had into onto than then
+also such these those what when where while will would could should about above below after before between each other
+some more most many much very only over under your you our its it's is be been being not but can may might shall""".split())
+
+
+def _content_words(text: str) -> set:
+    return {w for w in re.findall(r"[^\W\d_]{4,}", (text or "").lower()) if w not in _STOP}
+
+
+def _coverage(elements_text: list, summary: str) -> list:
+    """For each element, the share of its content words that the summary still contains (0-1): what survives summarising."""
+    kept = _content_words(summary)
+    out = []
+    for text in elements_text:
+        words = _content_words(text)
+        out.append(round(len(words & kept) / len(words), 2) if words else 0.0)
+    return out
+
+
+@router.get("/api/v1/document/{doc_id}/graph")
+def document_graph(doc_id: str):
+    """The spatial-semantic graph for drawing: the live one while the document is processed, then the finished one."""
+    from modules.spatial_semantic import live
+    from modules.spatial_semantic.graph import Graph
+    view = live.snapshot(doc_id)
+    if view is not None:
+        return view
+    graph_data = document_store.get_graph(doc_id)
+    if graph_data is None:
+        raise HTTPException(status_code=404, detail={"error": "No graph for this document yet."})
+    g = graph_data if isinstance(graph_data, Graph) else Graph.from_dict(graph_data)
+    return live.compact(g)
+
+
+@router.get("/api/v1/study/results")
+def study_results():
+    """The 26 October classroom study as scored (eval/results/study_26oct.json): four conditions, 13 students."""
+    path = Path(__file__).resolve().parent / "eval" / "results" / "study_26oct.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise HTTPException(status_code=404, detail={"error": "The study results are not on this laptop."})
 
 
 @router.get("/api/v1/document/{doc_id}/compare")
@@ -144,4 +189,9 @@ def compare(doc_id: str, page: int = 0, summary: bool = False):
     if summary:
         out["summary"] = _summary(doc_id, page, linear)
         out["summary"].update(_facts(out["summary"]["text"]))
+    # what each element contributes to the summary, by its id (the comparison's "what survives" view)
+    texts = [n["original"] or n["text"] for n in nodes]
+    out["summary"]["coverage"] = dict(zip([n["id"] for n in nodes], _coverage(texts, out["summary"]["text"])))
+    # the order a linear reader takes: the PDF's reading order, every element, a picture as "Graphic"
+    out["linear"]["order"] = [n["id"] for n in sorted(nodes, key=lambda n: n["order"] if n["order"] is not None else 1e9)]
     return out

@@ -25,6 +25,7 @@ Students are identified only by their code; the code-to-name list stays with the
 import hashlib
 import html
 import json
+import re
 import secrets
 import sqlite3
 import threading
@@ -68,6 +69,12 @@ def _db() -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS class_sessions (cs_id TEXT PRIMARY KEY, class_id TEXT, started REAL, ended REAL);
         CREATE TABLE IF NOT EXISTS settings (class_id TEXT, key TEXT, value TEXT, PRIMARY KEY (class_id, key));
         CREATE TABLE IF NOT EXISTS objectives (obj_id TEXT PRIMARY KEY, doc_id TEXT, node_id TEXT, text TEXT, created_at REAL);
+        CREATE TABLE IF NOT EXISTS lessons (lesson_id TEXT PRIMARY KEY, class_id TEXT, title TEXT, subject TEXT, grade TEXT, day TEXT,
+                                            minutes INTEGER, doc_id TEXT, pages TEXT, objectives TEXT, activities TEXT, status TEXT,
+                                            created_at REAL);
+        CREATE TABLE IF NOT EXISTS assessments (assess_id TEXT PRIMARY KEY, class_id TEXT, title TEXT, day TEXT, max_mark REAL,
+                                                skill TEXT, created_at REAL);
+        CREATE TABLE IF NOT EXISTS marks (assess_id TEXT, code TEXT, mark REAL, PRIMARY KEY (assess_id, code));
         """
     )
     _migrate(con)
@@ -80,6 +87,10 @@ def _migrate(con) -> None:
     for column, kind in (("status", "TEXT DEFAULT 'approved'"), ("approved_by", "TEXT"), ("approved_at", "REAL")):
         if column not in have:
             con.execute(f"ALTER TABLE corrections ADD COLUMN {column} {kind}")
+    have = {r[1] for r in con.execute("PRAGMA table_info(classes)").fetchall()}
+    for column in ("subject", "grade"):
+        if column not in have:
+            con.execute(f"ALTER TABLE classes ADD COLUMN {column} TEXT DEFAULT ''")
     have = {r[1] for r in con.execute("PRAGMA table_info(sessions)").fetchall()}
     for column, kind in (("ended", "REAL"), ("last_announcement", "REAL DEFAULT 0")):
         if column not in have:
@@ -106,21 +117,39 @@ def _hash_pin(pin: str, salt: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), bytes.fromhex(salt), 100_000).hex()
 
 
-def create_class(name: str, pin: str) -> dict:
+GRADES = tuple(str(g) for g in range(1, 14))          # school grades 1 to 13 (Sri Lankan schools run to Grade 13)
+
+
+def _grade(grade) -> str:
+    g = re.sub(r"(?i)^\s*grade\s*", "", str(grade or "")).strip()
+    if g and g not in GRADES:
+        raise ValueError("The grade is a school grade from 1 to 13, for example 9 or 10.")
+    return g
+
+
+def create_class(name: str, pin: str, subject: str = "", grade: str = "") -> dict:
     if not name.strip() or len(pin.strip()) < 4:
         raise ValueError("A class needs a name and a PIN of at least four characters.")
+    grade = _grade(grade)
     class_id, salt = _new_id(), secrets.token_hex(16)
-    _write("INSERT INTO classes VALUES (?,?,?,?,?)", (class_id, name.strip(), salt, _hash_pin(pin.strip(), salt), time.time()))
-    return {"class_id": class_id, "name": name.strip()}
+    _write("INSERT INTO classes (class_id, name, pin_salt, pin_hash, created_at, subject, grade) VALUES (?,?,?,?,?,?,?)",
+           (class_id, name.strip(), salt, _hash_pin(pin.strip(), salt), time.time(), subject.strip()[:60], grade))
+    return {"class_id": class_id, "name": name.strip(), "subject": subject.strip()[:60], "grade": grade}
 
 
 def list_classes() -> list:
-    return _rows("SELECT class_id, name, created_at FROM classes ORDER BY created_at")
+    return _rows("SELECT class_id, name, subject, grade, created_at FROM classes ORDER BY created_at")
 
 
 def get_class(class_id: str):
-    rows = _rows("SELECT class_id, name, created_at FROM classes WHERE class_id = ?", (class_id,))
+    rows = _rows("SELECT class_id, name, subject, grade, created_at FROM classes WHERE class_id = ?", (class_id,))
     return rows[0] if rows else None
+
+
+def set_class_profile(class_id: str, subject: str, grade: str) -> dict:
+    """The subject and school grade a class is taught at: the defaults for its lesson plans."""
+    _write("UPDATE classes SET subject = ?, grade = ? WHERE class_id = ?", (subject.strip()[:60], _grade(grade), class_id))
+    return get_class(class_id)
 
 
 def teacher_login(class_id: str, pin: str):
@@ -915,3 +944,273 @@ def report_html(class_name: str, docs: list) -> str:
         out.append(f"<p>Teacher's corrections in force: {len(d['corrections'])}. Notes pinned to the book: {len(d['notes'])}.</p></section>")
     out.append("</body></html>")
     return "\n".join(out)
+
+
+# ---------- lesson plans ----------
+
+LESSON_FIELDS = ("title", "subject", "grade", "day", "minutes", "doc_id", "pages", "objectives", "activities", "status")
+LESSON_STATUSES = ("planned", "taught")
+_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+_PAGES = re.compile(r"\s*\d+(\s*-\s*\d+)?(\s*,\s*\d+(\s*-\s*\d+)?)*\s*")
+
+
+def _clean_lesson(fields: dict) -> dict:
+    out = {k: fields[k] for k in LESSON_FIELDS if k in fields and fields[k] is not None}
+    out = {k: (v.strip() if isinstance(v, str) else v) for k, v in out.items()}
+    if "title" in out and not out["title"]:
+        raise ValueError("A lesson needs a title.")
+    if "minutes" in out:
+        out["minutes"] = max(5, min(240, int(out["minutes"] or 40)))
+    if "status" in out and out["status"] not in LESSON_STATUSES:
+        raise ValueError("A lesson is planned or taught.")
+    if "grade" in out:
+        out["grade"] = _grade(out["grade"])
+    if out.get("day") and not _DAY.fullmatch(out["day"]):
+        raise ValueError("The day is written as YYYY-MM-DD.")
+    if out.get("pages") and not _PAGES.fullmatch(out["pages"]):
+        raise ValueError("Pages are written like 1-3, 5.")
+    return out
+
+
+def add_lesson(class_id: str, **fields) -> dict:
+    """A lesson plan: what is taught (subject, grade, objectives), from which book and pages, how, when and for how long."""
+    cls = get_class(class_id) or {}
+    lesson = {"subject": cls.get("subject") or "", "grade": cls.get("grade") or "", "day": "", "minutes": 40, "doc_id": "",
+              "pages": "", "objectives": "", "activities": "", "status": "planned", **_clean_lesson({"title": "", **fields})}
+    lesson_id = _new_id()
+    _write("INSERT INTO lessons VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+           (lesson_id, class_id, lesson["title"], lesson["subject"], lesson["grade"], lesson["day"], lesson["minutes"], lesson["doc_id"],
+            lesson["pages"], lesson["objectives"], lesson["activities"], lesson["status"], time.time()))
+    return lessons(class_id, lesson_id)[0]
+
+
+def update_lesson(class_id: str, lesson_id: str, **fields):
+    changes = _clean_lesson(fields)
+    if not _rows("SELECT 1 FROM lessons WHERE lesson_id = ? AND class_id = ?", (lesson_id, class_id)):
+        return None
+    for key, value in changes.items():
+        _write(f"UPDATE lessons SET {key} = ? WHERE lesson_id = ?", (value, lesson_id))
+    return lessons(class_id, lesson_id)[0]
+
+
+def delete_lesson(class_id: str, lesson_id: str) -> bool:
+    if not _rows("SELECT 1 FROM lessons WHERE lesson_id = ? AND class_id = ?", (lesson_id, class_id)):
+        return False
+    _write("DELETE FROM lessons WHERE lesson_id = ?", (lesson_id,))
+    return True
+
+
+def lessons(class_id: str, lesson_id: str | None = None) -> list:
+    """The class's lessons by day, each with how many of its students finished every task set on the lesson's book."""
+    rows = _rows("SELECT * FROM lessons WHERE class_id = ?" + (" AND lesson_id = ?" if lesson_id else "") + " ORDER BY day, created_at",
+                 (class_id, lesson_id) if lesson_id else (class_id,))
+    codes = {s["code"] for s in students(class_id)}
+    for row in rows:
+        row["objectives_list"] = [o.strip() for o in (row["objectives"] or "").splitlines() if o.strip()]
+        task_ids = {t["task_id"] for t in tasks(row["doc_id"], class_id)} if row["doc_id"] else set()
+        done_by = {}
+        if task_ids:
+            for a in _rows("SELECT a.task_id, a.code FROM attempts a JOIN tasks t ON a.task_id = t.task_id WHERE t.doc_id = ? AND a.success = 1",
+                           (row["doc_id"],)):
+                done_by.setdefault(a["code"], set()).add(a["task_id"])
+        row["tasks"] = len(task_ids)
+        row["students"] = len(codes)
+        row["students_finished"] = sum(1 for c in codes if task_ids and task_ids <= done_by.get(c, set()))
+    return rows
+
+
+# ---------- assignment marks and the cognitive progress calculator ----------
+
+# The cognitive level an assessment mainly tests (the revised Bloom taxonomy, lowest first), so the progress chart shows
+# not only whether marks rise but at which level of thinking.
+SKILLS = ("remember", "understand", "apply", "analyse", "evaluate", "create")
+
+
+def add_assessment(class_id: str, title: str, max_mark: float, day: str = "", skill: str = "understand") -> dict:
+    title, day, skill = (title or "").strip(), (day or "").strip(), (skill or "understand").strip().lower()
+    if not title:
+        raise ValueError("An assignment needs a title.")
+    if not max_mark or float(max_mark) <= 0:
+        raise ValueError("The full mark must be more than zero.")
+    if day and not _DAY.fullmatch(day):
+        raise ValueError("The day is written as YYYY-MM-DD.")
+    if skill not in SKILLS:
+        raise ValueError(f"The skill is one of: {', '.join(SKILLS)}.")
+    assess_id = _new_id()
+    _write("INSERT INTO assessments VALUES (?,?,?,?,?,?,?)",
+           (assess_id, class_id, title[:80], day or time.strftime("%Y-%m-%d"), float(max_mark), skill, time.time()))
+    return {"assess_id": assess_id, "title": title[:80], "day": day or time.strftime("%Y-%m-%d"), "max_mark": float(max_mark), "skill": skill}
+
+
+def delete_assessment(class_id: str, assess_id: str) -> bool:
+    if not _rows("SELECT 1 FROM assessments WHERE assess_id = ? AND class_id = ?", (assess_id, class_id)):
+        return False
+    _write("DELETE FROM marks WHERE assess_id = ?", (assess_id,))
+    _write("DELETE FROM assessments WHERE assess_id = ?", (assess_id,))
+    return True
+
+
+def set_marks(class_id: str, assess_id: str, marks: dict) -> int:
+    """marks: {student code: mark or None}. A blank mark removes it (absent, not yet marked). Returns how many were saved."""
+    rows = _rows("SELECT max_mark FROM assessments WHERE assess_id = ? AND class_id = ?", (assess_id, class_id))
+    if not rows:
+        raise ValueError("No such assignment in this class.")
+    top = rows[0]["max_mark"]
+    codes = {s["code"] for s in students(class_id)}
+    saved = 0
+    for code, mark in marks.items():
+        if code not in codes:
+            continue
+        if mark is None or str(mark).strip() == "":
+            _write("DELETE FROM marks WHERE assess_id = ? AND code = ?", (assess_id, code))
+            continue
+        value = float(mark)
+        if not 0 <= value <= top:
+            raise ValueError(f"A mark must be between 0 and {top:g}.")
+        _write("INSERT OR REPLACE INTO marks VALUES (?,?,?)", (assess_id, code, value))
+        saved += 1
+    return saved
+
+
+def _slope(points: list) -> float | None:
+    """Least-squares slope of (x, y) points, or None for fewer than two distinct x."""
+    if len({x for x, _ in points}) < 2:
+        return None
+    n = len(points)
+    mx, my = sum(x for x, _ in points) / n, sum(y for _, y in points) / n
+    return sum((x - mx) * (y - my) for x, y in points) / sum((x - mx) ** 2 for x, _ in points)
+
+
+def marks_report(class_id: str) -> dict:
+    """
+    The marks book and the cognitive progress calculator. For each student, each mark becomes a percentage, in date
+    order. The calculator reports, with stated formulas:
+      average      mean percentage over every marked assignment
+      recent       mean of the last three (what the student can do now)
+      trend        least-squares slope, in percentage points per assignment (positive: improving)
+      skills       mean percentage at each cognitive level marked so far
+      progress     recent minus the mean of the first three (how far they have come); None until four marks exist
+      band         from the trend: improving (>= +2), steady, needs support (<= -2)
+    """
+    tests = _rows("SELECT * FROM assessments WHERE class_id = ? ORDER BY day, created_at", (class_id,))
+    roster = students(class_id)
+    got = {}
+    for m in _rows("SELECT m.* FROM marks m JOIN assessments a ON m.assess_id = a.assess_id WHERE a.class_id = ?", (class_id,)):
+        got[(m["assess_id"], m["code"])] = m["mark"]
+    out = []
+    for st in roster:
+        series = []
+        for i, t in enumerate(tests):
+            mark = got.get((t["assess_id"], st["code"]))
+            if mark is not None:
+                series.append({"assess_id": t["assess_id"], "index": i, "day": t["day"], "skill": t["skill"], "title": t["title"],
+                               "mark": mark, "max_mark": t["max_mark"], "pct": round(100 * mark / t["max_mark"], 1)})
+        pcts = [x["pct"] for x in series]
+        slope = _slope([(x["index"], x["pct"]) for x in series])
+        skills = {}
+        for x in series:
+            skills.setdefault(x["skill"], []).append(x["pct"])
+        recent = round(sum(pcts[-3:]) / len(pcts[-3:]), 1) if pcts else None
+        out.append({
+            "code": st["code"], "label": st.get("label") or "", "marked": len(series), "series": series,
+            "average": round(sum(pcts) / len(pcts), 1) if pcts else None, "recent": recent,
+            "trend": round(slope, 2) if slope is not None else None,
+            "progress": round(recent - sum(pcts[:3]) / 3, 1) if len(pcts) >= 4 else None,
+            "skills": {k: round(sum(v) / len(v), 1) for k, v in skills.items()},
+            "band": None if slope is None else "improving" if slope >= 2 else "needs support" if slope <= -2 else "steady",
+        })
+    class_avg = [sum(x["pct"] for x in s["series"]) / len(s["series"]) for s in out if s["series"]]
+    per_test = []
+    for t in tests:
+        vals = [100 * got[(t["assess_id"], st["code"])] / t["max_mark"] for st in roster if (t["assess_id"], st["code"]) in got]
+        per_test.append({**{k: t[k] for k in ("assess_id", "title", "day", "max_mark", "skill")},
+                         "marked": len(vals), "class_mean_pct": round(sum(vals) / len(vals), 1) if vals else None,
+                         "marks": {st["code"]: got.get((t["assess_id"], st["code"])) for st in roster}})
+    return {"skills": list(SKILLS), "assessments": per_test, "students": out,
+            "class_average": round(sum(class_avg) / len(class_avg), 1) if class_avg else None}
+
+
+def marks_spoken(report: dict) -> str:
+    s = [x for x in report["students"] if x["marked"]]
+    if not s:
+        return "No marks have been entered yet."
+    text = f"{len(report['assessments'])} assignments; the class average is {report['class_average']} percent. "
+    support = [x["label"] or x["code"] for x in s if x["band"] == "needs support"]
+    improving = [x["label"] or x["code"] for x in s if x["band"] == "improving"]
+    if improving:
+        text += f"Improving: {', '.join(improving)}. "
+    if support:
+        text += f"May need support: {', '.join(support)}."
+    return text.strip()
+
+
+# ---------- each student's progress across the class's books ----------
+
+def student_progress(class_id: str) -> dict:
+    """
+    Every student of the class, across every book: turns, active minutes, places reached, tasks done and tried, times
+    lost, the day they were last active, and a day-by-day series to see whether they are getting on. Per student,
+    never a ranking.
+    """
+    roster = students(class_id)
+    labels = {s["code"]: s.get("label") or "" for s in roster}
+    acc = {c: {"turns": 0, "active": 0.0, "places": set(), "books": set(), "lost": 0, "unanswered": 0, "done": 0, "tried": 0,
+               "last": None, "daily": {}} for c in labels}
+
+    def day_of(ts):
+        return time.strftime("%Y-%m-%d", time.localtime(ts))
+
+    def daily(s, day):
+        return s["daily"].setdefault(day, {"day": day, "turns": 0, "places": set(), "lost": 0, "tasks_done": 0})
+
+    if labels:
+        marks = ",".join("?" * len(labels))
+        for r in _rows(f"SELECT * FROM activity WHERE code IN ({marks}) ORDER BY ts", tuple(labels)):
+            s = acc[r["code"]]
+            d = daily(s, day_of(r["ts"]))
+            s["turns"] += 1
+            d["turns"] += 1
+            if s["last"] is not None and r["ts"] - s["last"] <= IDLE_GAP_SECONDS:
+                s["active"] += r["ts"] - s["last"]
+            s["last"] = r["ts"]
+            s["books"].add(r["doc_id"])
+            if r["node_id"]:
+                place = f"{r['doc_id']}/{r['node_id'].split('_o')[0]}"
+                s["places"].add(place)
+                d["places"].add(place)
+            if r["intent"] in LOST_INTENTS or r["mode"] == "clarify":
+                s["lost"] += 1
+                d["lost"] += 1
+            if r["abstained"]:
+                s["unanswered"] += 1
+        for a in _rows(f"SELECT * FROM attempts WHERE code IN ({marks}) ORDER BY created_at", tuple(labels)):
+            s = acc[a["code"]]
+            s["tried"] += 1
+            if a["success"]:
+                s["done"] += 1
+                daily(s, day_of(a["created_at"]))["tasks_done"] += 1
+    rows = []
+    for c, s in sorted(acc.items()):
+        rows.append({"code": c, "label": labels[c], "turns": s["turns"], "active_minutes": round(s["active"] / 60, 1),
+                     "places": len(s["places"]), "books": len(s["books"]), "lost": s["lost"], "unanswered": s["unanswered"],
+                     "tasks_done": s["done"], "tasks_tried": s["tried"],
+                     "task_success": round(s["done"] / s["tried"], 2) if s["tried"] else None, "last_seen": s["last"],
+                     "daily": [{**d, "places": len(d["places"])} for _, d in sorted(s["daily"].items())]})
+    return {"class_id": class_id, "students": rows}
+
+
+def progress_spoken(report: dict) -> str:
+    s = report["students"]
+    if not s:
+        return "This class has no student codes yet."
+    active = [x for x in s if x["turns"]]
+    if not active:
+        return f"{len(s)} students, and none has opened a book yet."
+    text = f"{len(active)} of {len(s)} students have used ViDocX. "
+    tried = [x for x in active if x["tasks_tried"]]
+    if tried:
+        text += f"Together they finished {sum(x['tasks_done'] for x in tried)} of {sum(x['tasks_tried'] for x in tried)} task attempts. "
+    lost = max(active, key=lambda x: x["lost"])
+    if lost["lost"] >= 3:
+        text += f"Student {lost['label'] or lost['code']} asked where they were or for help {lost['lost']} times and may need support."
+    return text.strip()

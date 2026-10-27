@@ -28,11 +28,45 @@
     $("page").max = data.page_count;
     selected = null;
     renderHeard();
+    renderLoops();
     renderStage();
     $("heardCard").classList.remove("hidden");
     $("insideCard").classList.remove("hidden");
     live(`Page ${data.page + 1} of ${data.page_count}: ${data.vidocx.nodes.length} elements, ${data.vidocx.edges.length} relations.`);
   }
+
+  const loops = {};
+  function renderLoops() {
+    [["linear", "loopLinear"], ["summary", "loopSummary"], ["teacher", "loopTeacher"], ["vidocx", "loopVidocx"],
+     ["retina", "novRetina"], ["finger", "novFinger"], ["pointer", "novPointer"]].forEach(([kind, id]) => {
+      if (loops[kind]) loops[kind].setData(data);
+      else loops[kind] = new VidocxViz.ConditionLoop($(id), kind, data);
+    });
+  }
+
+  // the 26 October study: one small chart per measure, from eval/results/study_26oct.json
+  const MEASURES = [
+    ["correct", "Questions right (of 4)", "higher is better", 4],
+    ["layout_recon", "Layout rebuilt (0-3)", "higher is better", 3],
+    ["task_time_s", "Time on the task (s)", "lower is better"],
+    ["tlx_pct", "Workload, NASA-TLX (%)", "lower is better", 100],
+    ["evening_correct", "Right again that evening", "higher is better", 4],
+    ["dont_know", "“I don't know” answers", "lower is better"],
+  ];
+  async function loadStudy() {
+    try {
+      const r = await fetch("/api/v1/study/results");
+      if (!r.ok) throw new Error();
+      const study = await r.json();
+      const byName = Object.fromEntries(study.metrics.map((m) => [m.metric, m]));
+      $("charts").innerHTML = MEASURES.filter(([m]) => byName[m]).map(([m, title, better, max]) =>
+        `<div class="vizbox">${VidocxViz.studyChart(byName[m], { title, better, max })}</div>`).join("");
+      $("studyNote").textContent = `${study.participants} students, each tried all ${study.conditions.length} conditions on matched pages (within-subject, order counterbalanced). ` +
+        "Bars are medians, the white line the interquartile range, the ring the mean; the p value is the Friedman test across the four conditions.";
+    } catch (e) { $("studyNote").textContent = "The study results are not on this laptop."; }
+  }
+  loadStudy();
+  new VidocxViz.NoveltyRadar($("novRadar"));
 
   function renderHeard() {
     $("linText").textContent = data.linear.text || "(no text on this page)";

@@ -62,12 +62,13 @@ def _bad(e: ValueError):
 # ---------- classes and sign-in ----------
 
 @router.post("/api/v1/classes")
-def create_class(name: str = Form(...), pin: str = Form(...), x_admin_key: str = Header(None)):
+def create_class(name: str = Form(...), pin: str = Form(...), subject: str = Form(""), grade: str = Form(""),
+                 x_admin_key: str = Header(None)):
     key = os.getenv("TEACHER_KEY", "").strip()
     if key and not secrets.compare_digest(key, (x_admin_key or "").strip()):
         raise HTTPException(status_code=403, detail={"error": "Creating a class needs the administrator key."})
     try:
-        return classroom.create_class(name, pin)
+        return classroom.create_class(name, pin, subject, grade)
     except ValueError as e:
         _bad(e)
 
@@ -83,7 +84,8 @@ def teacher_login(class_id: str = Form(...), pin: str = Form(...)):
     if not token:
         raise HTTPException(status_code=401, detail={"error": "That PIN is not right for this class."})
     cls = classroom.get_class(class_id)
-    return {"token": token, "class_id": class_id, "name": cls["name"], "spoken": f"Signed in to {cls['name']}."}
+    return {"token": token, "class_id": class_id, "name": cls["name"], "subject": cls.get("subject") or "", "grade": cls.get("grade") or "",
+            "spoken": f"Signed in to {cls['name']}."}
 
 
 @router.post("/api/v1/student/join")
@@ -544,3 +546,106 @@ def export(doc_id: str):
     title = (response.get("filename") or doc_id).rsplit(".", 1)[0].replace("_", " ")
     return HTMLResponse(classroom.export_html(title, response["pages"], classroom.notes(doc_id), response.get("document_language") or "en"),
                         headers={"Content-Disposition": f"inline; filename=\"{doc_id}.html\""})
+
+
+# ---------- class profile, lesson plans, marks and progress ----------
+
+@router.post("/api/v1/teacher/profile")
+def set_profile(subject: str = Form(""), grade: str = Form(""), x_teacher_token: str = Header(None)):
+    try:
+        cls = classroom.set_class_profile(_teacher(x_teacher_token), subject, grade)
+    except ValueError as e:
+        _bad(e)
+    return {**cls, "spoken": f"{cls['name']}: {cls['subject'] or 'no subject'}, grade {cls['grade'] or 'not set'}."}
+
+
+@router.get("/api/v1/teacher/lessons")
+def list_lessons(x_teacher_token: str = Header(None)):
+    rows = classroom.lessons(_teacher(x_teacher_token))
+    planned = [r for r in rows if r["status"] == "planned"]
+    return {"lessons": rows, "spoken": f"{len(rows)} lessons, {len(planned)} still to teach."}
+
+
+def _lesson_fields(title, subject, grade, day, minutes, doc_id, pages, objectives, activities, status) -> dict:
+    fields = {"title": title, "subject": subject, "grade": grade, "day": day, "minutes": minutes, "doc_id": doc_id, "pages": pages,
+              "objectives": objectives, "activities": activities, "status": status}
+    if doc_id:
+        _known_document(doc_id)
+    return {k: v for k, v in fields.items() if v is not None}
+
+
+@router.post("/api/v1/teacher/lessons")
+def add_lesson(title: str = Form(...), subject: str = Form(None), grade: str = Form(None), day: str = Form(None), minutes: int = Form(None),
+               doc_id: str = Form(None), pages: str = Form(None), objectives: str = Form(None), activities: str = Form(None),
+               status: str = Form(None), x_teacher_token: str = Header(None)):
+    class_id = _teacher(x_teacher_token)
+    try:
+        lesson = classroom.add_lesson(class_id, **_lesson_fields(title, subject, grade, day, minutes, doc_id, pages, objectives, activities, status))
+    except ValueError as e:
+        _bad(e)
+    return {**lesson, "spoken": f"Lesson planned: {lesson['title']}."}
+
+
+@router.put("/api/v1/teacher/lessons/{lesson_id}")
+def update_lesson(lesson_id: str, title: str = Form(None), subject: str = Form(None), grade: str = Form(None), day: str = Form(None),
+                  minutes: int = Form(None), doc_id: str = Form(None), pages: str = Form(None), objectives: str = Form(None),
+                  activities: str = Form(None), status: str = Form(None), x_teacher_token: str = Header(None)):
+    class_id = _teacher(x_teacher_token)
+    try:
+        lesson = classroom.update_lesson(class_id, lesson_id, **_lesson_fields(title, subject, grade, day, minutes, doc_id, pages,
+                                                                              objectives, activities, status))
+    except ValueError as e:
+        _bad(e)
+    if lesson is None:
+        raise HTTPException(status_code=404, detail={"error": "No such lesson in this class."})
+    return {**lesson, "spoken": f"Lesson saved: {lesson['title']}."}
+
+
+@router.delete("/api/v1/teacher/lessons/{lesson_id}")
+def delete_lesson(lesson_id: str, x_teacher_token: str = Header(None)):
+    if not classroom.delete_lesson(_teacher(x_teacher_token), lesson_id):
+        raise HTTPException(status_code=404, detail={"error": "No such lesson in this class."})
+    return {"deleted": lesson_id}
+
+
+@router.get("/api/v1/teacher/marks")
+def marks(x_teacher_token: str = Header(None)):
+    report = classroom.marks_report(_teacher(x_teacher_token))
+    return {**report, "spoken": classroom.marks_spoken(report)}
+
+
+@router.post("/api/v1/teacher/marks/assessments")
+def add_assessment(title: str = Form(...), max_mark: float = Form(...), day: str = Form(""), skill: str = Form("understand"),
+                   x_teacher_token: str = Header(None)):
+    try:
+        made = classroom.add_assessment(_teacher(x_teacher_token), title, max_mark, day, skill)
+    except ValueError as e:
+        _bad(e)
+    return {**made, "spoken": f"Added {made['title']}, out of {made['max_mark']:g}."}
+
+
+@router.delete("/api/v1/teacher/marks/assessments/{assess_id}")
+def delete_assessment(assess_id: str, x_teacher_token: str = Header(None)):
+    if not classroom.delete_assessment(_teacher(x_teacher_token), assess_id):
+        raise HTTPException(status_code=404, detail={"error": "No such assignment in this class."})
+    return {"deleted": assess_id}
+
+
+@router.post("/api/v1/teacher/marks/assessments/{assess_id}")
+def save_marks(assess_id: str, marks: str = Form(...), x_teacher_token: str = Header(None)):
+    """marks: a JSON object {student code: mark, or "" to clear}."""
+    import json
+    try:
+        given = json.loads(marks)
+        if not isinstance(given, dict):
+            raise ValueError("Marks are sent as {code: mark}.")
+        saved = classroom.set_marks(_teacher(x_teacher_token), assess_id, given)
+    except ValueError as e:
+        _bad(e)
+    return {"saved": saved, "spoken": f"Saved {saved} marks."}
+
+
+@router.get("/api/v1/teacher/progress")
+def progress(x_teacher_token: str = Header(None)):
+    report = classroom.student_progress(_teacher(x_teacher_token))
+    return {**report, "spoken": classroom.progress_spoken(report)}
