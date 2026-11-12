@@ -27,6 +27,13 @@ _model = None
 MIN_AVG_LOGPROB = -1.0
 MAX_NO_SPEECH_PROB = 0.6
 
+# Switching the reply language on what was heard: only between the three languages ViDocX speaks, only when one of
+# them clearly outweighs the other two, and never on a clip too short to carry a language (a one-word "start" was
+# once heard as a long sentence in the wrong language, see transcribe below).
+SPOKEN_LANGUAGES = ("en", "si", "ta")
+MIN_LANGUAGE_SHARE = 0.85
+MIN_SECONDS_FOR_LANGUAGE = 0.8
+
 
 class LowConfidenceTranscriptionError(Exception):
     """
@@ -72,7 +79,32 @@ def _ensure_loaded_unlocked():
     logger.info("Whisper model ready.")
 
 
-def transcribe(audio_path: str, language: str | None = None) -> str:
+def spoken_language(audio_path: str) -> str | None:
+    """
+    Which of English, Sinhala and Tamil the clip is spoken in, so a student who starts speaking another language is
+    answered in it without having to say "Sinhala please" first. Whisper's language probabilities are compared
+    among the three only, and a language is returned only when it holds MIN_LANGUAGE_SHARE of their total.
+    Returns None when the clip is too short or Whisper is unsure: the caller then keeps the chosen language.
+    """
+    _ensure_loaded()
+    try:
+        from faster_whisper.audio import decode_audio
+        audio = decode_audio(audio_path, sampling_rate=16000)
+        if len(audio) < MIN_SECONDS_FOR_LANGUAGE * 16000:
+            return None
+        _top, _p, probabilities = _model.detect_language(audio=audio)
+    except Exception as e:
+        logger.warning(f"Spoken-language detection failed, keeping the chosen language: {type(e).__name__}: {e}")
+        return None
+    shares = {lang: p for lang, p in probabilities if lang in SPOKEN_LANGUAGES}
+    total = sum(shares.values())
+    if total <= 0:
+        return None
+    best = max(shares, key=shares.get)
+    return best if shares[best] / total >= MIN_LANGUAGE_SHARE else None
+
+
+def transcribe(audio_path: str, language: str | None = None, task: str = "transcribe") -> str:
     """
     Raises on failure -- callers (main.py's /ask endpoint) must catch and
     fall back to typed text.
@@ -115,6 +147,7 @@ def transcribe(audio_path: str, language: str | None = None) -> str:
         segments, _info = _model.transcribe(
             audio_path,
             language=language,
+            task=task,              # "translate": Whisper's own speech-to-English, for a Sinhala or Tamil question about an English book
             vad_filter=vad_filter,
             vad_parameters={"min_silence_duration_ms": 300} if vad_filter else None,
             condition_on_previous_text=False,

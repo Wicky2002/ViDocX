@@ -471,6 +471,8 @@ async function askQuestion(formData) {
     }
 
     answerBox.removeAttribute("aria-busy");
+    // Speaking or typing in another language switches to it: keep answering in that language from now on.
+    if (data.language_switched && data.ui_lang) setUiLang(data.ui_lang);
 
     if (data.mode === "language_switch") {
       setUiLang(data.ui_lang);

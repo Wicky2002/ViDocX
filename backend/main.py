@@ -2010,7 +2010,12 @@ async def ask_question(
         # a median of 8.7 s for 20 students when it ran on the event loop).
         from starlette.concurrency import run_in_threadpool
         reader = _reader_key(session)       # a signed-in student's place is kept under their code, so it survives reconnecting
-        result = await run_in_threadpool(_ask_question, doc_id, question, audio, context_text, ui_lang, reader)
+        heard = {}
+        result = await run_in_threadpool(_ask_question, doc_id, question, audio, context_text, ui_lang, reader, heard)
+        if heard.get("ui_lang"):
+            ui_lang = heard["ui_lang"]
+            if isinstance(result, dict):
+                result = {**result, "ui_lang": ui_lang, "language_switched": True}
     except HTTPException as e:
         _METRICS["errors"] += 1
         interaction_log.log_event(
@@ -2035,6 +2040,26 @@ async def ask_question(
     if isinstance(result, dict) and document_store.is_registered(doc_id):
         _remember_turn(doc_id, reader, result)
     return result
+
+
+AUTO_LANGUAGE = os.getenv("AUTO_LANGUAGE", "true").strip().lower() != "false"
+CROSS_LANGUAGE_QUESTIONS = os.getenv("CROSS_LANGUAGE_QUESTIONS", "true").strip().lower() != "false"
+
+
+def _language_heard(text: str, spoken: str | None, ui_lang: str | None, doc_language: str) -> str | None:
+    """
+    The language to answer in from now on when the student spoke or typed in another language than the one chosen,
+    else None. Speech goes by what Whisper heard (None when unsure, so the choice stays). Typed text switches only
+    when it is written in Sinhala or Tamil script: English words are typed in any language (command words, a
+    teacher typing for the student), so typing them keeps the language chosen.
+    """
+    if not AUTO_LANGUAGE:
+        return None
+    current = ui_lang if ui_lang in ("en", "si", "ta") else doc_language
+    lang = spoken or detect_text_language(text, default=current)
+    if not spoken and lang == "en":
+        return None
+    return lang if lang != current else None
 
 
 _MOTION = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|now\s+|ok(?:ay)?\s+)*(?:move|go|take me|jump|shift|slide|turn|step|bring)\b", re.IGNORECASE)
@@ -2113,6 +2138,7 @@ def _ask_question(
     context_text: str | None,
     ui_lang: str | None = None,
     session: str | None = None,
+    heard: dict | None = None,
 ):
     """
     Answer a question about a previously processed document -- "stop
@@ -2136,14 +2162,25 @@ def _ask_question(
 
     doc_language = document_store.get_document_language(doc_id)
     question_text = question
+    spoken = translated = None
 
     if audio is not None:
         temp_audio_path = TEMP_DIR / f"question_{uuid.uuid4().hex}_{audio.filename or 'clip.wav'}"
         try:
             with open(temp_audio_path, "wb") as buffer:
                 shutil.copyfileobj(audio.file, buffer)
-            question_text = speech_to_text.transcribe(str(temp_audio_path), language=(ui_lang if ui_lang in ("en", "si", "ta") else doc_language))
+            spoken = speech_to_text.spoken_language(str(temp_audio_path)) if AUTO_LANGUAGE else None
+            speaking = spoken or (ui_lang if ui_lang in ("en", "si", "ta") else doc_language)
+            question_text = speech_to_text.transcribe(str(temp_audio_path), language=speaking)
             logger.info(f"Transcribed voice question: {question_text}")
+            if CROSS_LANGUAGE_QUESTIONS and doc_language == "en" and speaking in ("si", "ta"):
+                # A Sinhala or Tamil question about an English book: the English reader needs it in English. Whisper
+                # translates the speech itself; it is used only if the router does not take the turn as a command.
+                try:
+                    translated = speech_to_text.transcribe(str(temp_audio_path), language=speaking, task="translate")
+                    logger.info(f"Translated voice question: {translated}")
+                except Exception as e:
+                    logger.warning(f"Could not translate the question into English: {type(e).__name__}: {e}")
         except Exception as e:
             logger.error(f"Speech-to-text failed: {e}")
             if not question:
@@ -2168,10 +2205,19 @@ def _ask_question(
             detail={"error": "Provide either a 'question' text field or an 'audio' clip."},
         )
 
+    switched = _language_heard(question_text, spoken, ui_lang, doc_language)
+    if switched:
+        ui_lang = switched
+        if heard is not None:
+            heard["ui_lang"] = switched
     ui = ui_lang if ui_lang in ("en", "si", "ta") else doc_language
     routed = _route_utterance(doc_id, question_text, context_text, ui, doc_language, session)
     if routed is not None:
         return routed
+    if translated:
+        # Not a command, so a question to the book: asked in English, answered in English from the English book.
+        # The language chosen for commands stays as it is.
+        question_text, ui_lang = translated, doc_language
 
     # Section navigation first: "next section" is two words containing "next", which the plain
     # playback command below would otherwise swallow.
