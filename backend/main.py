@@ -576,9 +576,16 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                     # verbatim (see describe_math_expression's docstring),
                     # so there's no separate "verbatim" concept here,
                     # same as figure/table's own generated descriptions.
-                    narration_text = describe_math_expression(
-                        el["text"], el.get("fonts", []), doc_language=document_language,
-                    )
+                    from modules.spatial_semantic import math_speech
+                    if math_speech.readable(el["text"]):
+                        # a simple school equation ("∴ y = 4") is read with its symbols named, as "read the equation"
+                        # does, instead of "this is a mathematical expression"
+                        spoken = math_speech.speak_all(el["text"], document_language)
+                        narration_text = f"The equation: {spoken}." if document_language == "en" else f"{spoken}."
+                    else:
+                        narration_text = describe_math_expression(
+                            el["text"], el.get("fonts", []), doc_language=document_language,
+                        )
                     original_text = narration_text
                     visual_elements.append({
                         "text": narration_text,
