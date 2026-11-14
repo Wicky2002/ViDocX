@@ -116,6 +116,37 @@ def test_on_a_text_page_book_questions_stay_with_the_book(monkeypatch):
         document_store._STORE.pop(doc, None)
 
 
+def test_on_a_text_page_this_page_and_who_questions_are_not_about_the_picture(monkeypatch):
+    """
+    Found rehearsing the viva demonstration on a textbook page: with the finger on the picture, "what is on this page"
+    described the picture instead of giving the page overview, and "who invented the internet?" described the person in
+    the picture. On a page of text, "this page" is the page and a "who" question is for the book.
+    """
+    import main
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(main, "ROUTER_ENABLED", True)
+    monkeypatch.setattr(main, "ANSWER_AUDIO", False)
+    doc = "text_page_with_picture"
+    body = [{"type": "body", "text": f"Paragraph {i} about viruses, antivirus software and safe websites on the internet.",
+             "bbox": [100, 60 + 120 * i, 900, 160 + 120 * i], "audio_url": "/a.wav"} for i in range(5)]
+    pages = [{"page_number": 0, "elements": body + [{"type": "figure", "text": "A boy kicks a ball while three dogs run.",
+                                                     "bbox": [600, 700, 900, 900], "audio_url": "/b.wav", "scene": SCENE}]}]
+    document_store.register_document(doc, [{"text": e["text"], "bbox": e["bbox"], "page": 0, "type": e["type"]} for e in pages[0]["elements"]])
+    document_store.register_graph(doc, build_graph(pages).to_dict())
+    client = TestClient(main.app)
+    try:
+        ask = lambda q: client.post(f"/api/v1/document/{doc}/ask", data={"question": q, "ui_lang": "en"}).json()
+        assert ask("go to the picture")["mode"] == "spatial"                      # the finger is on the picture now
+        assert ask("what is on this page")["mode"] != "picture"
+        assert ask("who invented the internet?")["mode"] != "picture"
+        assert ask("where am I")["mode"] == "spatial"
+        assert ask("நான் எங்கே இருக்கிறேன்")["mode"] == "spatial"
+        assert ask("what is in the picture")["mode"] == "picture"                 # naming the picture still asks it
+        assert ask("is there a ball?")["mode"] == "picture"
+    finally:
+        document_store._STORE.pop(doc, None)
+
+
 def test_on_a_picture_page_every_picture_question_is_about_the_picture(ask):
     assert ask("who is there?")["mode"] == "picture"
     assert ask("where is this?")["answer"] == "The place looks like a park."

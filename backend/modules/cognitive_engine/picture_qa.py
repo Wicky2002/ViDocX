@@ -69,6 +69,9 @@ _ASKS = [
 ]
 _ASK_RE = [(name, re.compile(rx, re.IGNORECASE)) for name, rx in _ASKS]
 PICTURE_WORDS = re.compile(r"\b(picture|pic|pics|image|photo|photograph|drawing|painting|illustration|page)\b|පින්තූර|රූප| චිත්‍ර|படம்|படத்|ஓவிய", re.IGNORECASE)
+# The same without "page": on a page of text, "this page" means the page, not a picture on it (main._picture_turn).
+NAMES_A_PICTURE = re.compile(r"\b(picture|pic|pics|image|photo|photograph|drawing|painting|illustration)\b|පින්තූර|රූප| චිත්‍ර|படம்|படத்|ஓவிய", re.IGNORECASE)
+NAMES_THE_PAGE = re.compile(r"\bpage\b|පිටුව|பக்க", re.IGNORECASE)
 
 
 def _plain(text: str) -> str:

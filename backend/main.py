@@ -1436,6 +1436,12 @@ def _picture_turn(doc_id: str, text: str, graph, state: dict, context_text: str 
     x0, y0, x1, y1 = node["bbox"]
     texts = [n for n in page_ids if graph.node(n)["kind"] in ("paragraph", "heading") and len((graph.node(n).get("text") or "").split()) > 3]
     picture_page = (x1 - x0) * (y1 - y0) >= 0.35 * 1000 * 1000 or len(texts) <= 1     # a picture-book page: the picture is the page
+    if not picture_page and not picture_qa.NAMES_A_PICTURE.search(text):
+        # On a page of text with pictures in it, "what is on this page" asks for the page (the retina's overview),
+        # "who invented the telephone?" asks the book, and "where am I?" asks for the finger's place, even when the
+        # finger is on a picture. On a picture-book page the picture is the page, so all three stay with it there.
+        if picture_qa.NAMES_THE_PAGE.search(text) or parsed["ask"] in ("who", "setting"):
+            return None
     concrete = parsed["target"] in sc_lexicon_nouns() and parsed["ask"] in ("exist", "count", "where", "doing")
     if not (parsed["mentions_picture"] or how in ("cursor", "context") or in_scene or picture_page or concrete):
         return None                                          # nothing ties the question to a picture: let the book answer it
