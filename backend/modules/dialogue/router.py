@@ -135,6 +135,11 @@ def _ask(kind: str, lang: str) -> str:
 
 def to_decision(intent: str, confidence: float, slots: dict, ranked: list) -> Decision:
     lang = slots["lang"]
+    # A page number with no figure, table or section named is a page move. The classifier alone sent "go to page 2"
+    # (found rehearsing the viva) to "go to a thing" (0.45 against 0.36), while "go to page 3" scored 0.94 for the page.
+    if intent in ("ssg.goto", "outline.goto") and slots.get("page") is not None and not slots.get("kind") \
+            and not slots.get("section_word"):
+        intent = "ssg.page"
     d = Decision(intent=intent, confidence=confidence, ranked=ranked[:3], slots=slots)
 
     if intent == "language.switch":

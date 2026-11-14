@@ -228,6 +228,7 @@ def build_graph(pages: list) -> Graph:
                 figure_boxes.append(_box(el))
             node = {
                 "id": node_id, "page": page_no, "kind": kind, "bbox": _box(el), "text": el.get("text", ""),
+                "original": el.get("original_text") or el.get("text", ""),   # the book's words when "text" is the narrated gist
                 "label": _short_label(el.get("text", "")), "order": len(g.order), "parent": None, "children": [],
                 "source": el.get("description_source") or "native", "region": el.get("region"),
                 "audio_index": None, "number": None, "section": None, "salience": 0.0,

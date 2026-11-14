@@ -73,10 +73,55 @@ def _shape_kind(d) -> str | None:
     return None
 
 
-def _words_in(words: list, box: list) -> str:
-    inside = [w for w in words if _inside(box, (w[0] + w[2]) / 2, (w[1] + w[3]) / 2)]
+def _in_diamond(box, x, y) -> bool:
+    """Inside the diamond itself, not just its bounding box: a branch label ("Yes") often sits in the box's corner."""
+    cx, cy, hw, hh = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, (box[2] - box[0]) / 2 or 1, (box[3] - box[1]) / 2 or 1
+    return abs(x - cx) / hw + abs(y - cy) / hh <= 1.0
+
+
+def _words_in(words: list, box: list, shape: str = "box") -> str:
+    inside = [w for w in words if _inside(box, (w[0] + w[2]) / 2, (w[1] + w[3]) / 2)
+              and (shape != "diamond" or _in_diamond(box, (w[0] + w[2]) / 2, (w[1] + w[3]) / 2))]
     inside.sort(key=lambda w: (round(w[1] / 4), w[0]))
     return " ".join(w[4] for w in inside).strip()
+
+
+def _near_line(pts: list, point, reach: float) -> bool:
+    """Whether `point` lies within `reach` of any segment of the polyline."""
+    px, py = point
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - x0) * dx + (py - y0) * dy) / (dx * dx + dy * dy)))
+        if ((px - x0 - t * dx) ** 2 + (py - y0 - t * dy) ** 2) ** 0.5 <= reach:
+            return True
+    return False
+
+
+def _join_pieces(connectors: list, node_at, touch: float = 2.0) -> list:
+    """Connectors drawn as several straight pieces (a loop going left, down, then right) joined into one path where two
+    pieces meet away from any shape. Where they meet at a shape they are two arrows, and stay apart."""
+    paths = [list(p) for p in connectors]
+    close = lambda p, q: abs(p[0] - q[0]) <= touch and abs(p[1] - q[1]) <= touch   # noqa: E731
+    joined = True
+    while joined:
+        joined = False
+        for i in range(len(paths)):
+            for j in range(i + 1, len(paths)):
+                a, b = paths[i], paths[j]
+                for first in (a, a[::-1]):
+                    for second in (b, b[::-1]):
+                        if close(first[-1], second[0]) and node_at(*first[-1]) is None:
+                            paths[i] = first + second[1:]
+                            del paths[j]
+                            joined = True
+                            break
+                    if joined:
+                        break
+                if joined:
+                    break
+            if joined:
+                break
+    return paths
 
 
 def read_flowchart(page, bbox: list):
@@ -91,7 +136,7 @@ def read_flowchart(page, bbox: list):
         w, h = r[2] - r[0], r[3] - r[1]
         kind = _shape_kind(d)
         if kind and w <= ARROW_MAX and h <= ARROW_MAX:
-            arrowheads.append(((r[0] + r[2]) / 2, (r[1] + r[3]) / 2))
+            arrowheads.append(((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, _points(d) or [(r[0], r[1]), (r[2], r[3])]))
         elif kind and w >= MIN_SHAPE_W and h >= MIN_SHAPE_H:
             shapes.append({"box": r, "shape": kind})
         else:
@@ -100,8 +145,9 @@ def read_flowchart(page, bbox: list):
                 connectors.append(pts)
     nodes = []
     for s in sorted(shapes, key=lambda s: (round(s["box"][1] / 10), s["box"][0])):
-        text = _words_in(words, s["box"])
-        if text and not any(_within(s["box"], o["box"], 0) and s is not o and s["box"] != o["box"] for o in shapes):
+        text = _words_in(words, s["box"], s["shape"])
+        same = lambda n: all(abs(p - q) <= 1.5 for p, q in zip(n["box"], s["box"]))   # noqa: E731  fill and outline drawn apart
+        if text and not any(same(n) for n in nodes)                 and not any(_within(s["box"], o["box"], 0) and s is not o and s["box"] != o["box"] for o in shapes):
             nodes.append({"id": f"f{len(nodes)}", "text": text, "shape": s["shape"], "box": s["box"]})
     if len(nodes) < 3:
         return None
@@ -111,30 +157,68 @@ def read_flowchart(page, bbox: list):
         d, n = min(near, key=lambda t: t[0])
         return n if d <= SNAP else None
 
-    in_shapes = lambda w: any(_inside(n["box"], (w[0] + w[2]) / 2, (w[1] + w[3]) / 2) for n in nodes)   # noqa: E731
+    in_shapes = lambda w: any(_inside(n["box"], (w[0] + w[2]) / 2, (w[1] + w[3]) / 2)   # noqa: E731
+                              and (n["shape"] != "diamond" or _in_diamond(n["box"], (w[0] + w[2]) / 2, (w[1] + w[3]) / 2)) for n in nodes)
     loose = [w for w in words if not in_shapes(w)]
-    edges = []
-    for pts in connectors:
+    paths = _join_pieces(connectors, node_at)
+
+    def head_end(pts):
+        """(end, tip): the end an arrowhead sits on (0 or -1) and the point the arrowhead points to, or (None, None).
+        Each arrowhead belongs to the end it is nearest: on a short connector between two close boxes, one arrowhead
+        is within reach of both ends."""
+        near = {0: (ARROW_MAX + 1, None), -1: (ARROW_MAX + 1, None)}
+        for x, y, shape in arrowheads:
+            d0, d1 = abs(x - pts[0][0]) + abs(y - pts[0][1]), abs(x - pts[-1][0]) + abs(y - pts[-1][1])
+            end, d = (0, d0) if d0 <= d1 else (-1, d1)
+            if d < near[end][0]:
+                near[end] = (d, shape)
+        has0, has1 = near[0][0] <= ARROW_MAX, near[-1][0] <= ARROW_MAX
+        end = (0 if near[0][0] < near[-1][0] else -1) if has0 and has1 else 0 if has0 else -1 if has1 else None
+        if end is None:
+            return None, None
+        before = pts[1] if end == 0 else pts[-2]                  # the tip is the arrowhead's point furthest along the line
+        tip = max(near[end][1], key=lambda q: (q[0] - before[0]) ** 2 + (q[1] - before[1]) ** 2)
+        return end, tip
+
+    def label_for(pts, start_pt):
+        if not loose:
+            return ""
+        dist = lambda w: min(((w[0] + w[2]) / 2 - x) ** 2 + ((w[1] + w[3]) / 2 - y) ** 2 for x, y in pts + [start_pt]) ** 0.5   # noqa: E731
+        best = min(loose, key=dist)
+        return best[4].strip(":") if dist(best) <= LABEL_NEAR and len(best[4]) <= 12 else ""
+
+    edges, leads_to, dangling = [], [], []
+    for pts in paths:
         a, b = node_at(*pts[0]), node_at(*pts[-1])
-        if not a or not b or a is b:
-            continue
-        head_a = any(abs(x - pts[0][0]) + abs(y - pts[0][1]) <= ARROW_MAX for x, y in arrowheads)
-        head_b = any(abs(x - pts[-1][0]) + abs(y - pts[-1][1]) <= ARROW_MAX for x, y in arrowheads)
-        if head_a and not head_b:
-            a, b = b, a
-        elif not head_a and not head_b and (a["box"][1], a["box"][0]) > (b["box"][1], b["box"][0]):
-            a, b = b, a                                    # no arrowheads: top to bottom, left to right
-        start_pt = pts[0] if a is node_at(*pts[0]) else pts[-1]
-        label = ""
-        if loose:
-            dist = lambda w: min(((w[0] + w[2]) / 2 - x) ** 2 + ((w[1] + w[3]) / 2 - y) ** 2 for x, y in pts + [start_pt]) ** 0.5   # noqa: E731
-            best = min(loose, key=dist)
-            if dist(best) <= LABEL_NEAR and len(best[4]) <= 12:
-                label = best[4].strip(":")
-        if not any(e["from"] == a["id"] and e["to"] == b["id"] for e in edges):
-            edges.append({"from": a["id"], "to": b["id"], "label": label})
+        head, tip = head_end(pts)
+        if head is not None and min(_distance_to_box(n["box"], *tip) for n in nodes) > 1.5                 and any(other is not pts and _near_line(other, tip, 2.0) for other in paths):
+            # the arrow points into another connector, not into the box beside it: a loop drawn back into a line
+            a, b = (None, b) if head == 0 else (a, None)
+        elif head is not None:
+            # the line stops short of the box and the arrowhead covers the gap: the box is where the tip points
+            reached = node_at(*tip)
+            if reached is not None:
+                a, b = (reached, b) if head == 0 else (a, reached)
+        if a and b and a is not b:
+            if head == 0:
+                a, b = b, a
+            elif head is None and (a["box"][1], a["box"][0]) > (b["box"][1], b["box"][0]):
+                a, b = b, a                                # no arrowheads: top to bottom, left to right
+            start_pt = pts[-1] if head == 0 else pts[0]
+            leads_to.append((pts, b))
+            if not any(e["from"] == a["id"] and e["to"] == b["id"] for e in edges):
+                edges.append({"from": a["id"], "to": b["id"], "label": label_for(pts, start_pt)})
+        elif (a or b) and head is not None and (head == 0) == (a is None):
+            dangling.append((pts, a or b, tip))     # leaves a shape and points at a line, not at a shape
+    # An arrow that ends on another connector (a loop back drawn into the line above a box) goes where that line goes.
+    for pts, source, tip in dangling:
+        host = next((b for line, b in leads_to if _near_line(line, tip, 2.0)), None)
+        if host is not None and host is not source and not any(e["from"] == source["id"] and e["to"] == host["id"] for e in edges):
+            edges.append({"from": source["id"], "to": host["id"], "label": label_for(pts, pts[0] if node_at(*pts[0]) is source else pts[-1])})
     if len(edges) < 2:
         return None
+    joined = {e["from"] for e in edges} | {e["to"] for e in edges}
+    nodes = [n for n in nodes if n["id"] in joined]        # a note boxed beside the chart, with no arrow, is not a step
     incoming = {e["to"] for e in edges}
     outgoing = {e["from"] for e in edges}
     named_start = next((n["id"] for n in nodes if re.match(r"(?i)^(start|begin)\b", n["text"])), None)

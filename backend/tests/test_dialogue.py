@@ -97,6 +97,14 @@ def test_a_bare_ordinal_reuses_the_last_kind(monkeypatch):
     assert d.op["kind"] == "figure" and d.op["ordinal"] == 2
 
 
+def test_a_page_number_with_nothing_else_named_is_a_page_move(monkeypatch):
+    """Found rehearsing the viva: the classifier sent "go to page 2" to "go to a thing" and asked which part."""
+    fake(monkeypatch, "ssg.goto")
+    assert router.route("go to page 2").op == {"op": "page", "number": 2}
+    assert router.route("take me to page two").op == {"op": "page", "number": 2}
+    assert router.route("go to the figure on page 2").op != {"op": "page", "number": 2}
+
+
 def test_page_and_outline_decisions(monkeypatch):
     fake(monkeypatch, "ssg.page")
     assert router.route("next page").op == {"op": "page", "delta": 1}

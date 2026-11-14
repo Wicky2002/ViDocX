@@ -89,6 +89,33 @@ def test_a_bar_chart_is_read_with_values_from_its_axis_or_says_it_has_none():
     assert not chart["has_scale"] and "no scale" in chart_summary(chart) and "longest bar is Feb" in chart_summary(chart)
 
 
+SHOWCASE = os.path.join(os.path.dirname(__file__), "..", "..", "demo_docs", "Showcase - Equations Table Graphs Flowcharts (Grade 7).pdf")
+
+
+@pytest.mark.skipif(not os.path.exists(SHOWCASE), reason="the demonstration documents are not in this checkout")
+@pytest.mark.parametrize("page, bbox, expected", [
+    (4, [40, 40, 560, 420], {("Start", "switch on", ""), ("switch on", "Is power available", ""),
+                             ("Is power available", "Fan is not functioning", "No"), ("Is power available", "Fan is functioning", "Yes"),
+                             ("Fan is functioning", "Stop", ""), ("Fan is not functioning", "Stop", "")}),
+    (5, [60, 40, 330, 330], {("Start", "Take a till to put money", ""), ("Take a till to put money", "Put money", ""),
+                             ("Put money", "Is till full?", ""), ("Is till full?", "Stop", ""), ("Is till full?", "Put money", "No")}),
+    (5, [300, 400, 520, 650], {("Start", "Take a pen", ""), ("Take a pen", "Write", ""), ("Write", "Is ink finished ?", ""),
+                               ("Is ink finished ?", "Stop", "Yes"), ("Is ink finished ?", "Write", "No")}),
+])
+def test_textbook_flowcharts_are_read_arrow_for_arrow(page, bbox, expected):
+    """
+    Found rehearsing the viva on Grade 7 ICT flowcharts: following a chart stopped after two steps. Short arrows between
+    close boxes had an arrowhead within reach of both ends; lines stopped short of the box with the arrowhead covering
+    the gap; a "No" loop was drawn as three pieces ending in the line above a box; fill and outline counted as two
+    shapes; a "Yes" in a diamond's corner was read as part of the question; a note boxed beside the chart was a step.
+    """
+    flow = read_flowchart(fitz.open(SHOWCASE)[page], bbox)
+    names = {n["id"]: n["text"] for n in flow["nodes"]}
+    assert {(names[e["from"]], names[e["to"]], e["label"]) for e in flow["edges"]} == expected
+    assert names[flow["start"]] == "Start" and [names[e] for e in flow["ends"]] == ["Stop"]
+    assert len(flow["nodes"]) == len({n for e in expected for n in e[:2]})
+
+
 def test_plain_text_is_neither_a_flowchart_nor_a_chart():
     doc = fitz.open()
     page = doc.new_page()
@@ -166,7 +193,7 @@ def test_ordinary_requests_are_not_taken_for_flowchart_branches():
 
 @pytest.mark.parametrize("expression, spoken", [
     ("2x + 3 = 11", "2 x, plus 3, equals 11"), ("x² - 5x + 6 = 0", "x squared, minus 5 x, plus 6, equals 0"),
-    ("a/b = c", "a over b, equals c"), ("√9 = 3", "the square root of 9, equals 3"), ("y = 3x^2 - 4", "y, equals 3 x to the power 2, minus 4"),
+    ("a/b = c", "a over b, equals c"), ("∴ y = 4", "y, equals 4"), ("√9 = 3", "the square root of 9, equals 3"), ("y = 3x^2 - 4", "y, equals 3 x to the power 2, minus 4"),
 ])
 def test_equations_are_said_with_their_symbols_named(expression, spoken):
     assert math_speech.readable(expression) and math_speech.speak_all(expression) == spoken

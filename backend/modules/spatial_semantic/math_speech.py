@@ -29,7 +29,8 @@ WORDS = {
 
 
 def _normalise(text: str) -> str:
-    return text.replace("−", "-").replace("–", "-").strip().rstrip(".")
+    # a leading "therefore" or "because" sign starts a line of working ("∴ y = 4"); the equation is what follows it
+    return re.sub(r"^\s*[∴∵]\s*", "", text.replace("−", "-").replace("–", "-")).strip().rstrip(".")
 
 
 def readable(text: str) -> bool:

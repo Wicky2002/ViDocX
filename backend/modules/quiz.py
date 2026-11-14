@@ -118,8 +118,9 @@ def _describe(graph, node_id: str, lang: str) -> str | None:
     kind = node["kind"]
     if kind == "figure":
         return _pick(DESCRIBE["figure_n"], lang).format(n=node["number"]) if node.get("number") else _pick(DESCRIBE["figure"], lang)
-    if kind in ("heading", "paragraph") and len(node["text"].split()) >= 2:
-        return _pick(DESCRIBE[kind], lang).format(q=_quote(node["text"]))
+    words = node.get("original") or node["text"]      # quote the book, never the narrated gist
+    if kind in ("heading", "paragraph") and len(words.split()) >= 2:
+        return _pick(DESCRIBE[kind], lang).format(q=_quote(words))
     if kind == "table":
         return _pick(DESCRIBE["table"], lang)
     return None

@@ -49,6 +49,15 @@ def test_layout_questions_come_from_the_graph():
         assert q["kind"] == "count" and q["number"] == 1
 
 
+def test_options_quote_the_book_not_the_narrated_gist():
+    """Found rehearsing the viva: the options quoted the gist ("The passage states that...") instead of the page."""
+    g = FakeGraph()
+    g.NODES = {k: dict(v) for k, v in FakeGraph.NODES.items()}
+    g.NODES["p1"].update(text="The passage defines a virus as malware.", original="A virus is a type of malware software.")
+    assert quiz._describe(g, "p1", "en") == "the paragraph beginning “A virus is a type of malware...”" or         "A virus is" in quiz._describe(g, "p1", "en")
+    assert "passage" not in quiz._describe(g, "p1", "en")
+
+
 def test_a_layout_question_is_answered_by_naming_the_option():
     q = {"kind": "layout", "options": ["x one", "y two", "z three"], "correct": 1, "answer": "y two"}
     assert quiz.is_correct(q, "two") is True

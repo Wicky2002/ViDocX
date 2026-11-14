@@ -872,7 +872,11 @@ def _restore_library() -> int:
             continue
         try:
             document_store.import_document(doc_id, payload)
-            if document_store.get_graph(doc_id) is None:         # saved before the graph existed: rebuild it from the stored pages
+            saved_graph = document_store.get_graph(doc_id)
+            # saved before the graph existed, or before its nodes kept the book's words beside the narrated gist:
+            # rebuild it from the stored pages, as processing does
+            if saved_graph is None or any("original" not in n for n in saved_graph.nodes.values()
+                                          if n.get("kind") in ("heading", "paragraph")):
                 stored = library.load_response(doc_id)
                 if stored:
                     document_store.register_graph(doc_id, build_graph(stored["pages"]).to_dict())
