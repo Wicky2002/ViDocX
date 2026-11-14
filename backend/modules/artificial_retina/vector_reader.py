@@ -260,15 +260,30 @@ def _number(text: str):
     return float(m.group(0).rstrip("%").replace(",", ".")) if m else None
 
 
+def _kinds(d) -> set:
+    return {i[0] for i in d.get("items", [])}
+
+
+def _drawn_rectangle(d) -> bool:
+    """A bar drawn as four straight sides (each level or upright) rather than as a rectangle command, as some textbook
+    layouts export them."""
+    items = d.get("items", [])
+    if _kinds(d) != {"l"} or len(items) != 4:
+        return False
+    return all(abs(i[1].x - i[2].x) < 0.5 or abs(i[1].y - i[2].y) < 0.5 for i in items)
+
+
 def read_bar_chart(page, bbox: list):
     try:
         drawings = [d for d in page.get_drawings() if _within(_rect(d["rect"]), bbox, 4)]
-        words = [w for w in page.get_text("words") if _inside(bbox, (w[0] + w[2]) / 2, (w[1] + w[3]) / 2, 30)]
+        # category names often stand further out than the drawing's box ("Motorcycle" left of a horizontal bar)
+        words = [w for w in page.get_text("words")
+                 if bbox[0] - 70 <= (w[0] + w[2]) / 2 <= bbox[2] + 70 and bbox[1] - 30 <= (w[1] + w[3]) / 2 <= bbox[3] + 30]
     except Exception:
         return None
     bars = []
     for d in drawings:
-        if d.get("fill") is None or {i[0] for i in d.get("items", [])} != {"re"}:
+        if d.get("fill") is None or not (_kinds(d) == {"re"} or _drawn_rectangle(d)):
             continue
         r = _rect(d["rect"])
         if r[2] - r[0] < 3 or r[3] - r[1] < 3:
@@ -279,10 +294,13 @@ def read_bar_chart(page, bbox: list):
     for orientation in ("vertical", "horizontal"):
         size = (lambda r: r[2] - r[0]) if orientation == "vertical" else (lambda r: r[3] - r[1])
         base = (lambda r: r[3]) if orientation == "vertical" else (lambda r: r[0])
-        groups = {}
-        for r in bars:
-            groups.setdefault(round(base(r) / BASELINE_TOLERANCE), []).append(r)
-        group = max(groups.values(), key=len) if groups else []
+        groups = []                                        # bars standing on one baseline, within the tolerance
+        for r in sorted(bars, key=base):
+            if groups and abs(base(r) - base(groups[-1][-1])) <= BASELINE_TOLERANCE:
+                groups[-1].append(r)
+            else:
+                groups.append([r])
+        group = max(groups, key=len) if groups else []
         if len(group) < 2:
             continue
         widths = [size(r) for r in group]
@@ -305,14 +323,18 @@ def read_bar_chart(page, bbox: list):
         has_scale = all(b["value"] is not None for b in out)
         if not has_scale:
             scale = _axis_scale(words, group, orientation)
+            scale_is_whole = bool(scale) and all(float(_number(w[4])).is_integer() for w in words if _number(w[4]) is not None)
             if scale:
                 a, k = scale
                 for b in out:
                     end = b["box"][1] if orientation == "vertical" else b["box"][2]
                     start = b["box"][3] if orientation == "vertical" else b["box"][0]
                     b["value"] = round(a + k * end - (a + k * start), 2) if b["value"] is None else b["value"]
+                if scale_is_whole:
+                    for b in out:
+                        b["value"] = round(b["value"])      # read against a scale of whole numbers: to the nearest one
                 has_scale = True
-        title = " ".join(w[4] for w in words if w[3] <= bbox[1] + 2 and _number(w[4]) is None)[:120]
+        title = " ".join(w[4] for w in words if w[3] <= bbox[1] + 2 and w[2] >= bbox[0] - 60 and _number(w[4]) is None)[:120]
         return {"orientation": orientation, "bars": [{k: v for k, v in b.items() if k != "length"} | {"length": round(b["length"], 1)} for b in out],
                 "has_scale": has_scale, "title": title}
     return None

@@ -116,6 +116,31 @@ def test_textbook_flowcharts_are_read_arrow_for_arrow(page, bbox, expected):
     assert len(flow["nodes"]) == len({n for e in expected for n in e[:2]})
 
 
+@pytest.mark.skipif(not os.path.exists(SHOWCASE), reason="the demonstration documents are not in this checkout")
+@pytest.mark.parametrize("bbox, values", [
+    ([171, 137, 362, 298], {"Train": 6, "Motorcycle": 8, "Bus": 15, "Other": 10}),      # columns drawn as four lines each
+    ([224, 456, 390, 617], {"Train": 6, "Motorcycle": 8, "Bus": 15, "Other": 10}),      # the same data as horizontal bars
+])
+def test_textbook_graphs_are_read_from_their_drawing(bbox, values):
+    """
+    Found rehearsing the viva on Grade 7 Mathematics: the bars were drawn as four straight sides, not rectangles, so
+    neither graph was read and each was "described" from the paragraph beside it. One column also stood a point lower
+    than the rest, and "Motorcycle" stood further left than the drawing's box.
+    """
+    chart = read_bar_chart(fitz.open(SHOWCASE)[3], bbox)
+    assert {b["label"]: b["value"] for b in chart["bars"]} == values
+    assert "Bus" in chart_summary(chart) and "15" in chart_summary(chart)
+
+
+def test_the_banner_across_the_top_of_a_textbook_page_is_decoration():
+    from modules.artificial_retina.figures import is_describable, is_page_banner
+    assert is_page_banner([15, 15, 547, 75], 569, 731)                  # the strip of maths symbols on every page
+    assert is_page_banner([2, 13, 1089, 75], 569, 731)                  # drawn wider than the page
+    assert not is_page_banner([171, 137, 362, 298], 569, 731)           # a graph
+    assert not is_page_banner([40, 20, 540, 300], 569, 731)             # a tall picture at the top is a picture
+    assert not is_describable({"bbox": [15, 15, 547, 75], "decorative": True})
+
+
 def test_plain_text_is_neither_a_flowchart_nor_a_chart():
     doc = fitz.open()
     page = doc.new_page()

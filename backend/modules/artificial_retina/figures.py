@@ -198,8 +198,21 @@ def detect_vector_figures(page, elements: list, table_bboxes: list) -> list:
 
 def is_describable(element: dict) -> bool:
     """A figure big enough to be worth cropping and describing (not an icon or bullet)."""
+    if element.get("decorative"):
+        return False
     x0, y0, x1, y1 = element["bbox"]
     return (x1 - x0) >= MIN_DESCRIBABLE_PT and (y1 - y0) >= MIN_DESCRIBABLE_PT
+
+
+def is_page_banner(bbox: list, page_width: float, page_height: float) -> bool:
+    """
+    The decorated band printed across the top of every page of a textbook (a strip of maths symbols, the chapter's
+    colour). It is page decoration, not a figure: found rehearsing the viva, where "describing" it produced text about
+    the paragraph below it. A thin strip at the very top edge, across most of the page's width.
+    """
+    x0, y0, x1, y1 = bbox
+    return (y0 <= 0.06 * page_height and (y1 - y0) <= 0.13 * page_height
+            and (min(x1, page_width) - max(x0, 0)) >= 0.6 * page_width)
 
 
 def crop_figure(page, bbox: list, out_dir: Path) -> str | None:

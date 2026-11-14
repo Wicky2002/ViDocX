@@ -10,7 +10,7 @@ from PIL import Image
 
 from modules.artificial_retina import script_order
 from modules.artificial_retina.language_detection import legacy_font_language, legacy_font_languages
-from modules.artificial_retina.figures import crop_figure, detect_vector_figures, is_describable, link_captions
+from modules.artificial_retina.figures import crop_figure, detect_vector_figures, is_describable, is_page_banner, link_captions
 from modules.artificial_retina.page_furniture import strip_furniture
 from modules.artificial_retina.reading_order import order_reading
 
@@ -681,6 +681,8 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
                 continue
             el["figure_id"] = f"p{page_num}_f{figure_no}"
             figure_no += 1
+            if is_page_banner(el["bbox"], page.rect.width, page.rect.height):
+                el["decorative"] = True
             if crop_figures and is_describable(el):
                 el["crop_path"] = crop_figure(page, el["bbox"], TEMP_DIR)
         link_captions(elements)

@@ -88,30 +88,13 @@ class CognitiveEngine:
         concepts = concepts or []
         baseline = template_engine.generate_description(element_type, context_text, concepts, doc_language=doc_language)
 
-        # Tier 2 (flan-t5-small) has no meaningful Sinhala capability -- only
-        # attempt it for English documents, otherwise stay on the Tier 1
-        # Sinhala templates.
+        # No generated sentence here (14 Nov 2026). The Tier 2 model used to write this from the paragraph beside the
+        # figure, and its check (is_grounded) only asked whether the sentence matched that PARAGRAPH, never the
+        # picture: rehearsing the viva, a water-cycle drawing was "a graph showing the number of employees hired at a
+        # company", and a page's decorative banner was described from the text below it. A picture is described from
+        # the picture (the vision model, the scene reader) or from its drawing (flowchart and chart readers) upstream;
+        # when none of those can, this says plainly that it is a figure and points to the text, which is true.
         description = baseline
-        if _local_llm and doc_language == "en":
-            try:
-                candidate = _local_llm.generate(element_type, context_text, baseline)
-                # is_grounded added Aug 24 -- this was the one Tier 2 path
-                # (unlike generate_answer and simplify_text) that checked
-                # format validity only, never whether the description was
-                # actually grounded in context_text. Found and flagged
-                # Aug 21 while building the fine-tuning dataset: a
-                # real Qwen response for a Sinhala passage passed
-                # is_valid() while fabricating an entirely unrelated
-                # English claim. min_overlap_words=2, matching
-                # simplify_text_with_confidence's own threshold for the
-                # same "longer restated content" task shape (generate_answer
-                # uses 1, appropriate for much shorter answers).
-                if _local_llm.is_valid(candidate) and _local_llm.is_grounded(candidate, context_text, min_overlap_words=2):
-                    description = candidate
-                else:
-                    logger.info("Tier 2 output failed validation/grounding, falling back to Tier 1 template.")
-            except Exception as e:
-                logger.warning(f"Tier 2 generation failed, falling back to Tier 1 template: {e}")
 
         # Applied regardless of which tier produced `description`, so the
         # row/column count from PyMuPDF's table finder never silently

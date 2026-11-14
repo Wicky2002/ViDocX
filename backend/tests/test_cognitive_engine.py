@@ -74,17 +74,22 @@ def test_generate_description_falls_back_to_tier1_when_candidate_is_ungrounded(m
     assert text == template_engine.generate_description("figure", "The training configuration used a batch size of 32.", [])
 
 
-def test_generate_description_uses_candidate_when_grounded(monkeypatch):
+def test_a_sentence_written_from_the_paragraph_is_never_a_figure_description(monkeypatch):
+    """
+    Matching the paragraph beside a picture says nothing about the picture: rehearsing the viva, a water-cycle drawing
+    was narrated as "a graph showing the number of employees hired at a company". The model is not asked at all now.
+    """
     fake_llm = type("FakeLLM", (), {})()
-    fake_llm.generate = lambda element_type, context_text, fallback_hint: "The table shows the batch size used during training."
+    fake_llm.generate = lambda element_type, context_text, fallback_hint: "This figure is a graph showing the number of employees hired."
     fake_llm.is_valid = lambda text: True
     fake_llm.is_grounded = lambda text, context, min_overlap_words=1: True
     monkeypatch.setattr(engine_module, "_local_llm", fake_llm)
 
     engine = CognitiveEngine()
-    text = engine.generate_description("table", "The training configuration used a batch size of 32.", [])
-
-    assert text == "The table shows the batch size used during training."
+    for kind in ("figure", "table"):
+        text = engine.generate_description(kind, "The employees travel to work by train, bus and motorcycle.", [])
+        assert "employees hired" not in text
+        assert text == template_engine.generate_description(kind, "The employees travel to work by train, bus and motorcycle.", [])
 
 
 def test_table_shape_is_appended_regardless_of_tier():
