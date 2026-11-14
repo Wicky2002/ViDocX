@@ -528,8 +528,42 @@ def novel_terms_for_figure(description: str, source: str) -> list:
             for v in visible
         ):
             continue
+        if term[0].isalpha() and is_ordinary_word(term):
+            continue                                   # "Clouds, Trees, Water": parts of a picture, written with capitals
         kept.append(term)
     return kept
+
+
+_VOCAB = None
+_ORDINARY_RANK_LIMIT = 30000      # GPT-2's tokens are ranked by how common they are
+_ORDINARY_RATIO = 1.5             # how much rarer the lower-case form may be than the capitalised one
+
+
+def is_ordinary_word(word: str) -> bool:
+    """
+    Whether a capitalised word is an ordinary English word ("Clouds", "Buy") rather than a name ("Paris", "Google").
+    Found rehearsing the viva: the name check rejected a water-cycle drawing for "Clouds, Trees, Water, Earth" and a
+    picture for "Watch, Listen, Send, Buy", ordinary words a description capitalises in a list of parts.
+
+    Read off GPT-2's vocabulary (already in the model cache; nothing is downloaded): an ordinary word is common in lower
+    case ("ġclouds" is token 15114), a name is common only with its capital ("ġParis" 6342, lower case absent;
+    "ġGoogle" 3012 against "ġgoogle" 23645). Known gap, stated plainly: a name that is also a common word ("Bill",
+    "Mark") counts as ordinary. When the vocabulary is not available, nothing counts as ordinary (the strict check).
+    """
+    global _VOCAB
+    if _VOCAB is None:
+        try:
+            import json as _json
+            from huggingface_hub import try_to_load_from_cache
+            path = try_to_load_from_cache("gpt2", "vocab.json")
+            _VOCAB = _json.load(open(path, encoding="utf-8")) if isinstance(path, str) else {}
+        except Exception:
+            _VOCAB = {}
+    if not _VOCAB or not word.isalpha() or word.isupper() and len(word) > 1:
+        return False                                   # "WAN", "LANs"-like acronyms stay names
+    lower = _VOCAB.get("Ġ" + word.lower())
+    upper = _VOCAB.get("Ġ" + word[0].upper() + word[1:].lower())
+    return lower is not None and lower < _ORDINARY_RANK_LIMIT and (upper is None or lower <= _ORDINARY_RATIO * upper)
 
 
 def check_description(description: str, *, ocr_text: str = "", caption: str = "", context: str = "", inner_text: str = "") -> tuple[bool, str]:

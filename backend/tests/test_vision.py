@@ -400,3 +400,20 @@ def test_a_vision_described_figure_is_searchable(pipeline, tmp_path):
     _, body = run({"p0_f0": {"kind": "vision", "description": GOOD, "ok": True, "reason": "ok", "seconds": 1.0, "ocr_chars": 20}}, _figure_pdf(tmp_path))
     texts = [b["text"] for b in document_store._STORE[body["doc_id"]]["blocks"] if b["type"] == "figure"]
     assert GOOD in texts
+
+
+def test_ordinary_words_written_with_capitals_are_not_taken_for_names():
+    """
+    Found rehearsing the viva: a water-cycle drawing was rejected for "Clouds, Trees, Water, Earth" and a picture for
+    "Watch, Listen, Send, Buy". Names, acronyms and made-up names are still caught.
+    """
+    import pytest
+    from modules.cognitive_engine import vision
+    if not vision.is_ordinary_word("Water"):
+        pytest.skip("GPT-2's vocabulary is not in the model cache: the strict check applies")
+    for word in ("Clouds", "Trees", "Water", "Earth", "Sun", "Watch", "Listen", "Send", "Buy", "Computer"):
+        assert vision.is_ordinary_word(word), word
+    for word in ("Paris", "John", "London", "Google", "Apple", "Microsoft", "Colombo", "Nimali", "WAN", "LANs", "Ethernet"):
+        assert not vision.is_ordinary_word(word), word
+    assert vision.novel_terms_for_figure("Its parts are Clouds, Trees, Water and Earth, under a Sun.", "") == []
+    assert vision.novel_terms_for_figure("A girl named Nimali visits Paris.", "") == ["Nimali", "Paris"]
