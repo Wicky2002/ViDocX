@@ -383,6 +383,7 @@ function pausePlayback() {
 function playElementAt(index) {
   if (index >= allElements.length) {
     statusEl.textContent = "Finished playing document.";
+    offerQuestions();
     return;
   }
   if (index < 0) index = 0;
@@ -396,6 +397,25 @@ function playElementAt(index) {
   currentAudio.onended = () => { logEvent("play_end", { index }); playElementAt(index + 1); };
   currentAudio.onerror = () => playElementAt(index + 1);
   currentAudio.play();
+}
+
+// End of the lesson: offer a few questions by voice. The student's next turn ("yes" / "no", then the answers) goes
+// through askQuestion as usual; the server keeps track of the question session.
+let questionsOffered = null;
+async function offerQuestions() {
+  if (!currentDocId || questionsOffered === currentDocId) return;
+  questionsOffered = currentDocId;
+  const form = new FormData();
+  if (uiLang) form.append("ui_lang", uiLang);
+  const studentSession = window.vidocxStudent && window.vidocxStudent.session;
+  if (studentSession) form.append("session", studentSession);
+  try {
+    const r = await fetch(`/api/v1/document/${currentDocId}/quiz/offer`, { method: "POST", body: form });
+    if (!r.ok) return;
+    const data = await r.json();
+    answerBox.textContent = data.answer;
+    if (data.audio_url) makeAudio(data.audio_url).play().catch(() => {}); else speak(data.answer);
+  } catch (e) { /* the questions are optional */ }
 }
 
 function handlePlaybackCommand(command) {
@@ -481,7 +501,7 @@ async function askQuestion(formData) {
       return;
     }
 
-    if (["spatial", "picture", "help", "smalltalk", "clarify", "repeat", "spell", "passage"].includes(data.mode)) {
+    if (["spatial", "picture", "help", "smalltalk", "clarify", "repeat", "spell", "passage", "quiz"].includes(data.mode)) {
       // Moving around the page by voice: say what is there (the sound comes from where it is), and make
       // "next" / "previous" carry on from this spot.
       answerBox.textContent = data.answer;

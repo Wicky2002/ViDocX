@@ -206,9 +206,10 @@
   }
   function renderProgress() {
     $("progressRows").innerHTML = progress.students.map((s) => `<tr><td>${esc(s.label || s.code)}</td><td>${s.turns}</td><td>${s.active_minutes}</td>
-      <td>${s.places}</td><td>${s.books}</td><td>${s.tasks_tried ? `${s.tasks_done}/${s.tasks_tried}` : "–"}</td><td>${s.lost}</td>
+      <td>${s.places}</td><td>${s.books}</td><td>${s.tasks_tried ? `${s.tasks_done}/${s.tasks_tried}` : "–"}</td>
+      <td>${s.quiz_asked ? `${s.quiz_right}/${s.quiz_asked}` : "–"}</td><td>${s.lost}</td>
       <td>${s.last_seen ? new Date(s.last_seen * 1000).toLocaleDateString() : "never"}</td><td>${spark(s.daily)}</td></tr>`).join("")
-      || `<tr><td colspan="9" class="muted">No students yet.</td></tr>`;
+      || `<tr><td colspan="10" class="muted">No students yet.</td></tr>`;
   }
   $("refreshProgress").addEventListener("click", refreshAll);
   $("speakProgress").addEventListener("click", () => progress && tell(progress.spoken));

@@ -1,0 +1,18 @@
+{
+ "about": "Grade 7 ICT, Lesson 7 (Using Internet for Information and Communication), English medium. Answers are the book's own words; page numbers count from the first page of the lesson file.",
+ "match": ["lesson 7 english"],
+ "questions": [
+  {"question": "What is a virus?",
+   "answer": "a virus is a type of malware software",
+   "accept": [["malware"], ["harmful"], ["damage"]],
+   "page": 16},
+  {"question": "What is software piracy?",
+   "answer": "copying or keeping duplicate copies of software, or selling them, without legal permission",
+   "accept": [["copy"], ["copie"], ["duplicate"], ["without", "permission"]],
+   "page": 17},
+  {"question": "What is cyber bullying?",
+   "answer": "releasing false information that makes a person or an institution uncomfortable, and can cause harassment and insult",
+   "accept": [["false"], ["harass"], ["insult"], ["uncomfortable"]],
+   "page": 18}
+ ]
+}

@@ -75,6 +75,7 @@ def _db() -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS assessments (assess_id TEXT PRIMARY KEY, class_id TEXT, title TEXT, day TEXT, max_mark REAL,
                                                 skill TEXT, created_at REAL);
         CREATE TABLE IF NOT EXISTS marks (assess_id TEXT, code TEXT, mark REAL, PRIMARY KEY (assess_id, code));
+        CREATE TABLE IF NOT EXISTS quiz_results (code TEXT, doc_id TEXT, correct INTEGER, asked INTEGER, created_at REAL);
         """
     )
     _migrate(con)
@@ -348,6 +349,7 @@ def delete_student_data(class_id: str, code: str, forget_place=None) -> dict:
               "attempts": len(_rows("SELECT 1 FROM attempts WHERE code = ?", (code,)))}
     _write("DELETE FROM activity WHERE code = ?", (code,))
     _write("DELETE FROM attempts WHERE code = ?", (code,))
+    _write("DELETE FROM quiz_results WHERE code = ?", (code,))
     _write("DELETE FROM sessions WHERE code = ?", (code,))
     if forget_place:
         forget_place(f"student:{code}")
@@ -368,6 +370,7 @@ def purge_expired(class_id: str | None = None, now: float | None = None) -> dict
             removed["attempts"] += len(_rows("SELECT 1 FROM attempts WHERE code = ? AND created_at < ?", (code, cutoff)))
             _write("DELETE FROM activity WHERE code = ? AND ts < ?", (code, cutoff))
             _write("DELETE FROM attempts WHERE code = ? AND created_at < ?", (code, cutoff))
+            _write("DELETE FROM quiz_results WHERE code = ? AND created_at < ?", (code, cutoff))
         removed["sessions"] += len(_rows("SELECT 1 FROM sessions WHERE class_id = ? AND last_seen < ?", (cls["class_id"], cutoff)))
         _write("DELETE FROM sessions WHERE class_id = ? AND last_seen < ?", (cls["class_id"], cutoff))
     return removed
@@ -735,6 +738,11 @@ def check_task(task: dict, node_id: str | None) -> bool:
 
 def record_attempt(task_id: str, session_id: str | None, code: str | None, success: bool, turns: int = 0, seconds: float = 0.0) -> None:
     _write("INSERT INTO attempts VALUES (?,?,?,?,?,?,?)", (task_id, session_id, code, int(success), turns, seconds, time.time()))
+
+
+def record_quiz(code: str, doc_id: str, correct: int, asked: int) -> None:
+    """One end-of-lesson question session (modules/quiz.py): how many of the questions asked were answered right."""
+    _write("INSERT INTO quiz_results VALUES (?,?,?,?,?)", (code, doc_id, int(correct), int(asked), time.time()))
 
 
 # ---------- activity and analytics ----------
@@ -1155,7 +1163,7 @@ def student_progress(class_id: str) -> dict:
     roster = students(class_id)
     labels = {s["code"]: s.get("label") or "" for s in roster}
     acc = {c: {"turns": 0, "active": 0.0, "places": set(), "books": set(), "lost": 0, "unanswered": 0, "done": 0, "tried": 0,
-               "last": None, "daily": {}} for c in labels}
+               "quiz_right": 0, "quiz_asked": 0, "last": None, "daily": {}} for c in labels}
 
     def day_of(ts):
         return time.strftime("%Y-%m-%d", time.localtime(ts))
@@ -1189,12 +1197,16 @@ def student_progress(class_id: str) -> dict:
             if a["success"]:
                 s["done"] += 1
                 daily(s, day_of(a["created_at"]))["tasks_done"] += 1
+        for q in _rows(f"SELECT * FROM quiz_results WHERE code IN ({marks})", tuple(labels)):
+            acc[q["code"]]["quiz_right"] += q["correct"]
+            acc[q["code"]]["quiz_asked"] += q["asked"]
     rows = []
     for c, s in sorted(acc.items()):
         rows.append({"code": c, "label": labels[c], "turns": s["turns"], "active_minutes": round(s["active"] / 60, 1),
                      "places": len(s["places"]), "books": len(s["books"]), "lost": s["lost"], "unanswered": s["unanswered"],
                      "tasks_done": s["done"], "tasks_tried": s["tried"],
                      "task_success": round(s["done"] / s["tried"], 2) if s["tried"] else None, "last_seen": s["last"],
+                     "quiz_right": s["quiz_right"], "quiz_asked": s["quiz_asked"],
                      "daily": [{**d, "places": len(d["places"])} for _, d in sorted(s["daily"].items())]})
     return {"class_id": class_id, "students": rows}
 

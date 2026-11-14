@@ -2042,6 +2042,52 @@ async def ask_question(
     return result
 
 
+def _quiz_turn(doc_id: str, text: str, lang: str, reader: str | None):
+    """
+    The end-of-lesson questions (modules/quiz.py): the reply while they are offered or running, or to a request to
+    start them ("quiz me", "I have no more questions"). None when the turn has nothing to do with them. Never raises.
+    """
+    from modules import quiz
+    try:
+        step = quiz.turn(doc_id, reader, text, document_store.get_graph(doc_id), lang)
+    except Exception as e:
+        logger.warning(f"Question session unavailable: {type(e).__name__}: {e}")
+        return None
+    if step is None:
+        return None
+    if step["finished"] and step.get("asked"):
+        _record_quiz(reader, doc_id, step["correct"], step["asked"])
+    answer_id = f"{doc_id}_quiz_{uuid.uuid4().hex[:8]}"
+    return {"doc_id": doc_id, "question": text, "answer": step["text"], "mode": "quiz", "confidence": "tier1",
+            "matched_page": None, "quiz_finished": step["finished"],
+            "audio_url": _render_answer_audio(step["text"], answer_id, _voice_lang(step["text"], lang), "tier1", _channels_for(doc_id))}
+
+
+def _record_quiz(reader: str | None, doc_id: str, correct: int, asked: int) -> None:
+    """A signed-in student's score goes to the teacher's progress view. Never raises."""
+    if not reader or not reader.startswith("student:"):
+        return
+    try:
+        from modules import classroom
+        classroom.record_quiz(reader.split(":", 1)[1], doc_id, correct, asked)
+    except Exception as e:
+        logger.warning(f"Could not record a question session: {e}")
+
+
+@app.post("/api/v1/document/{doc_id}/quiz/offer")
+async def offer_quiz(doc_id: str, ui_lang: str = Form(None), session: str = Form(None)):
+    """
+    The reading reached the end of the lesson: ask whether the student would like a few questions. Their next turn
+    on /ask is taken as the reply ("yes" starts them, "no" ends the lesson).
+    """
+    if not document_store.is_registered(doc_id):
+        raise HTTPException(status_code=404, detail={"error": f"Unknown doc_id '{doc_id}'."})
+    from modules import quiz
+    lang = ui_lang if ui_lang in ("en", "si", "ta") else document_store.get_document_language(doc_id)
+    text = quiz.offer(doc_id, _reader_key(session), lang)
+    return {"answer": text, "mode": "quiz", "audio_url": _render_answer_audio(text, f"{doc_id}_quiz_{uuid.uuid4().hex[:8]}", lang, "tier1")}
+
+
 AUTO_LANGUAGE = os.getenv("AUTO_LANGUAGE", "true").strip().lower() != "false"
 CROSS_LANGUAGE_QUESTIONS = os.getenv("CROSS_LANGUAGE_QUESTIONS", "true").strip().lower() != "false"
 
@@ -2211,6 +2257,9 @@ def _ask_question(
         if heard is not None:
             heard["ui_lang"] = switched
     ui = ui_lang if ui_lang in ("en", "si", "ta") else doc_language
+    quizzed = _quiz_turn(doc_id, question_text, ui, session)
+    if quizzed is not None:
+        return quizzed
     routed = _route_utterance(doc_id, question_text, context_text, ui, doc_language, session)
     if routed is not None:
         return routed
