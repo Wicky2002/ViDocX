@@ -59,7 +59,8 @@ def terms(text: str) -> list:
             depth += 1
         elif ch in ")]":
             depth -= 1
-        top_op = depth == 0 and ch in "+-=<>≤≥≠" and i > 0 and current.strip() and t[i - 1] not in "^("
+        hyphen = ch == "-" and 0 < i < len(t) - 1 and t[i - 1].isalpha() and t[i + 1].isalpha()   # "Left-hand", not a minus
+        top_op = depth == 0 and ch in "+-=<>≤≥≠" and i > 0 and current.strip() and t[i - 1] not in "^(" and not hyphen
         if top_op:
             out.append(current.strip())
             current = ch
@@ -77,7 +78,10 @@ def speak(term: str, lang: str = "en") -> str:
     t = re.sub(r"\^\s*(\d+|\w)", lambda m: f" {words['^']} {m.group(1)} ", t)
     t = re.sub(r"(\d)([a-zA-Z])", r"\1 \2", t)                 # 3x -> 3 x
     out = []
-    for ch in t:
+    for k, ch in enumerate(t):
+        if ch == "-" and 0 < k < len(t) - 1 and t[k - 1].isalpha() and t[k + 1].isalpha():
+            out.append(" ")                                      # a hyphen inside a word is said as a pause, not "minus"
+            continue
         out.append(f" {words[ch]} " if ch in words else ch)
     return " ".join("".join(out).split())
 

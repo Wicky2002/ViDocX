@@ -59,3 +59,7 @@ def test_prose_with_an_equals_sign_in_it_is_not_a_line_of_working():
 def test_a_summary_may_not_change_a_number():
     assert not numbers_supported("The total surface area is 364 square centimetres.", "= 144 + 240 = 384")
     assert numbers_supported("The total is 384.", "= 144 + 240 = 384")
+
+
+def test_a_hyphen_inside_a_word_is_not_minus():
+    assert ms.speak_line("Left-hand side = 3y - 2") == "Left hand side, equals 3 y, minus 2"
