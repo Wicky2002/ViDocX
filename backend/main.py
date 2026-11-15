@@ -577,7 +577,9 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                     # so there's no separate "verbatim" concept here,
                     # same as figure/table's own generated descriptions.
                     from modules.spatial_semantic import math_speech
-                    if math_speech.readable(el["text"]):
+                    if el.get("working") and len(el["working"]) > 1:
+                        narration_text = math_speech.working_overview(el["working"], document_language)
+                    elif math_speech.readable(el["text"]):
                         # a simple school equation ("∴ y = 4") is read with its symbols named, as "read the equation"
                         # does, instead of "this is a mathematical expression"
                         spoken = math_speech.speak_all(el["text"], document_language)
@@ -763,6 +765,7 @@ def _process_saved_pdf_unlocked(temp_file_path, safe_filename, doc_id, channel_c
                     "scene": (vision_result or {}).get("scene") if block_type == "figure" else None,
                     "cells": el.get("cells") if block_type == "table" else None,
                     "math_text": el.get("text") if block_type == "equation" else None,     # the expression itself, read term by term
+                    "working": el.get("working") if block_type == "equation" else None,   # the lines of a worked equation, as the book sets them
                     "boxed": bool(el.get("boxed")) or None,
                     "ocr_confidence": el.get("ocr_confidence"),
                     "uncertain_words": el.get("uncertain_words") or None,

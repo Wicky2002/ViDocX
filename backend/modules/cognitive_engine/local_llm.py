@@ -626,6 +626,15 @@ def is_valid_answer(text: str) -> bool:
     return True
 
 
+def numbers_supported(candidate: str, source_text: str) -> bool:
+    """Every number in a generated text must appear in its source ("364" in a summary of a page that says 384 fails).
+    Names and claims are checked by is_grounded; numbers are checked exactly, because a changed number is the
+    fabrication a listener is least able to notice."""
+    import re as _re
+    nums = lambda t: {n.rstrip(".").lstrip("0") or "0" for n in _re.findall(r"\d+(?:\.\d+)?", (t or "").replace(",", ""))}
+    return nums(candidate) <= nums(source_text)
+
+
 def is_grounded(answer: str, source_text: str, min_overlap_words: int = 1) -> bool:
     """
     Crude fabrication guard: at least one non-trivial word in the answer

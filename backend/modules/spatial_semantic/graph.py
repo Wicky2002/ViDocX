@@ -237,6 +237,8 @@ def build_graph(pages: list) -> Graph:
                 node["cells"] = el["cells"]                   # the table's grid, so a student can walk it cell by cell
             if el.get("math_text"):
                 node["math"] = el["math_text"]
+            if el.get("working"):
+                node["working"] = el["working"]                 # each line of a worked equation, for "explain the equation"
             if el.get("boxed"):
                 node["boxed"] = True                          # set apart in a frame (an activity box, a sidebar)
             if el.get("audio_url"):

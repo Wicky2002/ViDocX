@@ -84,3 +84,57 @@ def speak(term: str, lang: str = "en") -> str:
 
 def speak_all(text: str, lang: str = "en") -> str:
     return ", ".join(speak(p, lang) for p in terms(text))
+
+
+def speak_line(line: str, lang: str = "en") -> str:
+    """One line of working, said aloud: "Area of the base = 10 × 10" -> "Area of the base equals 10 times 10";
+    "∴ l = √100" -> "therefore l equals the square root of 100". A label in words is kept as words."""
+    from modules.artificial_retina.school_math import split_reason
+    maths, _ = split_reason(line)
+    therefore = re.match(r"^\s*∴\s*", maths)
+    maths = re.sub(r"^\s*∴\s*", "", maths)
+    maths = re.sub(r"^\((?:[ivx]+|\d+|[a-z])\)\s*", "", maths)          # an exercise number "(i)"
+    if readable(maths):
+        spoken = speak_all(maths, lang)
+    else:
+        words = WORDS.get(lang, WORDS["en"])
+        spoken = re.sub(r"(?<=\s)([=+×÷/<>≤≥≠√])(?=\s)", lambda m: words.get(m.group(1), m.group(1)), f" {maths} ")
+        spoken = re.sub(r"(\w)²", lambda m: f"{m.group(1)} {words['²']}", spoken)
+        spoken = re.sub(r"(\w)³", lambda m: f"{m.group(1)} {words['³']}", spoken)
+        spoken = re.sub(r"√(\d+)", lambda m: f"{words['√']} {m.group(1)}", spoken)
+        spoken = re.sub(r"(?<=\s)-(?=\s)", f" {words['-']} ", spoken)
+        spoken = " ".join(spoken.split())
+    if therefore:
+        spoken = {"en": "therefore ", "si": "එබැවින් ", "ta": "எனவே "}.get(lang, "therefore ") + spoken
+    return spoken
+
+
+def working_overview(rows: list, lang: str = "en") -> str:
+    from modules.spatial_semantic import phrases as ph
+    return ph.pick(ph.WORKING_OVERVIEW, lang).format(n=len(rows), first=speak_line(rows[0], lang), last=speak_line(rows[-1], lang))
+
+
+def explain_working(rows: list, lang: str = "en") -> str:
+    """Each step of a worked equation in order, with the reason the book gives beside it."""
+    from modules.artificial_retina.school_math import split_reason
+    from modules.spatial_semantic import phrases as ph
+    if len(rows) == 1:
+        return ph.pick(ph.EXPLAIN_ONE, lang).format(line=speak_line(rows[0], lang))
+    parts = [ph.pick(ph.EXPLAIN_START, lang).format(n=len(rows), line=speak_line(rows[0], lang))]
+    for row in rows[1:-1]:
+        _, reason = split_reason(row)
+        step = ph.pick(ph.EXPLAIN_NEXT, lang).format(line=speak_line(row, lang))
+        if reason:
+            step += ph.pick(ph.EXPLAIN_BECAUSE, lang).format(reason=reason)
+        parts.append(step + ".")
+    last = rows[-1]
+    _, reason = split_reason(last)
+    spoken_last = speak_line(last, lang)
+    if last.lstrip().startswith("∴"):                         # "therefore y equals 4" already says "so"
+        end = spoken_last[:1].upper() + spoken_last[1:] + "."
+    else:
+        end = ph.pick(ph.EXPLAIN_SO, lang).format(line=spoken_last)
+    if reason:
+        end = end.rstrip(".") + ph.pick(ph.EXPLAIN_BECAUSE, lang).format(reason=reason) + "."
+    parts.append(end)
+    return " ".join(parts)

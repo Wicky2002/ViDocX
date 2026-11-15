@@ -8,7 +8,7 @@ import fitz  # PyMuPDF
 import pytesseract
 from PIL import Image
 
-from modules.artificial_retina import script_order
+from modules.artificial_retina import school_math, script_order
 from modules.artificial_retina.language_detection import legacy_font_language, legacy_font_languages
 from modules.artificial_retina.figures import crop_figure, detect_vector_figures, is_describable, is_page_banner, link_captions
 from modules.artificial_retina.page_furniture import strip_furniture
@@ -686,6 +686,11 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
             if crop_figures and is_describable(el):
                 el["crop_path"] = crop_figure(page, el["bbox"], TEMP_DIR)
         link_captions(elements)
+
+        # Lines of school maths rebuilt from spans and drawings (powers, drawn x signs and fraction bars), each
+        # working kept as one equation element with its rows -- see school_math.py
+        if not ocr_recovered_legacy and native_text_len >= OCR_MIN_NATIVE_TEXT_CHARS:
+            elements = school_math.apply_to_elements(page, elements)
 
         _mark_boxed(page, elements)
 

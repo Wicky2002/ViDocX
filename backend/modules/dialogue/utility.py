@@ -48,6 +48,9 @@ _EN = [
                                  r"what (?:are|is) the (?:learning )?(?:objectives?|aims?|goals?)(?: here| of this (?:part|section|lesson))?)$")),
     ("ssg.define", re.compile(r"^(?:where is|where are) (?P<term>.{2,40}?) (?:defined|explained|first explained)$|"
                               r"^(?:find|go to|take me to|show me) (?:the )?(?:definition|meaning) of (?P<term2>.{2,40})$")),
+    ("ssg.math.explain", re.compile(r"^(?:explain|go through|walk me through|talk me through|what is happening in|what's happening in|"
+                                    r"how do (?:you|we|i) (?:get|work out|solve)) (?:the |this |that )?(?:equation|formula|working|working out|"
+                                    r"steps|calculation|sum|answer|problem|example)(?: step by step)?$|^explain (?:the |this )?(?:equation|working) to me$")),
     ("ssg.math.read", re.compile(r"^read (?:me )?(?:the |this )?(?:whole )?(?:equation|formula|sum)$")),
     ("ssg.math.enter", re.compile(r"^(?:read (?:the |this )?(?:equation|formula) (?:term by term|part by part|slowly)|(?:explore|go inside|go into) (?:the |this )?(?:equation|formula))$")),
     ("ssg.flow.next", re.compile(r"^(?:what happens next|what comes next|then what|and then)$")),

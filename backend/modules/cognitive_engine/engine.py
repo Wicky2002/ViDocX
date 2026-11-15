@@ -418,4 +418,8 @@ class CognitiveEngine:
             logger.info("Simplified text failed grounding check (looks fabricated), returning original.")
             return text, "tier1"
 
+        if not local_llm.numbers_supported(candidate, text):
+            logger.info("Simplified text has a number its source does not, returning original.")
+            return text, "tier1"
+
         return candidate, "tier2"

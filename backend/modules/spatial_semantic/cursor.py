@@ -116,6 +116,8 @@ def _apply(graph, state: dict, op: dict, lang: str = "en") -> dict:
     if kind == "define":
         return _define(graph, state, here, op, lang)
     in_math = state.get("term") is not None
+    if kind == "math_explain":
+        return _math_explain(graph, state, here, op, lang)
     if kind in ("math_read", "math_enter") or (in_math and kind in ("move", "step", "exit", "where", "describe", "list_next", "list_prev")) \
             or (kind == "enter" and node_here["kind"] == "equation"):
         return _math(graph, state, here, op, lang)
@@ -566,6 +568,24 @@ def _math(graph, state: dict, here: str, op: dict, lang: str) -> dict:
     from . import math_speech
     kind = op["op"]
     node = graph.node(here)
+    if node.get("working") and len(node["working"]) > 1:            # a worked equation: its lines are its parts
+        rows = node["working"]
+        n, i = len(rows), state.get("term")
+        if kind == "math_read":
+            return _result(graph, state, kind, " ".join(
+                ph.pick(ph.WORKING_LINE, lang).format(i=k + 1, n=n, line=math_speech.speak_line(r, lang)) for k, r in enumerate(rows)), here)
+        if kind == "exit":
+            return _result(graph, {k: v for k, v in state.items() if k != "term"}, kind, _where_text(graph, here, lang), here)
+        if kind in ("enter", "math_enter") or i is None:
+            i = 0
+        elif kind not in ("where", "describe"):
+            forward = op.get("dir") in ("right", "down", "next") or kind == "list_next"
+            j = i + (1 if forward else -1)
+            if not 0 <= j < n:
+                return _result(graph, state, kind, ph.pick(ph.END_OF_EQUATION if forward else ph.START_OF_EQUATION, lang), here)
+            i = j
+        return _result(graph, {**state, "term": i}, kind,
+                       ph.pick(ph.WORKING_LINE, lang).format(i=i + 1, n=n, line=math_speech.speak_line(rows[i], lang)), here)
     expression = node.get("math") if node.get("math") and math_speech.readable(node["math"]) else math_speech.find_equation(node.get("text") or "")
     if not expression:
         return _result(graph, {k: v for k, v in state.items() if k != "term"}, kind, ph.pick(ph.NO_EQUATION, lang), here)
@@ -588,6 +608,35 @@ def _math(graph, state: dict, here: str, op: dict, lang: str) -> dict:
         i = j
     return _result(graph, {**state, "term": i}, kind,
                    ph.pick(ph.EQUATION_TERM, lang).format(i=i + 1, n=n, term=math_speech.speak(parts[i], lang)), here)
+
+
+def _math_explain(graph, state: dict, here: str, op: dict, lang: str) -> dict:
+    """ "Explain the equation": the worked equation here, else the nearest one on this page (then the next one in the
+    book), step by step from the book's own lines and the reasons printed beside them. Nothing is generated."""
+    from . import math_speech
+    node = graph.node(here)
+
+    def lines(n):
+        if n.get("working"):
+            return n["working"]
+        if n["kind"] == "equation" and (n.get("math") or n.get("text")):
+            return [n.get("math") or n.get("text")]
+        return None
+
+    target = here if lines(node) else None
+    if target is None:
+        on_page = [i for i in graph.page_ids(node["page"]) if graph.node(i)["kind"] == "equation" and lines(graph.node(i))]
+        if on_page:
+            cy = (node["bbox"][1] + node["bbox"][3]) / 2
+            target = min(on_page, key=lambda i: abs((graph.node(i)["bbox"][1] + graph.node(i)["bbox"][3]) / 2 - cy))
+        elif here in graph.order:
+            ahead = [i for i in graph.order[graph.order.index(here) + 1:] if graph.node(i)["kind"] == "equation" and lines(graph.node(i))]
+            target = ahead[0] if ahead else None
+    if target is None:
+        return _result(graph, state, "math_explain", ph.pick(ph.NO_WORKING, lang), here)
+    text = math_speech.explain_working(lines(graph.node(target)), lang)
+    res = _result(graph, {**state, "node": target}, "math_explain", text, target)
+    return {**res, "moved": target != here}
 
 
 # ---------- where a term is defined ----------

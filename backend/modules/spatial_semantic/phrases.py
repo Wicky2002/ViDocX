@@ -210,6 +210,17 @@ CHART_NO_VALUES = {"en": "no value shown", "si": "අගයක් නැත", "t
 
 # Equations term by term (backlog item 8).
 EQUATION_TERM = {"en": "Part {i} of {n}: {term}.", "si": "කොටස් {n} න් {i}: {term}.", "ta": "{n} பகுதிகளில் {i}: {term}."}
+WORKING_OVERVIEW = {"en": "Worked maths, {n} lines. It starts: {first}. It ends: {last}. Say explain the equation to go through each step.",
+                    "si": "ගණිත පියවර {n}. ආරම්භය: {first}. අවසානය: {last}. එක් එක් පියවර ඇසීමට සමීකරණය පැහැදිලි කරන්න කියන්න.",
+                    "ta": "கணிதப் படிகள் {n}. தொடக்கம்: {first}. முடிவு: {last}. ஒவ்வொரு படியையும் கேட்க சமன்பாட்டை விளக்கு என்று சொல்லுங்கள்."}
+WORKING_LINE = {"en": "Line {i} of {n}: {line}.", "si": "පේළි {n} න් {i}: {line}.", "ta": "{n} வரிகளில் {i}: {line}."}
+EXPLAIN_START = {"en": "This working has {n} steps. It starts with {line}.", "si": "මෙම ගණනයට පියවර {n} ක් ඇත. එය ආරම්භ වන්නේ {line}.",
+                 "ta": "இந்தக் கணக்கில் {n} படிகள் உள்ளன. இது {line} என்று தொடங்குகிறது."}
+EXPLAIN_NEXT = {"en": "Next, {line}", "si": "ඊළඟට, {line}", "ta": "அடுத்து, {line}"}
+EXPLAIN_BECAUSE = {"en": ", because the book says: {reason}", "si": ", පොතේ හේතුව: {reason}", "ta": ", புத்தகம் கூறும் காரணம்: {reason}"}
+EXPLAIN_SO = {"en": "So, {line}.", "si": "එබැවින්, {line}.", "ta": "எனவே, {line}."}
+EXPLAIN_ONE = {"en": "This equation says: {line}.", "si": "මෙම සමීකරණය කියන්නේ: {line}.", "ta": "இந்தச் சமன்பாடு சொல்வது: {line}."}
+NO_WORKING = {"en": "There is no worked equation on this page.", "si": "මෙම පිටුවේ ගණනය කළ සමීකරණයක් නැත.", "ta": "இந்தப் பக்கத்தில் கணக்கிடப்பட்ட சமன்பாடு இல்லை."}
 EQUATION_WHOLE = {"en": "The equation: {all}.", "si": "සමීකරණය: {all}.", "ta": "சமன்பாடு: {all}."}
 NO_EQUATION = {"en": "There is no equation here that I can read term by term.", "si": "පදයෙන් පදය කියවිය හැකි සමීකරණයක් මෙහි නැත.",
                "ta": "இங்கு பகுதி பகுதியாகப் படிக்கக்கூடிய சமன்பாடு இல்லை."}

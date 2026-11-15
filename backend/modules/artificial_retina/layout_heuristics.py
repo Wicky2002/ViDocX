@@ -86,7 +86,7 @@ def classify_elements(elements: list, baseline_size: float | None = None) -> lis
         # section heading nor ordinary prose to read verbatim. Doesn't
         # attempt to catch an inline equation mixed into a normal
         # paragraph -- see math_detection.py's module docstring for why.
-        if is_math_block(el["text"], el.get("fonts", [])):
+        if el.get("school_math") or is_math_block(el["text"], el.get("fonts", [])):
             classified.append({**el, "block_type": "equation"})
             continue
 
