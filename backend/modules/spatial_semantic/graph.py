@@ -233,6 +233,8 @@ def build_graph(pages: list) -> Graph:
                 "source": el.get("description_source") or "native", "region": el.get("region"),
                 "audio_index": None, "number": None, "section": None, "salience": 0.0,
             }
+            if el.get("cells"):
+                node["cells"] = el["cells"]                   # the table's grid, so a student can walk it cell by cell
             if el.get("math_text"):
                 node["math"] = el["math_text"]
             if el.get("boxed"):
