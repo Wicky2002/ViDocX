@@ -189,8 +189,31 @@ def broken_sinhala(text: str, share: float = 0.02) -> bool:
     return sum(ord(c) in _SINHALA_UNASSIGNED for c in sinhala) / len(sinhala) >= share
 
 
+def _block_letters(block: dict) -> tuple[int, dict]:
+    """(letters in the block, {language: letters set in a legacy font of that language}). Only letters count: a legacy
+    Sinhala font draws Sinhala with Latin letter codes, while its digits and punctuation are the ordinary characters, so
+    an English page that sets its numbers and figure labels in FM Abhaya is not a legacy page."""
+    total, legacy, any_legacy_span = 0, {}, False
+    for line in block.get("lines", []):
+        for span in line.get("spans", []):
+            letters = sum(1 for c in span.get("text", "") if c.isalpha())
+            total += letters
+            lang = legacy_font_language(span.get("font", ""))
+            any_legacy_span = any_legacy_span or bool(lang)
+            if lang and letters:
+                legacy[lang] = legacy.get(lang, 0) + letters
+    if not any_legacy_span:                     # no span names its font: go by the block's fonts, as before
+        langs = [lang for lang in (legacy_font_language(n) for n in _block_font_names(block)) if lang]
+        if langs and total:
+            legacy[max(set(langs), key=langs.count)] = total
+    return total, legacy
+
+
 def _block_legacy_language(block: dict) -> str | None:
-    """"si" / "ta" if at least half of a text block's fonts are legacy (pre-Unicode) families of that language, else None."""
+    """"si" / "ta" if at least half of a text block's fonts are legacy (pre-Unicode) families of that language, and some
+    of its letters are actually set in them, else None."""
+    if not _block_letters(block)[1]:
+        return None                                        # only digits, spaces or punctuation in the legacy font
     names = _block_font_names(block)
     legacy = [lang for lang in (legacy_font_language(n) for n in names) if lang]
     if not legacy or len(legacy) * 2 < len(names):
@@ -597,6 +620,8 @@ def parse_pdf(file_path: str, crop_figures: bool = False):
                     "avg_font_size": _block_avg_font_size(block),
                     "bold_ratio": _block_bold_ratio(block),
                     "fonts": _block_font_names(block),
+                    "letters": _block_letters(block)[0],
+                    "legacy_letters": _block_letters(block)[1],
                     # a font that maps its glyphs onto code points that are not letters is a legacy font in disguise
                     "legacy_language": _block_legacy_language(block) or ("si" if broken_sinhala(text) else None),
                 })

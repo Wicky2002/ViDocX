@@ -129,7 +129,18 @@ def legacy_font_language(font_name: str) -> str | None:
 
 
 def legacy_font_languages(elements: list) -> dict:
-    """Share of a page's text characters set in legacy fonts, per language: {"si": 0.0, "ta": 0.93}."""
+    """Share of a page's text characters set in legacy fonts, per language: {"si": 0.0, "ta": 0.93}.
+
+    Where ingestion counted letters per font (native PDF text), the share is of letters set in a legacy font, so
+    digits and labels in FM Abhaya on an English page do not make it a legacy page."""
+    texts = [el for el in elements if el["kind"] == "text"]
+    if texts and all("letters" in el for el in texts):
+        letters = sum(el["letters"] for el in texts)
+        out = {"si": 0, "ta": 0}
+        for el in texts:
+            for lang, n in (el.get("legacy_letters") or {}).items():
+                out[lang] = out.get(lang, 0) + n
+        return {lang: (c / letters if letters else 0.0) for lang, c in out.items()}
     total = 0
     counts = {"si": 0, "ta": 0}
     for el in elements:
