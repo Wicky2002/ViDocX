@@ -61,6 +61,10 @@ class LowConfidenceTranscriptionError(Exception):
 
 _LOAD_LOCK = __import__("threading").Lock()
 
+MIN_CLIP_SECONDS = 0.35            # shorter than any spoken word: an accidental tap of Record or Space
+MIN_SECONDS_FOR_VAD_RETRY = 0.8    # retry without VAD only for a clip long enough to hold a real command
+MAX_NEW_TOKENS = 96
+
 
 def _ensure_loaded():
     if _model is not None:
@@ -104,6 +108,15 @@ def spoken_language(audio_path: str) -> str | None:
     return best if shares[best] / total >= MIN_LANGUAGE_SHARE else None
 
 
+def _clip_seconds(audio_path: str) -> float:
+    """Length of the clip; infinity when it cannot be decoded here (Whisper then decides)."""
+    try:
+        from faster_whisper.audio import decode_audio
+        return len(decode_audio(audio_path, sampling_rate=16000)) / 16000
+    except Exception:
+        return float("inf")
+
+
 def transcribe(audio_path: str, language: str | None = None, task: str = "transcribe") -> str:
     """
     Raises on failure -- callers (main.py's /ask endpoint) must catch and
@@ -142,6 +155,9 @@ def transcribe(audio_path: str, language: str | None = None, task: str = "transc
     class's docstring.
     """
     _ensure_loaded()
+    seconds = _clip_seconds(audio_path)
+    if seconds < MIN_CLIP_SECONDS:
+        return ""                      # a tap of the button, not speech: decoding silence makes Whisper loop for a minute
 
     def _run(vad_filter: bool):
         segments, _info = _model.transcribe(
@@ -151,6 +167,7 @@ def transcribe(audio_path: str, language: str | None = None, task: str = "transc
             vad_filter=vad_filter,
             vad_parameters={"min_silence_duration_ms": 300} if vad_filter else None,
             condition_on_previous_text=False,
+            max_new_tokens=MAX_NEW_TOKENS,  # a command or a question is short; bounds a hallucination loop on noise
         )
         segments = list(segments)
         text = " ".join(segment.text.strip() for segment in segments).strip()
@@ -167,7 +184,7 @@ def transcribe(audio_path: str, language: str | None = None, task: str = "transc
         return text, (avg_logprob, no_speech_prob)
 
     text, confidence = _run(vad_filter=True)
-    if not text:
+    if not text and seconds >= MIN_SECONDS_FOR_VAD_RETRY:
         logger.info("VAD filter stripped the entire clip as non-speech; retrying without it.")
         text, confidence = _run(vad_filter=False)
 

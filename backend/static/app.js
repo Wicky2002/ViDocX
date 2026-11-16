@@ -600,12 +600,18 @@ async function startRecording() {
       if (event.data.size > 0) recordedChunks.push(event.data);
     };
 
+    const startedAt = Date.now();
     mediaRecorder.onstop = () => {
       logEvent("record_stop");
       recordBtn.classList.remove("recording");
       recordBtn.textContent = "🎤 Record";
-      recordStatus.textContent = "Processing...";
       stream.getTracks().forEach((track) => track.stop());
+      if (Date.now() - startedAt < 400) {
+        // a tap, not speech: nothing to send
+        recordStatus.textContent = "Too short. Hold Space (or Record) while you speak.";
+        return;
+      }
+      recordStatus.textContent = "Processing...";
 
       const blob = new Blob(recordedChunks, { type: "audio/webm" });
       const formData = new FormData();

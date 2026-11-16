@@ -181,7 +181,7 @@ def stop() -> None:
 # ---------- the one entry point ----------
 
 def cache_path(text: str, lang: str) -> Path:
-    voice = MMS_MODELS.get(lang) or (SINHALA_REPO if lang == "si" else lang)
+    voice = MMS_MODELS.get(lang) or (SINHALA_REPO + "#pieces" if lang == "si" else lang)   # spoken in short pieces
     key = hashlib.sha1(f"{voice}\n{text}".encode("utf-8")).hexdigest()[:20]
     return CACHE_DIR / f"{lang}_{key}.wav"
 
