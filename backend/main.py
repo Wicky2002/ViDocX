@@ -166,6 +166,10 @@ async def add_request_id(request: Request, call_next):
     try:
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
+        if request.url.path.startswith("/demo"):
+            # the pages and their scripts: always ask the server (a 304 when unchanged), so an update reaches every
+            # browser at once instead of a stale cached script running against a newer server
+            response.headers["Cache-Control"] = "no-cache"
         return response
     finally:
         _REQUEST_ID_CTX.reset(token)

@@ -46,6 +46,10 @@
     const { classes } = await api("GET", "/api/v1/classes");
     $("classSelect").innerHTML = classes.length ? classes.map((c) => `<option value="${esc(c.class_id)}">${esc(c.name)}</option>`).join("")
       : `<option value="">No classes yet: create one</option>`;
+    try {                            // start on the class this teacher signed in to last time
+      const last = localStorage.getItem("vidocx_teacher_class");
+      if (last && classes.some((c) => c.class_id === last)) $("classSelect").value = last;
+    } catch (e) { /* first visit */ }
   }
 
   $("loginForm").addEventListener("submit", async (e) => {
@@ -53,6 +57,7 @@
     try {
       const data = await api("POST", "/api/v1/teacher/login", { class_id: $("classSelect").value, pin: $("pin").value });
       token = data.token; classId = data.class_id;
+      try { localStorage.setItem("vidocx_teacher_class", data.class_id); } catch (e) { /* best effort */ }
       $("pin").value = "";
       $("signin").classList.add("hidden");
       $("console").classList.remove("hidden");

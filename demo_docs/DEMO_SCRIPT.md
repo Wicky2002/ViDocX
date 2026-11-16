@@ -37,7 +37,10 @@ Demo class: **Grade 7 ICT - Demo class**. The PIN and the student codes are in `
    Sinhala voice load in the background. `AUTO_LANGUAGE=false` halves the time of a spoken command (about 4 s instead
    of 7); you choose the language with the keys instead (**2** Sinhala, **3** Tamil, **1** English).
 3. Browser window 1, the student page: `http://localhost:8000/demo/`. Join with S1's code.
-4. Browser window 2, the teacher console: `http://localhost:8000/demo/teacher.html`. Sign in to Grade 7 ICT - Demo class.
+4. Browser window 2, the teacher console: `http://localhost:8000/demo/teacher.html`. In **Class** choose
+   **Grade 7 ICT - Demo class** (not "Demo class (sample data)", whose PIN is different), then the PIN. The console
+   remembers the class after the first sign-in. Press **Ctrl+Shift+R** once on both pages so Chrome loads today's
+   version.
    Tick **Read every message aloud**.
 5. Warm up (the first answer after a start is slow): open the English lesson and ask "what is a virus?" once, then
    type "simplify this" once (loads the summary model, about 20 s the first time).
