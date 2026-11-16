@@ -115,6 +115,21 @@ def _sanitize_upload_filename(raw_filename: str | None) -> str:
     return name if name and name not in (".", "..") else "upload.pdf"
 
 
+def _warm_voices():
+    """Load speech recognition and start the Sinhala voice in the background at start-up, so the first spoken command
+    is not a 5-second wait and the first Sinhala reply not a 25-second one."""
+    try:
+        speech_to_text._ensure_loaded()
+    except Exception as e:
+        logger.warning(f"Speech recognition could not be warmed up: {e}")
+    try:
+        from modules.virtual_display import offline_tts
+        if offline_tts.use_offline("si"):
+            offline_tts.synthesize("ආයුබෝවන්.", "si")
+    except Exception as e:
+        logger.warning(f"The Sinhala voice could not be warmed up: {e}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Initializing Neo4j Graph Database connection...")
@@ -134,6 +149,8 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.warning(f"Dialogue router could not be warmed up (it will train on first use): {e}")
     jobs.start(_job_worker)
+    if os.getenv("WARM_VOICES", "true").lower() == "true":
+        threading.Thread(target=_warm_voices, daemon=True).start()
     yield
     jobs.stop()
     logger.info("Shutting down Neo4j Graph Database connection...")

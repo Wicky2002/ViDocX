@@ -30,15 +30,23 @@ Demo class: **Grade 7 ICT - Demo class**. The PIN and the student codes are in `
 2. Start the server in a terminal (keep it open):
    ```
    cd D:\ViDocX\backend
-   $env:USE_LLM_TIER="true"; $env:HF_HUB_OFFLINE="1"; $env:DETECTOR_DEVICE="cuda"
+   $env:USE_LLM_TIER="true"; $env:HF_HUB_OFFLINE="1"; $env:DETECTOR_DEVICE="cuda"; $env:AUTO_LANGUAGE="false"
    .\venv\Scripts\python.exe -m uvicorn main:app --port 8000
    ```
-   Wait for `Uvicorn running on http://127.0.0.1:8000`.
+   Wait for `Uvicorn running on http://127.0.0.1:8000`, then about 30 seconds more: the speech recogniser and the
+   Sinhala voice load in the background. `AUTO_LANGUAGE=false` halves the time of a spoken command (about 4 s instead
+   of 7); you choose the language with the keys instead (**2** Sinhala, **3** Tamil, **1** English).
 3. Browser window 1, the student page: `http://localhost:8000/demo/`. Join with S1's code.
 4. Browser window 2, the teacher console: `http://localhost:8000/demo/teacher.html`. Sign in to Grade 7 ICT - Demo class.
    Tick **Read every message aloud**.
-5. Warm up (the first answer after a start is slow): open the English lesson and ask "what is a virus?" once.
+5. Warm up (the first answer after a start is slow): open the English lesson and ask "what is a virus?" once, then
+   type "simplify this" once (loads the summary model, about 20 s the first time).
 6. **Switch Wi-Fi off.** Say so when you start the demo.
+
+**Voice.** Hold **Space** for the whole command and let go after the last word; a tap is ignored ("Too short").
+Speak the **English** commands. **Type the Sinhala and Tamil ones** in the "Talk to it" box: the speech recogniser
+(Whisper small) is weak at Sinhala and may reject the clip. The books are listed in demo order; the first one is
+**Lesson_7_English**.
 
 ## Timing plan (10 minutes)
 

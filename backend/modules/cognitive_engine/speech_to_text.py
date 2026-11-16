@@ -9,6 +9,7 @@ Lazy-loaded on first use so a server that never receives a voice question
 never pays the model-load cost.
 """
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +80,16 @@ def _ensure_loaded_unlocked():
         return
     from faster_whisper import WhisperModel
     logger.info(f"Loading local Whisper model '{_MODEL_SIZE}' (first use only, may take a moment)...")
+    device = os.getenv("WHISPER_DEVICE", "cpu").strip().lower()
+    if device == "cuda":
+        # about 0.4 s a command instead of 3 s on the CPU, in about half a gigabyte of GPU memory
+        try:
+            import torch  # noqa: F401  (puts the CUDA libraries CTranslate2 needs on the path)
+            _model = WhisperModel(_MODEL_SIZE, device="cuda", compute_type="int8_float16")
+            logger.info("Whisper model ready on the GPU.")
+            return
+        except Exception as e:
+            logger.warning(f"Whisper could not load on the GPU ({type(e).__name__}: {e}); using the CPU.")
     _model = WhisperModel(_MODEL_SIZE, device="cpu", compute_type="int8")
     logger.info("Whisper model ready.")
 
