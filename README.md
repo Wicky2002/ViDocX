@@ -6,9 +6,22 @@ through spatial audio instead of flattening the document into a single linear st
 Interaction is entirely voice-first: once a document is uploaded, no visual/mouse
 interaction is needed to navigate, ask questions, or get things explained.
 
-Day-by-day progress, decisions and their evidence live in the (gitignored,
-local-only) `POST_VIVA_ROADMAP.md`; this file covers what the shipped system
-does today, not the sprint log.
+Undergraduate thesis project, BSc (Hons) Computer Science, General Sir John
+Kotelawala Defence University (2026). Built for Sri Lankan school textbooks in
+English, Sinhala and Tamil, and runs offline on one laptop.
+
+## Results at a glance
+
+| | |
+|---|---|
+| Classroom study (26 Oct 2026, 13 students, within-subject) | Against a linear screen reader, students using ViDocX answered more questions about the page correctly (where things are, how many pictures, what is next to what: mean 2.38 vs 1.00 of 4, Holm-corrected p = 0.047), reconstructed the layout better (2.38 vs 1.15, p = 0.058), finished faster (median 132 s vs 199 s, p = 0.007) and reported lower workload (NASA-TLX 37% vs 50%, p < 0.001). Results were on par with a teacher reading the page aloud. Mean rating of ViDocX: 4.0 / 5. |
+| Factual questions on 16 unseen whole textbooks | 85% answered correctly and 9% wrong with the extractive reader (generative path: 49% and 36%); 90% of questions about other books correctly declined; about 0.25 s per answer |
+| Exam-style question bank | 4,669 questions from 119 Sri Lankan textbooks, split by book so test books are never seen in development |
+| Figure descriptions | 85% of key facts conveyed on a 21-figure benchmark; the guardrail caught 63 of 63 deliberately fabricated numbers and names |
+| Tests | 1,264 automated tests |
+
+Full statistics are in [`backend/eval/results/study_26oct.md`](backend/eval/results/study_26oct.md);
+see "Known limitations" for what the study can and cannot show.
 
 ## What it does
 
@@ -111,7 +124,7 @@ PDF upload
          TIER2_BACKEND -- "flan-t5" (bare-code default), "qwen2.5-7b" (zero-shot),
          or "qwen2.5-3b-finetuned" (the frozen production choice, default when
          running via Docker Compose -- beats even zero-shot 7B on accuracy while
-         running 5.4x faster; see POST_VIVA_ROADMAP.md's freeze section).
+         running 5.4x faster).
          Every Tier 2 output is validated + grounding-checked before use, with
          automatic fallback to Tier 1 on any failure.
        Math expressions: Tier 1 only, structural description (e.g. "an
@@ -191,7 +204,9 @@ only, size-capped via `MAX_UPLOAD_MB`) and `POST /api/v1/document/{doc_id}/ask`
 
 ```bash
 cd backend
-./venv/Scripts/python.exe -m uvicorn main:app --reload
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r ../requirements.txt
+uvicorn main:app --reload
 ```
 
 Useful for running the test suite or working without a GPU (Tier 2 falls back to
@@ -276,7 +291,7 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 - **Tier 2 generation and voice-question transcription are English-only for
   generation** — Sinhala documents are narrated in Sinhala via Tier 1, but Tier 2
   is deliberately gated off for non-English documents (evidence-based go/no-go,
-  see `POST_VIVA_ROADMAP.md`'s Week 5 Sinhala findings).
+  based on a measured go/no-go on Sinhala output quality).
 - **Vision descriptions are guarded, not guaranteed.** On a 21-figure benchmark
   (charts, diagrams, maps, school-textbook figures; `eval/figure_bench/`) the
   vision model conveys 85% of the key facts, but only about half of its
@@ -328,20 +343,25 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
   from the Educational Publications Department for testing across grades,
   subjects and both languages — not yet large enough to draw conclusions
   from, and not yet run through the harness.
-- **No field evaluation against real BVI users yet.** The system has been
-  validated through automated tests, generalization checks against real
-  documents, and controlled A/B comparisons of retrieval/generation strategies —
-  not yet through a real comparison against NVDA with students at the Ceylon
-  School for the Deaf and Blind. That's the current project phase.
+- **The classroom study is small and its order was fixed.** The 26 October 2026
+  study had 13 students. It was designed with counterbalanced condition order,
+  but on the day every student met the conditions in the same order (teacher,
+  AI summary, screen reader, then ViDocX last), so practice and familiarity
+  with the pages may favour ViDocX. Against the AI summary, only workload was
+  significantly lower; against the teacher, no measure differed. Delayed
+  retention (the same questions asked again in the evening) did not differ
+  between conditions. The linear baseline was a browser screen reader, not
+  NVDA; a counterbalanced study against NVDA with blind students is the next
+  step.
 
 ## Testing
 
 ```bash
 cd backend
-./venv/Scripts/python.exe -m pytest tests/ -v
+python -m pytest tests/ -v      # with the venv above active
 ```
 
-1,008 tests (all passing, 20 Oct 2026), covering extractive answering, children's picture questions, the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
+1,264 tests (29 Nov 2026). A few load real models (the retrieval embedders and the span reader, downloaded from Hugging Face on first run) or call the Tesseract binary with Sinhala and Tamil data, so they need internet access once and Tesseract installed. The suite covers extractive answering, children's picture questions, the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
 two-column reading order, running-header removal, borderless tables, figure
 detection and caption linking), layout/math/language detection (document- and
 paragraph-level), both Cognitive Engine tiers (English + Sinhala, all three Tier 2
@@ -380,3 +400,8 @@ Tier 2 (see `backend/Dockerfile`), FFmpeg (spatial audio rendering, see
 `backend/modules/virtual_display/FFMPEG_SETUP.md`), Tesseract OCR (English,
 Sinhala and Tamil language data), Docker (recommended deployment path), Neo4j (optional —
 degrades gracefully to generic descriptions if unavailable).
+
+## Author
+
+Dinuka Wickramasinghe ([@Wicky2002](https://github.com/Wicky2002)), undergraduate thesis,
+Department of Computer Science, General Sir John Kotelawala Defence University, Sri Lanka.
