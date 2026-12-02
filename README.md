@@ -1,16 +1,84 @@
-# ViDocX — Spatially Aware PDF Accessibility Framework
+# ViDocX: hearing the shape of a page
 
-An AI-driven multimodal framework that narrates academic PDFs for blind and visually
-impaired students, preserving spatial structure (headers, body text, figures, tables)
-through spatial audio instead of flattening the document into a single linear stream.
-Interaction is entirely voice-first: once a document is uploaded, no visual/mouse
-interaction is needed to navigate, ask questions, or get things explained.
+**A software-only, offline framework that lets blind and visually impaired students explore PDF textbooks
+by sound, in English, Sinhala and Tamil, on one consumer laptop.**
 
-Day-by-day progress, decisions and their evidence live in the (gitignored,
-local-only) `POST_VIVA_ROADMAP.md`; this file covers what the shipped system
-does today, not the sprint log.
+A linear screen reader turns a page into a single line of words: pictures, tables and equations drop out of
+context, and nobody can say what is next to what. Refreshable braille and tactile displays keep the layout
+but cost thousands of dollars, and AI summaries hallucinate in ways the listener cannot check. ViDocX holds
+each page as a **spatial-semantic graph** and lets the student move around it: an **artificial retina**
+gives the page overview first, an **artificial finger** moves over the graph by voice, and an **audio
+pointer** lets the student slide a finger over the screen while a tone follows it. Every reply is played
+in stereo from the position of the thing it names, and questions are answered in the book's own words.
 
-## What it does
+![The same page delivered four ways: linear screen reader, AI summary, teacher reading aloud and ViDocX](docs/images/one-page-four-ways.jpg)
+
+Undergraduate thesis, BSc (Hons) Computer Science, General Sir John Kotelawala Defence University, 2026,
+evaluated with students at the **Ceylon School for the Deaf and Blind**.
+
+## Results
+
+| | |
+|---|---|
+| **Page layout reaches the listener** | On 130 layout questions about 40 unseen government textbook pages, a fixed reader model answered **79% correctly from ViDocX**, against **19% for a linear screen reader** and **9% for an AI summary** (exact McNemar p < 10⁻¹⁸), using about a third of the screen reader's words |
+| **Students at a school for the blind** | 13 students (Grades 8–10) at the Ceylon School for the Deaf and Blind each heard a page four ways. ViDocX gave a **median of 3 of 4 correct answers, against 1 for the screen reader and the AI summary and 2 for a teacher reading aloud**. Against the screen reader, students answered more questions correctly (p = 0.047, effect r = 0.91), **answered 33% faster** (p = 0.007) and **reported lower workload** (NASA-TLX, p < 0.001). ViDocX had the fewest "I don't know" answers, the best layout recall and the best evening recall, and **matched the teacher without a sighted helper**. Rated 4 of 5 |
+| **Primary-grade case study** | 7 younger children listened to Sinhala picture-book pages through ViDocX and drew what was on them: 5 of the 6 finished drawings were fairly or very accurate |
+| **Answers from the book's own words** | 693 exam-style questions on 16 unseen whole textbooks: **85.4% right, 9.4% wrong**, 89.6% of questions about other books correctly declined, **0.25 s median reply** (the earlier generative path: 49% right, 36% wrong) |
+| **Three languages** | Sinhala 92.2% right on held-out documents; Tamil 86.4% (every Tamil textbook found uses a legacy font and is read through OCR); 90.8% of free-form requests in English, Sinhala and Tamil routed as intended |
+| **Children's questions about pictures** | 3,285 questions on 300 new pictures: 99.6% understood |
+| **A classroom on one laptop** | 20 students for 4 minutes: 1,390 requests, **0.16 s median**; a full session runs with every outside connection blocked (16 of 16 steps) |
+| **Robustness** | 166 hostile and injection inputs, all handled with none followed; **1,264 automated tests** |
+
+Every number traces to a file in [`backend/eval/results/`](backend/eval/results/); the student study's full
+statistics are in [`study_26oct.md`](backend/eval/results/study_26oct.md).
+
+## What makes it different
+
+![Coverage against the three baselines, and the artificial retina, artificial finger and audio pointer](docs/images/what-makes-vidocx-different.jpg)
+
+- **Artificial retina.** The page is taken in whole first and every element is ranked by a stated salience
+  prior (kind, size, position), so the student hears what is on the page, how many of each and where, before
+  any detail: the coarse-to-fine order of human vision.
+- **Artificial finger.** A cursor that moves over the page by voice or keys ("what is below?", "go to the
+  picture", "back to where I was"), giving the free movement of a finger on a braille display without the
+  hardware.
+- **Audio pointer.** The student slides a finger, mouse or pen over the page; a tone follows it, panned left
+  to right and rising toward the top, changes timbre over a heading, picture or table, and the part under
+  the finger is spoken from its own position.
+- **A spatial-semantic graph that cannot invent a layout.** Positions, neighbours, captions and references
+  are computed from the page's geometry and text, never asserted by a model, so every spatial statement can
+  be checked against the page.
+- **Software only and offline.** One consumer laptop (6 GB GPU) serves a class on the students' own devices
+  over the local network, in English, Sinhala and Tamil, including legacy-font Sinhala textbooks.
+- **Teacher in the loop.** A teacher console plans lessons by subject and grade, checks each book before a
+  lesson, sets exploration tasks checked against the student's finger, keeps marks and follows each
+  student's progress.
+
+The two components were also measured separately: on another fresh sample the artificial retina alone
+answered 55–59% of the layout questions and the graph alone 27%, against 72% for both together, so each
+contributes and neither explains the result alone.
+
+## Architecture
+
+![Layered architecture: perception, spatial-semantic graph, artificial retina, cognitive engine, virtual display, interaction](docs/images/architecture.png)
+
+| | |
+|---|---|
+| ![The page graph as it is built](docs/images/page-graph.jpg) | ![The audio pointer](docs/images/audio-pointer.jpg) |
+| The spatial-semantic graph of a page | The audio pointer |
+
+![Teacher console overview](docs/images/teacher-console.jpg)
+
+## Publications from this research
+
+1. **Bridging Sensory Frontiers: A Spatio-Semantic Framework for Context-Aware Assistive Technology for the
+   Deaf and Blind.** ICCUBEA 2026, IEEE Xplore. [doi:10.1109/ICCUBEA69821.2026.11702054](https://doi.org/10.1109/ICCUBEA69821.2026.11702054)
+2. **AI-Driven Inclusive Digital Infrastructure: A Unified Cognitive Load Framework for Accessible Smart
+   Education in Sustainable Cities.** Book chapter, CRC Press (Taylor & Francis). [doi:10.1201/9781003743774](https://doi.org/10.1201/9781003743774)
+3. **A Systematic Review of Document AI and Multimodal Interfaces for Digital Accessibility in STEM
+   Education for Visually Impaired Learners.** *Discover Education*, Springer Nature. Accepted, in press.
+
+## Features in detail
 
 - **Structural narration**, not a linear text dump — headers, body paragraphs,
   figures, tables, and equations are each narrated distinctly, positioned in 3D
@@ -87,7 +155,7 @@ does today, not the sprint log.
   validated and grounding-checked, falling back to a deterministic, non-
   hallucinating template on any failure.
 
-## Architecture
+## Processing pipeline
 
 ```
 PDF upload
@@ -111,7 +179,7 @@ PDF upload
          TIER2_BACKEND -- "flan-t5" (bare-code default), "qwen2.5-7b" (zero-shot),
          or "qwen2.5-3b-finetuned" (the frozen production choice, default when
          running via Docker Compose -- beats even zero-shot 7B on accuracy while
-         running 5.4x faster; see POST_VIVA_ROADMAP.md's freeze section).
+         running 5.4x faster).
          Every Tier 2 output is validated + grounding-checked before use, with
          automatic fallback to Tier 1 on any failure.
        Math expressions: Tier 1 only, structural description (e.g. "an
@@ -191,7 +259,9 @@ only, size-capped via `MAX_UPLOAD_MB`) and `POST /api/v1/document/{doc_id}/ask`
 
 ```bash
 cd backend
-./venv/Scripts/python.exe -m uvicorn main:app --reload
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r ../requirements.txt
+uvicorn main:app --reload
 ```
 
 Useful for running the test suite or working without a GPU (Tier 2 falls back to
@@ -266,7 +336,7 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 | `ASK_RATE` / `ASK_BURST` | `3` / `12` | Per-device limit on model-running requests (per second, burst); `0` turns it off. |
 | `INTERACTION_LOG` / `INTERACTION_LOG_DIR` / `INTERACTION_LOG_TEXT` | `true` / `data/logs/interactions` / `false` | Study interaction logging (one JSONL per document, opaque `participant_id`). Metadata only; question/answer text is logged only if `INTERACTION_LOG_TEXT=true`. |
 
-## Known limitations (current milestone)
+## Known limitations
 
 - **LayoutLMv3's classification head is untrained** (randomly initialized). Header
   / Body / Figure / Table / Equation decisions come from a deterministic
@@ -276,7 +346,7 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 - **Tier 2 generation and voice-question transcription are English-only for
   generation** — Sinhala documents are narrated in Sinhala via Tier 1, but Tier 2
   is deliberately gated off for non-English documents (evidence-based go/no-go,
-  see `POST_VIVA_ROADMAP.md`'s Week 5 Sinhala findings).
+  based on a measured go/no-go on Sinhala output quality).
 - **Vision descriptions are guarded, not guaranteed.** On a 21-figure benchmark
   (charts, diagrams, maps, school-textbook figures; `eval/figure_bench/`) the
   vision model conveys 85% of the key facts, but only about half of its
@@ -290,21 +360,10 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 - **Pictures of text are read by OCR**, which can misread words; an uncaptioned
   image that reads like running text is narrated as text and not also described,
   so a diagram that carries a text box may be read as text only.
-- **Legacy (pre-Unicode) Sinhala fonts are recovered with OCR, not decoded.**
-  A page whose text is mostly in a legacy font (FM Abhaya and similar) has its
-  garbled native text replaced by Tesseract OCR of the rendered page, and
-  `/process` says so in `document_language_warning`, because OCR output can
-  contain recognition errors. Glyph-level decoding (exact text) is still
-  unattempted, and OCR accuracy on Sinhala has not been measured against a
-  ground-truth transcription. Detection covers the "FM" family (verified on a
-  real textbook) and a best-effort list of others.
-  This is not an edge case: profiling the textbooks downloaded so far from the
-  Educational Publications Department (`eval/profile_documents.py`; 64 documents,
-  4,089 pages, a partial and download-order-biased subset of the catalogue) found
-  **all 16 Sinhala-medium books use legacy fonts and none uses Unicode Sinhala**
-  (legacy-font pages are 43% of all pages profiled). OCR recovery is therefore
-  what makes Sinhala textbooks readable at all, and its accuracy is the most
-  important unmeasured number in the project.
+- **Legacy (pre-Unicode) Sinhala and Tamil fonts are recovered with OCR, not decoded.** Most Sri Lankan
+  government textbooks in Sinhala and Tamil use legacy fonts (FM Abhaya and similar), so ViDocX detects
+  them, re-reads those pages with Tesseract OCR and says so in `document_language_warning`. OCR can
+  misread words; glyph-level decoding to exact text is future work.
 - **Binaural audio is a physically-motivated approximation** (Woodworth ITD/ILD +
   a head-shadow low-pass filter), not measured HRTF convolution.
 - **Offline voices are unreviewed by listeners.** English and Tamil survive a
@@ -313,35 +372,20 @@ Set via environment variables (`.env` at the repo root for Docker Compose, or
 - **Documents survive restarts and each signed-in student has their own cursor**,
   but "current focus" for follow-up questions is still per document, not per
   student.
-- **Abstention is good, not perfect.** On the 28-question benchmark the system
-  correctly says "I couldn't find that" for 5 of 6 unanswerable questions
-  (Phase A: 0 of 6) with no false refusals on the 22 answerable ones. The
-  remaining failure is a wrong answer built entirely from the document's own
-  words, which the deterministic "does the answer introduce a name or number the
-  passage lacks?" gate cannot see; a small judge model is used only behind that
-  gate because on its own it wrongly refused correct answers. One document, six
-  unanswerable questions: a wider benchmark is still needed before quoting this
-  as a general rate.
-- **The wider generalization benchmark is a work in progress.** A catalog of
-  real Sri Lankan school textbooks (`eval/real_documents/edupub/`, gitignored,
-  59 files so far via `backend/scripts/download_edupub.py`) is being gathered
-  from the Educational Publications Department for testing across grades,
-  subjects and both languages — not yet large enough to draw conclusions
-  from, and not yet run through the harness.
-- **No field evaluation against real BVI users yet.** The system has been
-  validated through automated tests, generalization checks against real
-  documents, and controlled A/B comparisons of retrieval/generation strategies —
-  not yet through a real comparison against NVDA with students at the Ceylon
-  School for the Deaf and Blind. That's the current project phase.
+- **Study design.** As the thesis sets out (Section 6.5.4), the 26 October study used a fixed condition
+  order (teacher, AI summary, screen reader, ViDocX), pages that were not balanced across conditions and a
+  facilitator who was also the developer, with 13 students from one school. Answers were scored against a
+  key generated from the page geometry in advance. A counterbalanced study with an independent facilitator
+  is the next step.
 
 ## Testing
 
 ```bash
 cd backend
-./venv/Scripts/python.exe -m pytest tests/ -v
+python -m pytest tests/ -v      # with the venv above active
 ```
 
-1,008 tests (all passing, 20 Oct 2026), covering extractive answering, children's picture questions, the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
+1,264 tests (29 Nov 2026). A few load real models (the retrieval embedders and the span reader, downloaded from Hugging Face on first run) or call the Tesseract binary with Sinhala and Tamil data, so they need internet access once and Tesseract installed. The suite covers extractive answering, children's picture questions, the spatial-semantic graph, retina and cursor, the dialogue router, the classroom layer, offline voices, the object detector, ingestion (incl. OCR fallback, legacy-Sinhala OCR routing,
 two-column reading order, running-header removal, borderless tables, figure
 detection and caption linking), layout/math/language detection (document- and
 paragraph-level), both Cognitive Engine tiers (English + Sinhala, all three Tier 2
@@ -380,3 +424,8 @@ Tier 2 (see `backend/Dockerfile`), FFmpeg (spatial audio rendering, see
 `backend/modules/virtual_display/FFMPEG_SETUP.md`), Tesseract OCR (English,
 Sinhala and Tamil language data), Docker (recommended deployment path), Neo4j (optional —
 degrades gracefully to generic descriptions if unavailable).
+
+## Author
+
+Dinuka Wickramasinghe ([@Wicky2002](https://github.com/Wicky2002)), undergraduate thesis,
+Department of Computer Science, General Sir John Kotelawala Defence University, Sri Lanka.
