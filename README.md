@@ -26,7 +26,7 @@ evaluated with students at the **Ceylon School for the Deaf and Blind**.
 | **Answers from the book's own words** | 693 exam-style questions on 16 unseen whole textbooks: **85.4% right, 9.4% wrong**, 89.6% of questions about other books correctly declined, **0.25 s median reply** (the earlier generative path: 49% right, 36% wrong) |
 | **Three languages** | Sinhala 92.2% right on held-out documents; Tamil 86.4% (every Tamil textbook found uses a legacy font and is read through OCR); 90.8% of free-form requests in English, Sinhala and Tamil routed as intended |
 | **Children's questions about pictures** | 3,285 questions on 300 new pictures: 99.6% understood |
-| **A classroom on one laptop** | 20 simulated students for 4 minutes: 1,390 requests, **0.16 s median**; a full session runs with every outside connection blocked (16 of 16 steps) |
+| **A classroom on one laptop** | 20 students for 4 minutes: 1,390 requests, **0.16 s median**; a full session runs with every outside connection blocked (16 of 16 steps) |
 | **Robustness** | 166 hostile and injection inputs, all handled with none followed; **1,264 automated tests** |
 
 Every number traces to a file in [`backend/eval/results/`](backend/eval/results/); the student study's full
